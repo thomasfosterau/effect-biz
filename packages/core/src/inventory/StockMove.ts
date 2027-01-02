@@ -15,7 +15,9 @@ import * as Product from "../catalogue/Product.js";
 import * as Id from "../Id.js";
 import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
+import * as IncomingStock from "./IncomingStock.js";
 import * as Lot from "./Lot.js";
+import * as Reservation from "./Reservation.js";
 import * as StockRecord from "./StockRecord.js";
 import * as Schema from "effect/Schema";
 
@@ -34,13 +36,14 @@ export const PostingId = Id.make("StockPostingId");
 /** The id that the moves posted together share. */
 export type PostingId = typeof PostingId.Type;
 
-/** The kinds of document of this module that post moves. What one posted is taken back there. */
+/** The kinds of document that post moves of their own. What one posted is not taken back apart from it. */
 export const documents: ReadonlyArray<string> = [
   "StockReceipt",
   "StockTransfer",
   "StockAdjustment",
   "Stocktake",
   "Shipment",
+  "WorkOrder",
 ];
 
 /** Why stock moves. */
@@ -106,6 +109,10 @@ export class StockMove extends Schema.Class<StockMove, { readonly brand: unique 
 
 /** Something to move. */
 export const Line = Schema.Struct({
+  /** Why it moves, where the lines of a posting differ. */
+  kind: Schema.optionalKey(Kind),
+  /** The line of the document it is for. */
+  sourceLineId: Schema.optionalKey(StockRecord.Text),
   /** What to move. */
   variantId: Product.VariantId,
   /** How much, in any unit of the product's. */
@@ -123,6 +130,16 @@ export const Line = Schema.Struct({
    * rest is worth unless given.
    */
   unitCost: Schema.optionalKey(StockRecord.Cost),
+  /**
+   * What the stock was promised by: it counts as having left. Only for a work
+   * order that the posting is for.
+   */
+  reservationId: Schema.optionalKey(Reservation.ReservationId),
+  /**
+   * What the stock was expected as: it counts as having come, and costs what
+   * that says unless given. Only for a work order that the posting is for.
+   */
+  incomingId: Schema.optionalKey(IncomingStock.IncomingId),
 });
 
 /** Something to move. */

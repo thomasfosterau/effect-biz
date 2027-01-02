@@ -47,6 +47,10 @@ export interface Service {
    * Posts moves. A lot or serial number is needed of what is told apart by
    * one, and refused of what is not. More than is there, or than is not set
    * aside, is refused unless the company allows it.
+   *
+   * What a line says was promised to a work order, or expected of it, must be
+   * of the one that the posting is for, and of the same variant and warehouse
+   * (`inventory.unknown-reservation`, `inventory.unknown-incoming`).
    */
   readonly post: (
     input: StockMove.PostInput,
@@ -54,7 +58,7 @@ export interface Service {
   /**
    * Takes back all the moves of a posting, once, by moves the other way. What
    * had left comes back at what it was worth. What a receipt, a shipment or
-   * another document of this module posted is taken back there.
+   * another document posted is not taken back here.
    */
   readonly reverse: (
     input: StockMove.ReverseInput,

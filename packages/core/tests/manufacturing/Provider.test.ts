@@ -98,10 +98,14 @@ layer(hostOver(services), { buildPerTest: true })("manufacturing over any provid
           "work-centres.work-centre.restore": "WorkCentres.restore",
           "work-centres.work-centre.update": "WorkCentres.update",
           "work-orders.work-order.cancel": "WorkOrders.cancel",
+          "work-orders.work-order.complete": "WorkOrders.complete",
+          "work-orders.work-order.consume": "WorkOrders.consume",
           "work-orders.work-order.create": "WorkOrders.create",
           "work-orders.work-order.get": "WorkOrders.get",
           "work-orders.work-order.list": "WorkOrders.find",
+          "work-orders.work-order.produce": "WorkOrders.produce",
           "work-orders.work-order.release": "WorkOrders.release",
+          "work-orders.work-order.report": "WorkOrders.report",
           "work-orders.work-order.update": "WorkOrders.update",
         }
       `);

@@ -326,11 +326,13 @@ export const makeTables = Effect.fnUntraced(function* (
 console.log(WorkOrders.actions.action("release")); // "work-order:release"
 ```
 
-| Status      | What may be done               |
-| ----------- | ------------------------------ |
-| `planned`   | `update`, `release`, `cancel`. |
-| `released`  | `cancel`.                      |
-| `cancelled` | Nothing.                       |
+| Status        | What may be done                                                             |
+| ------------- | ---------------------------------------------------------------------------- |
+| `planned`     | `update`, `release`, `cancel`.                                               |
+| `released`    | `consume`, `report`, `produce`, each of which puts it in progress; `cancel`. |
+| `in-progress` | `consume`, `report`, `produce`, `complete`.                                  |
+| `completed`   | `consume` and `report`, for what was forgotten.                              |
+| `cancelled`   | Nothing.                                                                     |
 
 - **Give the day it starts, or the day it is due**, and the other is worked out as [`leadTime`](#how-long-it-takes) does. With neither, it starts today; with both, they stay as they are. Without a routing it is done the day it starts. `update` moves the days only when it is given one.
 - **`quantity`** is kept in the product's own unit.
@@ -349,7 +351,21 @@ console.log(WorkOrders.actions.action("release")); // "work-order:release"
 
 What it takes is [reserved](../inventory/README.md) in its warehouse, by the day that its operation starts, and what it makes is expected there. An order may be released before all of that is there: the rest is reserved as it comes in. Only products that are `stocked` are; the rest are listed with `isStocked: false`.
 
-`cancel` frees what was reserved, and expects nothing more.
+`cancel` frees what was reserved, and expects nothing more. An order that work was done for is completed instead.
+
+### Doing the work
+
+Each command adds to the order's `progress`, which says what was taken, how long it took and what was made so far.
+
+- **`consume`** takes components out of stock. Without `lines` it takes all that is left of the plan. A line names a component of the plan by its `id`, and takes it from where it is set aside for the order. Give it a `lotId` to take that lot, and a `locationId` to take it from there, set aside or not. More may be taken than the plan says, with a `locationId`.
+- **`report`** adds to the minutes that an operation took. Less than zero takes back a mistake.
+- **`produce`** puts what was made into stock: a line for each lot of it, where the warehouse keeps stock unless a line says. What is `scrapped` counts as made, and never goes into stock. `byProducts` name what else came of it. More may be made than was ordered.
+- **`produce` with `takesComponents`** also takes what all that was made so far uses, less what was taken already: its share of the plan, rounded up to what the unit counts.
+- **`complete`** frees what is still reserved, and expects nothing more.
+
+What is made goes into stock at what [`rollUpCost`](#what-it-costs-to-make) said of it when the order was released, and a by-product at the share that it bears. A line may say another `unitCost`. When something had no cost then, it is worth what inventory last valued it at, and one that was never in stock needs a `unitCost`.
+
+A component that is not `isStocked` is recorded, and nothing moves. What an order moved can't be reversed with `Stock.reverse`: put it right with an adjustment.
 
 | Code | Why it is refused |
 | --- | --- |
@@ -359,17 +375,23 @@ What it takes is [reserved](../inventory/README.md) in its warehouse, by the day
 | `manufacturing.no-bill` | It is released, and no bill of the variant is in effect. |
 | `manufacturing.phantom` | It is released, and the variant is never put into stock. |
 | `manufacturing.revision` | It is released with a bill or a routing that is a draft or archived. |
-| `manufacturing.too-many-lines` | It is released, and takes more than 500 components. |
+| `manufacturing.too-many-lines` | It is released, and takes more than 500 components, or a command moves more than 500 things at once. |
+| `manufacturing.not-set-aside` | Less is set aside than is to be taken, and the line has no `locationId`. |
+| `manufacturing.nothing-to-take` | `consume` has no `lines`, and everything was taken. |
+| `manufacturing.nothing-made` | `produce` says of nothing that it was made. |
+| `manufacturing.unknown-line` | The plan has no such component or by-product. |
+| `manufacturing.unknown-operation` | The plan has no such operation. |
+| `manufacturing.minutes` | `report` takes back more than was reported. |
 
 ## What it does not do yet
 
-What a work order takes, makes and costs is not recorded yet, nor how long its work took. `load` is for the jobs that it is given: it does not read the orders.
+What a work order cost is not worked out yet, nor set against its plan. `load` is for the jobs that it is given: it does not read the orders.
 
 ## Events
 
 `manufacturing.bill-of-materials.created`, `.updated`, `.activated`, `.retired`, `.archived` and `.restored`, and the same of `manufacturing.routing`. They carry ids, the revision and its days. `manufacturing.work-centre.created`, `.updated`, `.archived` and `.restored` carry the work centre's id and code.
 
-`manufacturing.work-order.created`, `.updated`, `.released` and `.cancelled` say which order, how much of what it makes, where, for what and by when.
+`manufacturing.work-order.created`, `.updated`, `.released`, `.consumed`, `.reported`, `.produced`, `.completed` and `.cancelled` say which order, how much of what it makes, where, for what and by when. `.consumed` adds what was taken, `.produced` what was made, `.reported` how long an operation took, and `.completed` what was made in all. The first two carry the id of inventory's posting.
 
 `auditTrail` of `BillOfMaterialsEvent`, `RoutingEvent`, `WorkCentreEvent` and `WorkOrderEvent` are their lists for `AuditTrail.subscriber`.
 

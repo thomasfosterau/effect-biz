@@ -626,6 +626,30 @@ export const WorkOrderGroup = Group.make("work-orders")
       success: WorkOrderDocument,
       error: ruleErrors,
     }),
+    Endpoint.action(WorkOrderResource, "work-order.consume", {
+      path: "/work-orders/:id/consume",
+      payload: JsonApi.actionPayload({ ...WorkOrder.ConsumeInput.fields, version }),
+      success: WorkOrderDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(WorkOrderResource, "work-order.report", {
+      path: "/work-orders/:id/report",
+      payload: JsonApi.actionPayload({ ...WorkOrder.ReportInput.fields, version }),
+      success: WorkOrderDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(WorkOrderResource, "work-order.produce", {
+      path: "/work-orders/:id/produce",
+      payload: JsonApi.actionPayload({ ...WorkOrder.ProduceInput.fields, version }),
+      success: WorkOrderDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(WorkOrderResource, "work-order.complete", {
+      path: "/work-orders/:id/complete",
+      payload: JsonApi.VersionPayload,
+      success: WorkOrderDocument,
+      error: ruleErrors,
+    }),
     Endpoint.action(WorkOrderResource, "work-order.cancel", {
       path: "/work-orders/:id/cancel",
       payload: JsonApi.actionPayload({
@@ -679,6 +703,25 @@ export const workOrderHandlers: JsonApi.HandlersOf<
     ).pipe(workOrderDocument),
   "work-order.release": ({ params, payload: { meta } }) =>
     Internal.withWorkOrders((orders) => orders.release(params.id, meta.version)).pipe(
+      workOrderDocument,
+    ),
+  "work-order.consume": ({ params, payload }) =>
+    Internal.withWorkOrders((orders) => {
+      const { version: at, ...input } = payload.meta;
+      return orders.consume(params.id, input, at);
+    }).pipe(workOrderDocument),
+  "work-order.report": ({ params, payload }) =>
+    Internal.withWorkOrders((orders) => {
+      const { version: at, ...input } = payload.meta;
+      return orders.report(params.id, input, at);
+    }).pipe(workOrderDocument),
+  "work-order.produce": ({ params, payload }) =>
+    Internal.withWorkOrders((orders) => {
+      const { version: at, ...input } = payload.meta;
+      return orders.produce(params.id, input, at);
+    }).pipe(workOrderDocument),
+  "work-order.complete": ({ params, payload: { meta } }) =>
+    Internal.withWorkOrders((orders) => orders.complete(params.id, meta.version)).pipe(
       workOrderDocument,
     ),
   "work-order.cancel": ({ params, payload: { meta } }) =>

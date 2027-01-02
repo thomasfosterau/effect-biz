@@ -663,6 +663,20 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         ...about(1),
       });
       expect(released.attributes).toMatchObject({ number: "WO-0001", status: "released" });
+      const { data: produced } = yield* orders["work-order.produce"]({
+        params: { id: planned.id },
+        payload: {
+          meta: { version: 2, lines: [{ quantity: quantity("2") }], takesComponents: true },
+        },
+      });
+      const { data: completed } = yield* orders["work-order.complete"]({
+        params: { id: planned.id },
+        ...about(3),
+      });
+      expect([produced.attributes.status, completed.attributes.status]).toEqual([
+        "in-progress",
+        "completed",
+      ]);
     }),
   );
 

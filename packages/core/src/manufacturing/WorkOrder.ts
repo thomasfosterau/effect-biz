@@ -6,7 +6,9 @@
  * | Status | Until |
  * | --- | --- |
  * | `planned` | it is released or cancelled |
- * | `released` | it is cancelled |
+ * | `released` | something is done for it, or it is cancelled |
+ * | `in-progress` | it is completed |
+ * | `completed` | for good: time may still be reported, and components taken |
  * | `cancelled` | for good |
  *
  * See {@link WorkOrder} for an example.
@@ -15,6 +17,7 @@
  */
 
 import * as Schema from "effect/Schema";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
@@ -22,6 +25,7 @@ import * as Decimal from "../Decimal.js";
 import * as Extension from "../Extension.js";
 import * as Id from "../Id.js";
 import * as Location from "../inventory/Location.js";
+import * as Lot from "../inventory/Lot.js";
 import * as StockRecord from "../inventory/StockRecord.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Quantity from "../Quantity.js";
@@ -53,7 +57,13 @@ export const LineId = Id.make("WorkOrderLineId");
 export type LineId = typeof LineId.Type;
 
 /** Where a work order is in its life. */
-export const Status = Schema.Literals(["planned", "released", "cancelled"]);
+export const Status = Schema.Literals([
+  "planned",
+  "released",
+  "in-progress",
+  "completed",
+  "cancelled",
+]);
 
 /** Where a work order is in its life. */
 export type Status = typeof Status.Type;
@@ -151,6 +161,41 @@ export const Plan = Schema.Struct({
 /** What a work order was released with. */
 export type Plan = typeof Plan.Type;
 
+/** How much was done of a line: taken of a component, or come of a by-product. */
+export const Done = Schema.Struct({
+  /** The line. */
+  lineId: LineId,
+  /** How much, in its product's own unit. */
+  quantity: Quantity.Quantity,
+});
+
+/** How much was done of a line. */
+export type Done = typeof Done.Type;
+
+/** What was done for a work order so far. */
+export const Progress = Schema.Struct({
+  /** What was taken of each component, where any was. */
+  components: Schema.Array(Done),
+  /** How long each operation took, where anybody said. */
+  operations: Schema.Array(
+    Schema.Struct({
+      /** The operation's code. */
+      code: BillOfMaterials.Text,
+      /** The minutes that were reported of it, setup included. */
+      minutes: Decimal.Decimal,
+    }),
+  ),
+  /** How much was made that is good, in its product's own unit. */
+  made: Quantity.Quantity,
+  /** How much was made that is not. */
+  scrapped: Quantity.Quantity,
+  /** What came of each by-product, where any did. */
+  byProducts: Schema.Array(Done),
+});
+
+/** What was done for a work order so far. */
+export type Progress = typeof Progress.Type;
+
 /**
  * Some of a variant to make.
  *
@@ -199,10 +244,14 @@ export class WorkOrder extends Schema.Class<WorkOrder, { readonly brand: unique 
   choices: Explosion.Choices,
   /** What it takes and what is done, once it is released. */
   plan: Schema.OptionFromNullOr(Plan),
+  /** What was done for it, once anything was. */
+  progress: Schema.OptionFromNullOr(Progress),
   /** A remark. */
   note: Schema.OptionFromNullOr(BillOfMaterials.Text),
   /** When it was released, and by whom. */
   released: Schema.OptionFromNullOr(StockRecord.Mark),
+  /** When it was completed, and by whom. */
+  completed: Schema.OptionFromNullOr(StockRecord.Mark),
   /** When it was cancelled, by whom, and why. */
   cancelled: Schema.OptionFromNullOr(StockRecord.Mark),
   /** Extension fields, by namespace. */
@@ -267,6 +316,102 @@ export const UpdateInput = Schema.Struct({
 
 /** What to change of a planned order. */
 export type UpdateInput = typeof UpdateInput.Type;
+
+/** Some of a component to take. */
+export const ConsumeLine = Schema.Struct({
+  /** The component, by the id of its line in the plan. */
+  lineId: LineId,
+  /** How much of it, in any unit its product converts. */
+  quantity: BillOfMaterials.PositiveQuantity,
+  /** The lot or serial number to take: of those set aside, the first unless given. */
+  lotId: Schema.optionalKey(Lot.LotId),
+  /** Where to take it from: where it is set aside unless given. */
+  locationId: Schema.optionalKey(Location.LocationId),
+});
+
+/** Some of a component to take. */
+export type ConsumeLine = typeof ConsumeLine.Type;
+
+/** What to take for a work order. */
+export const ConsumeInput = Schema.Struct({
+  /** What to take: all that its plan says and was not taken yet unless given. */
+  lines: Schema.optionalKey(
+    Schema.Array(ConsumeLine).check(
+      Schema.isMinLength(1),
+      Schema.isMaxLength(StockRecord.maxLines),
+    ),
+  ),
+});
+
+/** What to take for a work order. */
+export type ConsumeInput = typeof ConsumeInput.Type;
+
+/** How long some of an operation took. */
+export const ReportInput = Schema.Struct({
+  /** The operation's code. */
+  operation: BillOfMaterials.Text,
+  /** How many minutes, setup included; less than zero takes back what was reported by mistake. */
+  minutes: Decimal.Decimal.check(
+    Schema.makeFilter((minutes: BigDecimal.BigDecimal) => !BigDecimal.isZero(minutes), {
+      identifier: "ReportedMinutes",
+      title: "Reported minutes",
+      description: "A number of minutes other than zero",
+      expected: "a number of minutes other than zero",
+    }),
+  ),
+});
+
+/** How long some of an operation took. */
+export type ReportInput = typeof ReportInput.Type;
+
+const putAway = {
+  /** How much, in any unit its product converts. */
+  quantity: BillOfMaterials.PositiveQuantity,
+  /** The lot or serial number of it, by id. */
+  lotId: Schema.optionalKey(Lot.LotId),
+  /** The lot by its code, in place of its id. One that is not known is registered. */
+  lot: Schema.optionalKey(Lot.Named),
+  /** Where it is put: where the warehouse keeps stock unless given. */
+  locationId: Schema.optionalKey(Location.LocationId),
+  /** What one of the unit given cost: what it was to cost when the order was released unless given. */
+  unitCost: Schema.optionalKey(StockRecord.Cost),
+};
+
+/** What was made, of what a work order is for. */
+export const MadeLine = Schema.Struct(putAway);
+
+/** What was made, of what a work order is for. */
+export type MadeLine = typeof MadeLine.Type;
+
+/** What came of a by-product. */
+export const ByProductLine = Schema.Struct({
+  /** The by-product, by the id of its line in the plan. */
+  lineId: LineId,
+  ...putAway,
+});
+
+/** What came of a by-product. */
+export type ByProductLine = typeof ByProductLine.Type;
+
+/** What was made: some of what the order is for, good or not, or of its by-products. */
+export const ProduceInput = Schema.Struct({
+  /** What is good, which goes into stock: a line for each lot of it. */
+  lines: Schema.optionalKey(Schema.Array(MadeLine).check(Schema.isMaxLength(StockRecord.maxLines))),
+  /** How much is not, in any unit its product converts. It never goes into stock. */
+  scrapped: Schema.optionalKey(BillOfMaterials.PositiveQuantity),
+  /** What came of its by-products. */
+  byProducts: Schema.optionalKey(
+    Schema.Array(ByProductLine).check(Schema.isMaxLength(StockRecord.maxLines)),
+  ),
+  /**
+   * Whether it also takes what all that was made so far uses of each
+   * component, less what was taken already: no unless given.
+   */
+  takesComponents: Schema.optionalKey(Schema.Boolean),
+});
+
+/** What was made. */
+export type ProduceInput = typeof ProduceInput.Type;
 
 /** Which work orders to find: those that meet every condition given. */
 export interface WorkOrderQuery extends Query.Query<WorkOrder> {

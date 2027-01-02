@@ -10,6 +10,7 @@
 
 import type * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
 import type * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
+import type * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
 import type * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
@@ -25,6 +26,7 @@ export type Dependencies =
   | Arrivals.Arrivals
   | NumberSequence.NumberSequences
   | Reservations.Reservations
+  | Stock.Stock
   | Warehouses.Warehouses;
 
 /**
