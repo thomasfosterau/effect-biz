@@ -131,7 +131,8 @@ const enterAccount = Effect.fnUntraced(function* (
           currency: Currency.make("AUD"),
           details: Redacted.make({
             holder: "Lamps Pty Ltd",
-            account: new Identifier.Identifier({ scheme: "IBAN", value: "XX00123456789012" }),
+            account: new Identifier.Identifier({ scheme: "AU.BANK-ACCOUNT", value: "1234 56789" }),
+            bank: new Identifier.Identifier({ scheme: "AU.BSB", value: "000-002" }),
           }),
         },
       },
@@ -649,10 +650,10 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         _tag: "Forbidden",
       });
       const { meta: file } = yield* ana.payables["payment-batch.export"](now);
-      expect([file.name, Redacted.value(file.content)]).toEqual([
-        "PAY-0001.txt",
-        "Lamps Pty Ltd\tXX00123456789012\t329.97\tINV-7",
-      ]);
+      expect(file.name).toBe("PAY-0001.aba");
+      expect(Redacted.value(file.content)).toContain(
+        "\r\n1000-002123456789 500000032997Lamps Pty Ltd                   INV-7 ",
+      );
       yield* ana.payables["payment-batch.confirm"]({ ...paid, ...about(version + 1) });
       const { data: settled } = yield* lee.payables["payable.get"]({
         params: { id: owed.id },
@@ -947,16 +948,13 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       const { data: suppliers } = yield* lee.parties["party.list"]({ query: { role: "supplier" } });
       const supplier = yield* Effect.fromOption(Array.head(suppliers));
       const entered = yield* enterAccount(lee, supplier.id);
-      expect([entered.attributes.status, entered.attributes.ending]).toEqual([
-        "unverified",
-        "9012",
-      ]);
+      expect([entered.attributes.status, entered.attributes.ending]).toEqual(["unverified", "789"]);
       const account = { params: { id: entered.id } };
       const seen = { ...account, payload: { meta: {} } };
       const refused = yield* Effect.flip(lee.payables["payee-account.reveal"](seen));
       expect(refused).toMatchObject({ _tag: "Forbidden" });
       const { meta } = yield* ana.payables["payee-account.reveal"](seen);
-      expect(Redacted.value(meta.details).account.value).toBe("XX00123456789012");
+      expect(Redacted.value(meta.details).account.value).toBe("123456789");
       const { data: verified } = yield* ana.payables["payee-account.verify"]({
         ...account,
         ...about(1),

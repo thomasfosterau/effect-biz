@@ -974,6 +974,10 @@
       "types": "./dist/au/ChartOfAccounts.d.ts",
       "default": "./dist/au/ChartOfAccounts.js"
     },
+    "./au/DirectEntry": {
+      "types": "./dist/au/DirectEntry.d.ts",
+      "default": "./dist/au/DirectEntry.js"
+    },
     "./au/GstCodes": {
       "types": "./dist/au/GstCodes.d.ts",
       "default": "./dist/au/GstCodes.js"

@@ -1,11 +1,11 @@
 # Australia
 
-Australia's rules for a host that does business there. Core's modules know no country: they ask its [localisation ports](../core/localisation.md), and this is what answers for Australia. [GST, the activity statement and the accounts to start with](gst.md) are in a guide of their own. Nothing uses it until you provide it.
+Australia's rules for a host that does business there. Core's modules know no country: they ask its [localisation ports](../core/localisation.md), and this is what answers for Australia. [GST, the activity statement and the accounts to start with](gst.md) are in a guide of their own, and so are [bank files](bank-files.md). Nothing uses it until you provide it.
 
 | Module | What it has |
 | --- | --- |
 | `./au/Australia` | `layer`, the localisation ports for Australia alone, and `locale`, to list beside other countries' |
-| `./au/Identifiers` | ABN, ACN, ARBN and tax file number: checking and writing them |
+| `./au/Identifiers` | ABN, ACN, ARBN, tax file number, BSB and account number: checking and writing them |
 | `./au/Addresses` | The states and territories, their postcodes, and the address as Australia Post asks for it |
 | `./au/Holidays` | Public holidays by state and territory |
 | `./au/GstCodes` | The [GST codes](gst.md#gst-codes), which lines get them, and where each is reported |
@@ -13,6 +13,7 @@ Australia's rules for a host that does business there. Core's modules know no co
 | `./au/Starter` | Creates both for a company |
 | `./au/ActivityStatement` | The GST figures of an [activity statement](gst.md#the-activity-statement), from documents you give it |
 | `./au/ActivityStatements` | The same, from the company's own invoices, credit notes and bills |
+| `./au/DirectEntry` | The [file](bank-files.md) that banks take payments by (ABA) |
 | `./au/InformationStatements` | The [statements](#statements-for-employees) that an employer must give its employees, and when |
 | `./au/CarExpenses` | The tax office's [rate for a kilometre](#kilometres) driven for work |
 | `./au/AbnLookup` | The port that asks the Australian Business Register who an ABN belongs to |
@@ -44,12 +45,14 @@ console.log(Effect.runSync(program.pipe(Effect.provide(layer)))); // ["518247535
 
 With the locale provided, every identifier that a party, a company or an employee is given is checked when it is written:
 
-| Scheme    | What it is                        | Digits | Check                    |
-| --------- | --------------------------------- | ------ | ------------------------ |
-| `AU.ABN`  | Australian Business Number        | 11     | Weighted sum, modulus 89 |
-| `AU.ACN`  | Australian Company Number         | 9      | Weighted sum, modulus 10 |
-| `AU.ARBN` | Australian Registered Body Number | 9      | As an ACN's              |
-| `AU.TFN`  | Tax file number                   | 9      | Weighted sum, modulus 11 |
+| Scheme            | What it is                        | Digits | Check                    |
+| ----------------- | --------------------------------- | ------ | ------------------------ |
+| `AU.ABN`          | Australian Business Number        | 11     | Weighted sum, modulus 89 |
+| `AU.ACN`          | Australian Company Number         | 9      | Weighted sum, modulus 10 |
+| `AU.ARBN`         | Australian Registered Body Number | 9      | As an ACN's              |
+| `AU.TFN`          | Tax file number                   | 9      | Weighted sum, modulus 11 |
+| `AU.BSB`          | A bank's branch                   | 6      | None                     |
+| `AU.BANK-ACCOUNT` | An account at a BSB               | 2 to 9 | None                     |
 
 Spaces and hyphens are dropped, and the digits alone are stored. `Identifiers.format` puts the spaces back.
 

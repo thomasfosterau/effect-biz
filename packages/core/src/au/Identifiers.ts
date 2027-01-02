@@ -1,8 +1,8 @@
 /**
- * Australia's business and tax identifiers: ABN, ACN, ARBN and tax file
- * number, each checked by its length and its check digits. They say that a
- * number is well formed, not that anybody was given it: `./AbnLookup` asks the
- * register.
+ * Australia's identifiers: ABN, ACN, ARBN and tax file number, each checked by
+ * its length and its check digits, and the BSB and number of a bank account,
+ * which have none. They say that a number is well formed, not that anybody was
+ * given it: `./AbnLookup` asks the register.
  *
  * See {@link schemes} for an example.
  *
@@ -29,6 +29,11 @@ const isCompanyNumber = (value: string): boolean =>
 
 const isTaxFileNumber = (value: string): boolean =>
   /^(?!0{9})\d{9}$/.test(value) && weighted(value, [1, 4, 3, 7, 5, 8, 6, 9, 10]) % 11 === 0;
+
+const isBsb = (value: string): boolean => /^(?!0{6})\d{6}$/.test(value);
+
+/** Longer ones exist, and can't be paid by direct entry, which has nine places. */
+const isBankAccount = (value: string): boolean => /^(?!0+$)\d{2,9}$/.test(value);
 
 /** An Australian Business Number: 11 digits, without spaces. */
 export const Abn = Schema.String.check(
@@ -60,6 +65,32 @@ export const AsicNumber = Schema.String.check(
 /** What ASIC registers a body under: an ACN or an ARBN. */
 export type AsicNumber = typeof AsicNumber.Type;
 
+/** A bank's branch, its "Bank State Branch" number: six digits, without the hyphen. */
+export const Bsb = Schema.String.check(
+  Schema.makeFilter(isBsb, {
+    identifier: "Bsb",
+    title: "BSB",
+    description: "A bank's branch, as its six digits",
+    expected: "a BSB",
+  }),
+).pipe(Schema.brand("Bsb"));
+
+/** A bank's branch, its "Bank State Branch" number: six digits, without the hyphen. */
+export type Bsb = typeof Bsb.Type;
+
+/** The number of a bank account at a BSB: two to nine digits, with the zeros that it starts with. */
+export const BankAccount = Schema.String.check(
+  Schema.makeFilter(isBankAccount, {
+    identifier: "BankAccount",
+    title: "Account number",
+    description: "A bank account's number, as its two to nine digits",
+    expected: "an account number",
+  }),
+).pipe(Schema.brand("BankAccount"));
+
+/** The number of a bank account at a BSB: two to nine digits, with the zeros that it starts with. */
+export type BankAccount = typeof BankAccount.Type;
+
 const scheme = (name: string, validate: (value: string) => boolean): Identifier.Scheme => ({
   scheme: name,
   normalise: (value) => value.replaceAll(/[\s-]/g, ""),
@@ -67,8 +98,9 @@ const scheme = (name: string, validate: (value: string) => boolean): Identifier.
 });
 
 /**
- * The identifier schemes: `AU.ABN`, `AU.ACN`, `AU.ARBN` and `AU.TFN`. Each is
- * stored as its digits alone.
+ * The identifier schemes: `AU.ABN`, `AU.ACN`, `AU.ARBN` and `AU.TFN`, and
+ * `AU.BSB` and `AU.BANK-ACCOUNT` for where money is paid. Each is stored as its
+ * digits alone.
  *
  * A tax file number has nine digits, as every individual's does; the eight
  * digits that some organisations hold are refused, and so are the codes that
@@ -94,6 +126,8 @@ export const schemes: ReadonlyArray<Identifier.Scheme> = [
   scheme("AU.ACN", isCompanyNumber),
   scheme("AU.ARBN", isCompanyNumber),
   scheme("AU.TFN", isTaxFileNumber),
+  scheme("AU.BSB", isBsb),
+  scheme("AU.BANK-ACCOUNT", isBankAccount),
 ];
 
 /**

@@ -64,7 +64,7 @@ JSON
 | [Services.ts](src/Services.ts) | Every service over that database, and the ports the host answers |
 | [Access.ts](src/Access.ts) | Whom a request acts for, and the policies over every module's actions |
 | [SalesApprovals.ts](src/SalesApprovals.ts) | One module's port filled by another: a low price waits for an approval |
-| [BankFiles.ts](src/BankFiles.ts) | The file that a batch of payments is exported as, in a layout of its own |
+| [BankFiles.ts](src/BankFiles.ts) | The file that a batch of payments is exported as: direct entry (ABA) for the Australian company, and a layout of its own for the other |
 | [Secrets.ts](src/Secrets.ts) | Signing keys in the database, encrypted with a key that is not |
 | [Webhooks.ts](src/Webhooks.ts) | The events that a tenant can have sent to its own systems, and what sends them |
 | [Modules.ts](src/Modules.ts) | The modules, each with a file in `src/modules/`: who may do what, its subscribers, its events in the audit trail, and its numbers, approvals and accounts in the demo data |
@@ -83,7 +83,7 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 - **Tax.** The Australian company starts with [core's GST codes and accounts](../../docs/au/gst.md). For New Zealand, [Seed.ts](src/Seed.ts) has one rate as an example. Check your own country's, and its other codes, before anybody relies on them.
 - **Policies.** These let staff do almost anything but close the books, change how things are taxed or what figures are told apart by, pay a customer back, and see or change who works there, in any of the tenant's companies. A list covers all of the companies unless its query names one.
 - **Repeated requests.** `Idempotency.memoryStore` forgets when the process ends, and is not shared between processes.
-- **Paying.** Write [BankFiles.ts](src/BankFiles.ts) in the layout that your bank takes.
+- **Paying.** [BankFiles.ts](src/BankFiles.ts) pays from an account that is made up. Give it your own, with [what your bank tells you](../../docs/au/bank-files.md), or write the layout that your bank takes.
 - **Files.** `BlobStore.layerMemory` keeps attachments in memory: use a bucket or a directory.
 - **Jobs.** Nothing here runs on a timer but the relay. Schedule `Quotations.expireDue`, `Activities.raiseReminders` and `SqlOutbox.purge` for each tenant, `purge` of `WebhookDeliveryQueue` for all of them at once, and `Stocktakes.openDue` for each company that counts in cycles. To let a company have [one journal a day](../../docs/inventory/ledger.md#one-journal-a-day) of its stock, mount `DailyJournals` and schedule `LedgerLink.postDays` too. A company that had stock before you mounted `StockReports` needs `StockReports.rebuildMovements` [once](../../docs/inventory/reports.md#setting-it-up), and one that had orders before `SalesReports` needs [`SalesReports.rebuildBookings`](../../docs/sales/reports.md#setting-it-up).
 - **Ports.** Exchange rates are entered by hand: fill `RateSource` to import them from whoever publishes yours. Nothing answers what a carrier charges.
