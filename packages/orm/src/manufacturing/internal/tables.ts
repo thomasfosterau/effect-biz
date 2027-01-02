@@ -1,16 +1,22 @@
 /** The tables of manufacturing, declared once. */
 
 import * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterials";
+import * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
+import * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import { lower } from "@thomasfosterau/effect-orm/Functions";
 import * as Effect from "effect/Effect";
+import * as Schema from "effect/Schema";
 import * as Migrations from "../../Migrations.js";
 import * as Tables from "../../Tables.js";
 
 const { fields } = BillOfMaterials.BillOfMaterials;
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
+const { fields: routingFields } = Routing.Routing;
+const { fields: centreFields } = WorkCentre.WorkCentre;
+
+const declareBills = (declare: Tables.Declare) => {
   const day = () => declare.text(CalendarDate.CalendarDate).nullable();
   const boms = declare.entity("manufacturing_boms", BillOfMaterials.BillOfMaterialsId, {
     companyId: declare.id(fields.companyId),
@@ -49,6 +55,89 @@ export const tables = Tables.make((declare) => {
       declare.index(uses, "variant_idx", [uses.tenantId, uses.variantId]),
     ],
   };
+};
+
+const declareRoutings = (declare: Tables.Declare) => {
+  const day = () => declare.text(CalendarDate.CalendarDate).nullable();
+  const workCentres = declare.entity("manufacturing_work_centres", WorkCentre.WorkCentreId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    code: declare.text(WorkCentre.Code),
+    name: declare.text(centreFields.name),
+    hoursPerDay: declare.decimal(),
+    stations: declare.integer(centreFields.stations),
+    efficiency: declare.json(WorkCentre.Efficiency),
+    subdivision: declare.text(Schema.String).nullable(),
+    rates: declare.json(WorkCentre.Rates),
+    extensions: declare.json(centreFields.extensions),
+  });
+  const routings = declare.entity("manufacturing_routings", Routing.RoutingId, {
+    companyId: declare.id(routingFields.companyId),
+    variantId: declare.id(routingFields.variantId),
+    productId: declare.id(routingFields.productId),
+    revision: declare.integer(routingFields.revision),
+    status: declare.text(routingFields.status),
+    quantity: declare.json(routingFields.quantity),
+    operations: declare.json(routingFields.operations),
+    note: declare.text(BillOfMaterials.Text).nullable(),
+    validFrom: day(),
+    validUntil: day(),
+    extensions: declare.json(routingFields.extensions),
+  });
+  // Every work centre that a routing uses, for what is done at one.
+  const routingCentres = declare.table("manufacturing_routing_centres", {
+    tenantId: declare.id(Tenancy.TenantId),
+    routingId: declare.id(Routing.RoutingId),
+    workCentreId: declare.id(WorkCentre.WorkCentreId),
+  });
+  return {
+    workCentres,
+    routings,
+    routingCentres,
+    indexes: [
+      ...declare.findIndexes(workCentres, { name: "text" }),
+      declare.index(
+        workCentres,
+        "code_key",
+        [workCentres.tenantId, workCentres.companyId, lower(workCentres.code)],
+        { unique: true },
+      ),
+      ...declare.extensionIndexes(workCentres, workCentres.extensions),
+      ...declare.findIndexes(routings, { variantId: "id", productId: "id", status: "text" }),
+      declare.index(
+        routings,
+        "revision_key",
+        [routings.tenantId, routings.companyId, routings.variantId, routings.revision],
+        { unique: true },
+      ),
+      ...declare.extensionIndexes(routings, routings.extensions),
+      declare.index(routingCentres, "routing_idx", [
+        routingCentres.tenantId,
+        routingCentres.routingId,
+      ]),
+      declare.index(routingCentres, "work_centre_idx", [
+        routingCentres.tenantId,
+        routingCentres.workCentreId,
+      ]),
+    ],
+  };
+};
+
+/** What the first version declares, which never changes. */
+const first = Tables.make((declare) => {
+  const { boms, uses, indexes } = declareBills(declare);
+  return [boms, uses, ...indexes];
+});
+
+const second = Tables.make((declare) => {
+  const { workCentres, routings, routingCentres, indexes } = declareRoutings(declare);
+  return [workCentres, routings, routingCentres, ...indexes];
+});
+
+/** The tables as they are now, for the repositories. */
+export const tables = Tables.make((declare) => {
+  const { boms, uses } = declareBills(declare);
+  const { workCentres, routings, routingCentres } = declareRoutings(declare);
+  return { boms, uses, workCentres, routings, routingCentres };
 });
 
 /** The migrations that make them. */
@@ -56,9 +145,10 @@ export const module = Migrations.make({
   name: "manufacturing",
   dependsOn: ["core"],
   versions: [
+    { id: "0001_create_manufacturing", declared: first },
     {
-      id: "0001_create_manufacturing",
-      declared: Effect.map(tables, ({ boms, uses, indexes }) => [boms, uses, ...indexes]),
+      id: "0002_create_routings",
+      declared: Effect.zipWith(first, second, (before, added) => [...before, ...added]),
     },
   ],
 });

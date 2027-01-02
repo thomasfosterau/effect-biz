@@ -9,24 +9,13 @@ import * as BizError from "../../BizError.js";
 import type * as CalendarDate from "../../CalendarDate.js";
 import type * as Product from "../../catalogue/Product.js";
 import * as Unit from "../../catalogue/Unit.js";
-import type * as DomainEvent from "../../DomainEvent.js";
 import { fieldsOf } from "../../internal/copying.js";
-import { type Decided, happened } from "../../internal/service.js";
-import type * as Quantity from "../../Quantity.js";
 import * as BillOfMaterials from "../BillOfMaterials.js";
 import * as BillOfMaterialsEvent from "../BillOfMaterialsEvent.js";
+import { decisions } from "./revisions.js";
+import { violation } from "./violation.js";
 
-/** A rule of the module that a command would break. */
-export const violation = (
-  code: string,
-  reason: string,
-  details?: Readonly<Record<string, string>>,
-): BizError.BusinessRuleViolation =>
-  new BizError.BusinessRuleViolation({
-    code: `manufacturing.${code}`,
-    reason,
-    details: Option.fromUndefinedOr(details),
-  });
+export { violation };
 
 /** What of a bill the rules look at. */
 type Recipe = Pick<
@@ -77,6 +66,40 @@ export const productIn = (
     () => new BizError.NotFound({ entity: "Variant", id: variantId }),
   );
 
+type Refusal = BizError.NotFound | BizError.BusinessRuleViolation;
+
+/** The product of a variant, which must convert the unit that it is counted in. */
+const countedIn = (
+  products: Products,
+  units: Unit.Units,
+  { variantId, quantity: { unit } }: BillOfMaterials.Alternate,
+): Result.Result<Product.Product, Refusal> =>
+  Result.gen(function* () {
+    const product = yield* productIn(products, variantId);
+    yield* Unit.definitionOf(units, unit);
+    const ratio = Unit.ratio(units, unit, product.baseUnit, product);
+
+    return Option.isSome(ratio)
+      ? product
+      : yield* Result.fail(Unit.undefinedConversion(unit, product.baseUnit));
+  });
+
+/** The product of what is to be made, which must be something that the business makes. */
+export const checkMade = (
+  products: Products,
+  units: Unit.Units,
+  made: BillOfMaterials.Alternate,
+): Result.Result<Product.Product, Refusal> =>
+  Result.flatMap(countedIn(products, units, made), (product) =>
+    product.isManufacturable && product.kind !== "kit" && product.kind !== "service"
+      ? Result.succeed(product)
+      : Result.fail(
+          violation("not-manufacturable", "The business does not make it", {
+            variantId: made.variantId,
+          }),
+        ),
+  );
+
 /**
  * Whether the catalogue can make of a bill what it says, given the products of
  * its variants and the tenant's units.
@@ -85,43 +108,21 @@ export const check = (
   recipe: Recipe,
   products: Products,
   units: Unit.Units,
-): Result.Result<Product.Product, BizError.NotFound | BizError.BusinessRuleViolation> => {
-  const productOf = (
-    variantId: Product.VariantId,
-    { unit }: Quantity.Quantity,
-  ): Result.Result<Product.Product, BizError.NotFound | BizError.BusinessRuleViolation> =>
-    Result.gen(function* () {
-      const product = yield* productIn(products, variantId);
-      yield* Unit.definitionOf(units, unit);
-      const ratio = Unit.ratio(units, unit, product.baseUnit, product);
-
-      return Option.isSome(ratio)
-        ? product
-        : yield* Result.fail(Unit.undefinedConversion(unit, product.baseUnit));
-    });
-  const checkPart = ({
-    variantId,
-    quantity,
-  }: BillOfMaterials.Alternate): Result.Result<
-    void,
-    BizError.NotFound | BizError.BusinessRuleViolation
-  > =>
-    Result.flatMap(productOf(variantId, quantity), ({ kind }) =>
+): Result.Result<Product.Product, Refusal> => {
+  const checkPart = (part: BillOfMaterials.Alternate): Result.Result<void, Refusal> =>
+    Result.flatMap(countedIn(products, units, part), ({ kind }) =>
       kind === "kit"
         ? Result.fail(
-            violation("kit", "A kit is never in stock itself: name what is in it", { variantId }),
+            violation("kit", "A kit is never in stock itself: name what is in it", {
+              variantId: part.variantId,
+            }),
           )
         : Result.void,
     );
 
   return Result.gen(function* () {
-    const { variantId, quantity, components, byProducts } = recipe;
-    const made = yield* productOf(variantId, quantity);
-    if (!made.isManufacturable || made.kind === "kit" || made.kind === "service") {
-      return yield* Result.fail(
-        violation("not-manufacturable", "The business does not make it", { variantId }),
-      );
-    }
+    const { variantId, components, byProducts } = recipe;
+    const made = yield* checkMade(products, units, recipe);
     yield* Result.all(
       Array.map([...Array.flatMap(components, choicesOf), ...byProducts], checkPart),
     );
@@ -150,60 +151,16 @@ export const isStillUsed = (
     () => true,
   );
 
-/** A bill after a change, with what happened. */
-const decided = (
-  bill: BillOfMaterials.BillOfMaterials,
-  changes: Partial<BillOfMaterials.BillOfMaterials>,
-  event: DomainEvent.DomainEvent<string, BillOfMaterialsEvent.Payload, unknown>,
-): Decided<BillOfMaterials.BillOfMaterials> => {
-  const next = new BillOfMaterials.BillOfMaterials({ ...fieldsOf(bill), ...changes });
-  return { next, events: [happened(event, BillOfMaterialsEvent.payloadOf(next))] };
-};
-
-/** A new draft. */
-export const drafted = (
-  next: BillOfMaterials.BillOfMaterials,
-): Decided<BillOfMaterials.BillOfMaterials> => decided(next, {}, BillOfMaterialsEvent.Created);
-
-/** A new draft with all that is on another bill but its days. */
-export const revised = (
-  bill: BillOfMaterials.BillOfMaterials,
-  fresh: Pick<BillOfMaterials.BillOfMaterials, "id" | "revision" | "audit">,
-): Decided<BillOfMaterials.BillOfMaterials> =>
-  decided(
-    bill,
-    { ...fresh, status: "draft", validFrom: Option.none(), validUntil: Option.none() },
-    BillOfMaterialsEvent.Created,
-  );
-
-/** A draft after a change. */
-export const updated = (
-  bill: BillOfMaterials.BillOfMaterials,
-  changes: Partial<BillOfMaterials.BillOfMaterials>,
-): Decided<BillOfMaterials.BillOfMaterials> => decided(bill, changes, BillOfMaterialsEvent.Updated);
-
-/** A bill that is in effect from a day until another, if there is one. */
-export const activated = (
-  bill: BillOfMaterials.BillOfMaterials,
-  from: CalendarDate.CalendarDate,
-  until: Option.Option<CalendarDate.CalendarDate>,
-): Result.Result<Decided<BillOfMaterials.BillOfMaterials>, BizError.BusinessRuleViolation> => {
-  if (!Array.isReadonlyArrayNonEmpty(bill.components)) {
-    return Result.fail(violation("no-components", "Nothing says what it is made from"));
-  }
-  return Option.exists(until, (last) => last < from)
-    ? Result.fail(violation("days", "Its last day is before its first", { from }))
-    : Result.succeed(
-        decided(
-          bill,
-          { status: "active", validFrom: Option.some(from), validUntil: until },
-          BillOfMaterialsEvent.Activated,
-        ),
-      );
-};
-
-/** A bill that is no longer in effect on any day. */
-export const retired = (
-  bill: BillOfMaterials.BillOfMaterials,
-): Decided<BillOfMaterials.BillOfMaterials> =>
-  decided(bill, { status: "obsolete" }, BillOfMaterialsEvent.Retired);
+/** What the commands on a bill decide. */
+export const decide = /* @__PURE__ */ decisions<
+  BillOfMaterials.BillOfMaterials,
+  BillOfMaterialsEvent.Payload
+>({
+  make: (bill, changes) => new BillOfMaterials.BillOfMaterials({ ...fieldsOf(bill), ...changes }),
+  events: BillOfMaterialsEvent,
+  payloadOf: BillOfMaterialsEvent.payloadOf,
+  checkComplete: ({ components }) =>
+    Array.isReadonlyArrayNonEmpty(components)
+      ? Result.void
+      : Result.fail(violation("no-components", "Nothing says what it is made from")),
+});

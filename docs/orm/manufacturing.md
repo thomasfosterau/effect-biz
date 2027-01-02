@@ -1,12 +1,12 @@
 # Manufacturing, in your database
 
-`@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing` is a provider of [manufacturing](../manufacturing/README.md): it keeps each company's bills of materials in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing` is a provider of [manufacturing](../manufacturing/README.md): it keeps each company's bills of materials, routings and work centres in Postgres, SQLite or Cloudflare D1.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
 
 ## Example
 
-`Manufacturing.layer` provides `BillsOfMaterials`, over the tables that `Manufacturing.module` makes. `describeTable` is the manufacturing guide's own example, which knows nothing of either:
+`Manufacturing.layer` provides `BillsOfMaterials`, `Routings` and `WorkCentres`, over the tables that `Manufacturing.module` makes. `describeTable` is the manufacturing guide's own example, which knows nothing of either:
 
 ```ts
 import { Effect, Layer, Option } from "effect";
@@ -132,11 +132,13 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 ## What the host allows
 
-The products and units that a bill names are read without a permission of the catalogue's. What something costs is shown to whoever has `bill-of-materials:cost`, and asks for none of inventory's.
+The products and units that a bill or a routing names, and a routing's work centres, are read without a permission of their own. What something costs is shown to whoever has `bill-of-materials:cost`, and asks for none of inventory's.
 
 ## How it is kept
 
 - **One row for each revision**, in `effect_biz_manufacturing_boms`, with its components and by-products as JSON.
 - **A revision's number** is one bill's alone within its company and variant: a unique index holds it, and of two drafted at once the later takes the next.
 - **The variants a bill uses** are in `effect_biz_manufacturing_bom_uses`, alternates included, written anew with the bill.
+- **Work centres** are in `effect_biz_manufacturing_work_centres`, where a unique index holds a code within its company, whatever its case.
+- **Routings** are in `effect_biz_manufacturing_routings`, one row for each revision, numbered as bills are. The work centres they use are in `effect_biz_manufacturing_routing_centres`.
 - **Ids** are UUIDs. Any other is `NotFound`.

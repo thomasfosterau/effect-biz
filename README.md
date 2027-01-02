@@ -62,7 +62,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./tax`](docs/tax/README.md) | Tax: a company's tax codes and their rates by date, which code a line gets, and the calculation of tax on a document |
 | [`./invoicing`](docs/invoicing/README.md) | Invoices: what a company bills its customers, the tax on it, when it is due, and what it is in the company's own currency |
 | [`./bills`](docs/bills/README.md) | Supplier bills and supplier credits: what suppliers charge a company, for orders or anything else, with its tax, when it is to be paid and who approved it |
-| [`./manufacturing`](docs/manufacturing/README.md) | Manufacturing: bills of materials, which say what a product is made from, in revisions |
+| [`./manufacturing`](docs/manufacturing/README.md) | Manufacturing: bills of materials, which say what a product is made from, and routings, which say what work that takes and at which work centres, in revisions |
 | [`./hr`](docs/hr/README.md) | Human resources: a company's employees, its departments and positions, and who reports to whom |
 
 ## Docs

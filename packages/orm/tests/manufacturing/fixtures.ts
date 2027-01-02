@@ -8,6 +8,8 @@ import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterials";
+import * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre";
+import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
@@ -18,7 +20,7 @@ import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import { money, newProduct } from "../../../core/tests/catalogue/fixtures.ts";
+import { decimal, money, newProduct } from "../../../core/tests/catalogue/fixtures.ts";
 import { inCompanyWith } from "../../../core/tests/sales/fixtures.ts";
 import * as Manufacturing from "../../src/manufacturing/Manufacturing.ts";
 import type { Database } from "../databases.ts";
@@ -28,6 +30,13 @@ export const Drawing = Extension.make({
   entity: BillOfMaterials.ENTITY,
   namespace: "acme.drawing",
   schema: Schema.Struct({ sheet: Schema.String }),
+});
+
+/** What the host keeps of a work centre. */
+export const Capability = Extension.make({
+  entity: WorkCentre.ENTITY,
+  namespace: "acme.capability",
+  schema: Schema.Struct({ widestCut: Schema.Int }),
 });
 
 /** What the catalogue says of the cost of what is not made: 10 for one of anything. */
@@ -62,7 +71,7 @@ export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
     ),
     Layer.provideMerge(database),
     Layer.provideMerge(Id.layerSequential),
-    Layer.provideMerge(Extension.layer([Drawing])),
+    Layer.provideMerge(Extension.layer([Drawing, Capability])),
   );
 
 /** Runs a case as Ana, for a new company. */
@@ -71,3 +80,12 @@ export const inCompany = inCompanyWith([]);
 /** Adds something the business makes, and gives its variant. */
 export const newMade = (name: string, input: Partial<Product.CreateInput> = {}) =>
   Effect.map(newProduct(name, { isManufacturable: true, ...input }), ({ variantId }) => variantId);
+
+/** Adds a work centre that works eight hours a day, and gives its id. */
+export const newCentre = (code: string, input: Partial<WorkCentre.CreateInput> = {}) =>
+  Effect.map(
+    WorkCentres.WorkCentres.use((centres) =>
+      centres.create({ code, name: code, hoursPerDay: decimal("8"), ...input }),
+    ),
+    ({ id }) => id,
+  );

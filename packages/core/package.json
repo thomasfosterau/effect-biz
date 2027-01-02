@@ -282,9 +282,33 @@
       "types": "./dist/manufacturing/RolledUpCost.d.ts",
       "default": "./dist/manufacturing/RolledUpCost.js"
     },
+    "./manufacturing/Routing": {
+      "types": "./dist/manufacturing/Routing.d.ts",
+      "default": "./dist/manufacturing/Routing.js"
+    },
+    "./manufacturing/RoutingEvent": {
+      "types": "./dist/manufacturing/RoutingEvent.d.ts",
+      "default": "./dist/manufacturing/RoutingEvent.js"
+    },
+    "./manufacturing/Routings": {
+      "types": "./dist/manufacturing/Routings.d.ts",
+      "default": "./dist/manufacturing/Routings.js"
+    },
     "./manufacturing/Rpc": {
       "types": "./dist/manufacturing/Rpc.d.ts",
       "default": "./dist/manufacturing/Rpc.js"
+    },
+    "./manufacturing/WorkCentre": {
+      "types": "./dist/manufacturing/WorkCentre.d.ts",
+      "default": "./dist/manufacturing/WorkCentre.js"
+    },
+    "./manufacturing/WorkCentreEvent": {
+      "types": "./dist/manufacturing/WorkCentreEvent.d.ts",
+      "default": "./dist/manufacturing/WorkCentreEvent.js"
+    },
+    "./manufacturing/WorkCentres": {
+      "types": "./dist/manufacturing/WorkCentres.d.ts",
+      "default": "./dist/manufacturing/WorkCentres.js"
     },
     "./invoicing": {
       "types": "./dist/invoicing/index.d.ts",

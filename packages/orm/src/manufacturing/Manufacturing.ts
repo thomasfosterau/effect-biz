@@ -18,6 +18,8 @@ import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillsOfMaterials";
+import * as Routings from "@thomasfosterau/effect-biz/manufacturing/Routings";
+import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
@@ -27,10 +29,15 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 import { billsOfMaterials } from "./internal/billsOfMaterials.js";
+import { routings } from "./internal/routings.js";
+import { workCentres } from "./internal/workCentres.js";
 import * as Internal from "./internal/tables.js";
 
 /** The services of the module. */
-export type Services = BillsOfMaterials.BillsOfMaterials;
+export type Services =
+  | BillsOfMaterials.BillsOfMaterials
+  | Routings.Routings
+  | WorkCentres.WorkCentres;
 
 /** The database, and what the module asks the host for. */
 export type Dependencies =
@@ -67,7 +74,11 @@ export const module: Migrator.Module = Internal.module;
  * // "manufacturing" true true
  * ```
  */
-export const layer: Layer.Layer<Services, never, Dependencies> = Layer.effect(
-  BillsOfMaterials.BillsOfMaterials,
-  Effect.flatMap(billsOfMaterials, BillsOfMaterials.make),
+export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
+  Layer.effect(
+    BillsOfMaterials.BillsOfMaterials,
+    Effect.flatMap(billsOfMaterials, BillsOfMaterials.make),
+  ),
+  Layer.effect(Routings.Routings, Effect.flatMap(routings, Routings.make)),
+  Layer.effect(WorkCentres.WorkCentres, Effect.flatMap(workCentres, WorkCentres.make)),
 );
