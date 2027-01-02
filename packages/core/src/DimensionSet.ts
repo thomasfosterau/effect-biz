@@ -13,6 +13,7 @@
 
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
@@ -88,6 +89,21 @@ export const Field = DimensionSet.pipe(
   Schema.withConstructorDefault(Effect.succeed(empty)),
   Schema.withDecodingDefaultKey(Effect.succeed(empty)),
 );
+
+/**
+ * {@link Field} for a record that has a column for its dimensions, where no
+ * dimensions are `None`, as they are in rows that were kept before it.
+ */
+export const OptionalField = Schema.OptionFromNullOr(DimensionSet).pipe(
+  Schema.withConstructorDefault(Effect.succeedNone),
+);
+
+/** What such a field holds. */
+export type OptionalField = typeof OptionalField.Type;
+
+/** What an {@link OptionalField} holds for a line's dimensions: `None` for a set that names none. */
+export const optional = (set?: DimensionSet): Option.Option<DimensionSet> =>
+  Option.filter(Option.fromUndefinedOr(set), (each) => !Record.isEmptyReadonlyRecord(each));
 
 /**
  * Text that is the same for two sets when they name the same values, whatever

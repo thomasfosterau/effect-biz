@@ -52,6 +52,12 @@ Each is a purpose that begins with `inventory.`. At a standard cost, `goods-rece
 
 A rule may depend on the product's `accountCategory`, the warehouse and the kind of document. **Rules for `inventory.stock` may depend only on the category**: stock keeps its account when it moves to another warehouse.
 
+### Dimensions
+
+What goes to one account is one line, or one for each set of `dimensions` that the moves have. Only what was spent has them: `cost-of-goods-sold`, `adjustment`, `scrap` and `variance`. Stock, and every other balance, is not told apart by them.
+
+Goods that an order shipped have those of the order's line, and so does what the customer sends back. These have none, as nobody knows whose they are: a true-up, which is of stock that left before; the variance of a landed cost, which is of goods that are gone; and a revaluation.
+
 ### One journal a day
 
 A company with many movements may have one journal of each day instead. A host that offers the choice uses another subscriber, which has the same name, and a job:

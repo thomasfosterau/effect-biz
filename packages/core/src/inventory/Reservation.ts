@@ -20,6 +20,7 @@ import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Id from "../Id.js";
 import * as Quantity from "../Quantity.js";
 import * as Tenancy from "../Tenancy.js";
@@ -112,6 +113,8 @@ export class Reservation extends Schema.Class<Reservation, { readonly brand: uni
   recipient: Schema.OptionFromNullOr(Recipient),
   /** Whether the document is to go out all at once. */
   shipsComplete: Schema.Boolean,
+  /** The dimensions of the line, which the move that takes the stock has. */
+  dimensions: DimensionSet.OptionalField,
   /** The product's base unit, which every amount is in. */
   unit: Quantity.UnitCode,
   /** How much is promised, with what has left. */
@@ -162,6 +165,8 @@ export const DemandLine = Schema.Struct({
   locationId: Schema.optionalKey(Location.LocationId),
   /** When it is wanted. */
   requestedOn: Schema.optionalKey(CalendarDate.CalendarDate),
+  /** The dimensions of the line: none unless given. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
 });
 
 /** What a line of a document needs. */

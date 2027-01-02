@@ -319,6 +319,34 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "DimensionSet": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "pattern": "^[^A-Z]*$",
+            },
+          ],
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+          "type": "string",
+        },
+        "maxProperties": 20,
+        "type": "object",
+      },
+      "DimensionSet_1": {
+        "additionalProperties": {
+          "allOf": [
+            {
+              "pattern": "^[^A-Z]*$",
+            },
+          ],
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+          "type": "string",
+        },
+        "maxProperties": 20,
+        "type": "object",
+      },
       "ForbiddenDocument": {
         "additionalProperties": false,
         "properties": {
@@ -2363,6 +2391,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       ],
                       "type": "string",
                     },
+                    "dimensions": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/DimensionSet",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "documentId": {
                       "minLength": 1,
                       "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -2507,6 +2545,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     "priority",
                     "recipient",
                     "shipsComplete",
+                    "dimensions",
                     "unit",
                     "quantity",
                     "fulfilled",
@@ -3283,6 +3322,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "change": {
                           "$ref": "#/components/schemas/StockChangeEncoded",
                         },
+                        "dimensions": {
+                          "$ref": "#/components/schemas/DimensionSet_1",
+                        },
                         "id": {
                           "allOf": [
                             {
@@ -4021,6 +4063,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     "items": {
                       "additionalProperties": false,
                       "properties": {
+                        "dimensions": {
+                          "$ref": "#/components/schemas/DimensionSet_1",
+                        },
                         "id": {
                           "allOf": [
                             {
@@ -6651,6 +6696,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
             "type": "string",
           },
+          "dimensions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DimensionSet",
+              },
+              {
+                "type": "null",
+              },
+            ],
+          },
           "entered": {
             "$ref": "#/components/schemas/StockQuantityEncoded",
           },
@@ -6925,6 +6980,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
           "to",
           "source",
           "reason",
+          "dimensions",
           "reversesId",
           "postedAt",
           "audit",
@@ -17414,6 +17470,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "change": {
                                       "$ref": "#/components/schemas/StockChangeEncoded",
                                     },
+                                    "dimensions": {
+                                      "$ref": "#/components/schemas/DimensionSet_1",
+                                    },
                                     "id": {
                                       "allOf": [
                                         {
@@ -17841,6 +17900,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "change": {
                                   "$ref": "#/components/schemas/StockChangeEncoded",
                                 },
+                                "dimensions": {
+                                  "$ref": "#/components/schemas/DimensionSet",
+                                },
                                 "locationId": {
                                   "allOf": [
                                     {
@@ -17980,6 +18042,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "properties": {
                                   "change": {
                                     "$ref": "#/components/schemas/StockChangeEncoded",
+                                  },
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
                                   },
                                   "id": {
                                     "allOf": [
@@ -18469,6 +18534,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "change": {
                                     "$ref": "#/components/schemas/StockChangeEncoded",
                                   },
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
+                                  },
                                   "id": {
                                     "allOf": [
                                       {
@@ -18904,6 +18972,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "change": {
                                   "$ref": "#/components/schemas/StockChangeEncoded",
                                 },
+                                "dimensions": {
+                                  "$ref": "#/components/schemas/DimensionSet",
+                                },
                                 "locationId": {
                                   "allOf": [
                                     {
@@ -19061,6 +19132,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "properties": {
                                   "change": {
                                     "$ref": "#/components/schemas/StockChangeEncoded",
+                                  },
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
                                   },
                                   "id": {
                                     "allOf": [
@@ -26037,6 +26111,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "type": "string",
                               },
+                              "dimensions": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/DimensionSet",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "entered": {
                                 "$ref": "#/components/schemas/StockQuantityEncoded",
                               },
@@ -26300,6 +26384,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "to",
                               "source",
                               "reason",
+                              "dimensions",
                               "reversesId",
                               "postedAt",
                             ],
@@ -27085,6 +27170,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               ],
                               "type": "object",
                             },
+                            "dimensions": {
+                              "$ref": "#/components/schemas/DimensionSet",
+                            },
                             "from": {
                               "anyOf": [
                                 {
@@ -27859,6 +27947,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "items": {
                                   "additionalProperties": false,
                                   "properties": {
+                                    "dimensions": {
+                                      "$ref": "#/components/schemas/DimensionSet_1",
+                                    },
                                     "id": {
                                       "allOf": [
                                         {
@@ -28360,6 +28451,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "dimensions": {
+                                  "$ref": "#/components/schemas/DimensionSet",
+                                },
                                 "locationId": {
                                   "allOf": [
                                     {
@@ -28569,6 +28663,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "items": {
                                 "additionalProperties": false,
                                 "properties": {
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
+                                  },
                                   "id": {
                                     "allOf": [
                                       {
@@ -29167,6 +29264,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "items": {
                                 "additionalProperties": false,
                                 "properties": {
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
+                                  },
                                   "id": {
                                     "allOf": [
                                       {
@@ -29676,6 +29776,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "items": {
                               "additionalProperties": false,
                               "properties": {
+                                "dimensions": {
+                                  "$ref": "#/components/schemas/DimensionSet",
+                                },
                                 "locationId": {
                                   "allOf": [
                                     {
@@ -29882,6 +29985,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "items": {
                                 "additionalProperties": false,
                                 "properties": {
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
+                                  },
                                   "id": {
                                     "allOf": [
                                       {
@@ -31379,6 +31485,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 ],
                                 "type": "string",
                               },
+                              "dimensions": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/DimensionSet",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "documentId": {
                                 "minLength": 1,
                                 "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -31523,6 +31639,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "priority",
                               "recipient",
                               "shipsComplete",
+                              "dimensions",
                               "unit",
                               "quantity",
                               "fulfilled",
@@ -32125,6 +32242,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "items": {
                           "additionalProperties": false,
                           "properties": {
+                            "dimensions": {
+                              "$ref": "#/components/schemas/DimensionSet",
+                            },
                             "lineId": {
                               "minLength": 1,
                               "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -32451,6 +32571,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               ],
                               "type": "string",
                             },
+                            "dimensions": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/DimensionSet",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "documentId": {
                               "minLength": 1,
                               "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -32595,6 +32725,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "priority",
                             "recipient",
                             "shipsComplete",
+                            "dimensions",
                             "unit",
                             "quantity",
                             "fulfilled",

@@ -15,6 +15,7 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as Schema from "effect/Schema";
 import * as Audit from "../Audit.js";
 import * as Product from "../catalogue/Product.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
@@ -68,6 +69,8 @@ export const AdjustmentLine = Schema.Struct({
   change: Change,
   /** What one of the unit is worth, for more of it; as things are unless given. */
   unitCost: Schema.OptionFromNullOr(StockRecord.Cost),
+  /** What is told apart of what it is worth, such as a cost centre or a project. */
+  dimensions: DimensionSet.Field,
 });
 
 /** How there is more or less of one variant in one location. */
@@ -125,6 +128,8 @@ export const LineInput = Schema.Struct({
   change: Change,
   /** What one of the unit is worth. */
   unitCost: Schema.optionalKey(StockRecord.Cost),
+  /** What is told apart of what it is worth, such as a cost centre or a project. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
 });
 
 /** How there is more or less of one variant, as a command gives it. */

@@ -29,7 +29,7 @@ Goods in transit are the first warehouse's still, in its `transit` location, and
 
 ## Adjustments
 
-An adjustment changes what there is by so much, with a reason. `submit` posts it, or asks for [approval](../workflow/approvals.md) when it is worth more than the settings' `approveAbove`. What it is worth is all that it changes, up or down. One that is rejected can be changed and submitted again.
+An adjustment changes what there is by so much, with a reason. `submit` posts it, or asks for [approval](../workflow/approvals.md) when it is worth more than the settings' `approveAbove`. What it is worth is all that it changes, up or down. One that is rejected can be changed and submitted again. Its lines can have `dimensions`, which say whose loss or gain it is.
 
 ## Stocktakes
 

@@ -16,6 +16,7 @@ Every change of stock is a **move**, of one variant, from one place to another. 
 
 - **Quantities** may be in any of the product's units, and are kept in its base unit. The move keeps what was `entered`.
 - **For a work order.** A posting whose `source` is a work order may say on a line which of its reservations it takes (`reservationId`), or which of what it was to bring has come (`incomingId`). What came then costs what was expected, unless the line says.
+- **Dimensions.** A line can have `dimensions`, such as its cost centre or its project. They say nothing of where stock is: [the ledger](ledger.md) tells what it cost apart by them, once it is sold, lost or scrapped. Nothing here checks them.
 - **Taking back.** `Stock.reverse` posts the same moves the other way, once. What a document posted is put right with another document instead (`inventory.posted-by-document`).
 - **More than there is** is refused (`inventory.insufficient-stock`), and so is what is set aside for somebody (`inventory.stock-reserved`), unless the company's settings say `negativeStock: "allow"`. Then the event lists what went below nothing.
 

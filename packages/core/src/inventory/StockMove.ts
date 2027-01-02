@@ -12,6 +12,7 @@
 
 import * as Audit from "../Audit.js";
 import * as Product from "../catalogue/Product.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Id from "../Id.js";
 import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
@@ -99,6 +100,8 @@ export class StockMove extends Schema.Class<StockMove, { readonly brand: unique 
   source: Schema.OptionFromNullOr(StockRecord.Source),
   /** Why, as a code of the host's. */
   reason: Schema.OptionFromNullOr(StockRecord.ReasonCode),
+  /** What is told apart of what it cost, if it was sold, lost, found or scrapped. */
+  dimensions: DimensionSet.OptionalField,
   /** The move this one takes back. */
   reversesId: Schema.OptionFromNullOr(MoveId),
   /** When it was posted. */
@@ -130,6 +133,8 @@ export const Line = Schema.Struct({
    * rest is worth unless given.
    */
   unitCost: Schema.optionalKey(StockRecord.Cost),
+  /** What is told apart of what it cost, such as a cost centre or a project. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
   /**
    * What the stock was promised by: it counts as having left. Only for a work
    * order that the posting is for.

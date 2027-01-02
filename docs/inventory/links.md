@@ -13,7 +13,7 @@ From `SalesLink`:
 | `reserveOrders` | Sets stock aside for a confirmed order. A kit needs its components. An order on hold gives up what it had, and asks again when the hold is released. |
 | `recordFulfilment` | Says on the order what is set aside and what left. |
 | `recordDeliveries` | Says on it what the customer has. |
-| `receiveReturns` | Makes a receipt of what a customer sent back: to stock, to scrap, or held for what is to be replaced or repaired. One of goods with lots waits as a draft, for somebody to say which. |
+| `receiveReturns` | Makes a receipt of what a customer sent back: to stock, to scrap, or held for what is to be replaced or repaired. One of goods with lots waits as a draft, for somebody to say which. What comes back has the dimensions of the order's line, so its cost is taken off where it was. |
 
 Give the `Shipments` service `SalesLink.layerShippingAddresses`, so that a shipment goes where its order says.
 

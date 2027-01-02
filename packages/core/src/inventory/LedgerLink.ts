@@ -154,6 +154,14 @@ const counterpartOf = ({ kind, moveKind }: Entry, move: Option.Option<StockMove.
     Match.exhaustive,
   );
 
+/** What was earned or spent, which a journal tells apart by the move's dimensions. */
+const dimensioned: ReadonlyArray<AccountMapping.Purpose> = [
+  purposes.costOfGoodsSold,
+  purposes.adjustment,
+  purposes.scrap,
+  purposes.variance,
+];
+
 /** What an entry comes to, which adds up to zero. */
 const partsOf = (
   entry: Entry,
@@ -175,6 +183,11 @@ const partsOf = (
     ...(Option.isSome(warehouse) && { warehouse: warehouse.value.warehouseId }),
     ...(Option.isSome(source) && { documentType: source.value.kind }),
   };
+  // What a true-up is of left with another move, so nobody knows its dimensions.
+  const dimensions = Option.flatMap(
+    Option.filter(move, () => entry.kind !== "true-up"),
+    (each) => each.dimensions,
+  );
   const parts = [
     { purpose: purposes.stock, facts: category, amount: total.amount },
     { purpose: purposes.variance, facts, amount: variance.amount },
@@ -185,7 +198,16 @@ const partsOf = (
     },
   ];
   return Array.flatMap(parts, ({ amount, ...part }) =>
-    BigDecimal.isZero(amount) ? [] : [{ ...part, amount: Money.make(amount, currency) }],
+    BigDecimal.isZero(amount)
+      ? []
+      : [
+          {
+            ...part,
+            ...(Option.isSome(dimensions) &&
+              Array.contains(dimensioned, part.purpose) && { dimensions: dimensions.value }),
+            amount: Money.make(amount, currency),
+          },
+        ],
   );
 };
 
