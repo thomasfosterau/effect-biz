@@ -126,6 +126,8 @@ import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
+import * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports";
+import * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
 import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
 import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
@@ -264,6 +266,7 @@ const everyday = [
   Shipments.actions,
   ReplenishmentRules.actions,
   StockReports.actions,
+  TicketReports.actions,
   Accounts.actions,
   Journals.actions,
   Balances.actions,
@@ -316,6 +319,7 @@ const model = Authorization.model({
     ImportReferences.actions,
     Queues.actions,
     TicketRouting.actions,
+    TicketTargets.actions,
     Authorization.company,
   ],
   entities: {
@@ -332,6 +336,7 @@ const website = eq(Auth.System.ref("website"));
 const stockPoster = eq(Auth.System.ref(LedgerLink.NAME));
 const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
 const invoiceRaiser = eq(Auth.System.ref(InvoiceSalesLink.NAME));
+const ticketReporter = eq(Auth.System.ref(TicketReports.NAME));
 const stockReporter = eq(Auth.System.ref(StockReports.NAME));
 const salesReporter = eq(Auth.System.ref(SalesReports.NAME));
 const receiptPoster = eq(Auth.System.ref(ReceiptLedgerLink.NAME));
@@ -369,11 +374,12 @@ const chartReads = [
   DimensionDefaults.actions.action("read"),
 ];
 
-/** What staff see of how tickets are shared out. */
+/** What staff see of how tickets are shared out, and how soon they are to answer. */
 const queueReads = [
   Queues.actions.action("read"),
   Queues.actions.action("list"),
   TicketRouting.actions.action("read"),
+  TicketTargets.actions.action("read"),
 ];
 
 const policies = [
@@ -438,7 +444,7 @@ const policies = [
   ...Array.map(chartReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
-  // And the queues that tickets go to. Who is in them, and what goes where, is for admins.
+  // And the queues that tickets go to, and how soon they are to be answered. Changing either is for admins.
   ...Array.map(queueReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
@@ -544,6 +550,14 @@ const policies = [
       id: `sales-reports-${verb}-orders`,
       principal: salesReporter,
       action: action(SalesOrders.actions.action(verb)),
+    }),
+  ),
+  // And the one that counts which tickets were answered in time.
+  ...Array.map(["read", "list"] as const, (verb) =>
+    permit({
+      id: `ticket-reports-${verb}-tickets`,
+      principal: ticketReporter,
+      action: action(TicketAccess.actions.action(verb)),
     }),
   ),
   // The one that posts bills, which reads what they are for.

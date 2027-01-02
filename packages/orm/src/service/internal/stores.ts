@@ -5,6 +5,7 @@ import type * as Page from "@thomasfosterau/effect-biz/Page";
 import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
 import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
 import * as RoutingRules from "@thomasfosterau/effect-biz/service/RoutingRules";
+import * as ResponseTargets from "@thomasfosterau/effect-biz/service/ResponseTargets";
 import type * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as AuthSql from "@thomasfosterau/effect-auth/sql";
@@ -54,6 +55,11 @@ const conditionsOf = Effect.fnUntraced(function* (query: Ticket.TicketQuery) {
   return Array.getSomes([
     Option.map(given(query.requester), (id) => sql`${requester} = ${id}`),
     Option.map(given(query.organisation), (id) => sql`organisation_id = ${id}`),
+    // Those with no time would be before all that have one.
+    Option.map(
+      Array.findFirst(query.sort ?? [], ({ field }) => field === "dueAt"),
+      () => sql`due_at IS NOT NULL`,
+    ),
     Option.map(given(query.queue), (id) => sql`queue_id = ${id}`),
     Option.map(given(query.parties), (ids) =>
       Array.isReadonlyArrayNonEmpty(ids)
@@ -89,6 +95,8 @@ const make = Effect.fnUntraced(function* () {
       openedAt: "timestamp",
       lastMessageAt: "timestamp",
       lastMilestoneAt: "timestamp",
+      dueAt: "timestamp",
+      alertAt: "timestamp",
     },
     searchable: ["subject"],
   });
@@ -106,6 +114,11 @@ const make = Effect.fnUntraced(function* () {
   const routing = yield* Repository.make({
     table: tables.routing,
     entity: Entity.make(RoutingRules.ENTITY, RoutingRules.RoutingRules),
+    filterable: { companyId: "id" },
+  });
+  const targets = yield* Repository.make({
+    table: tables.targets,
+    entity: Entity.make(ResponseTargets.ENTITY, ResponseTargets.ResponseTargets),
     filterable: { companyId: "id" },
   });
   const turns = yield* Repository.make({
@@ -128,6 +141,13 @@ const make = Effect.fnUntraced(function* () {
         Effect.map(({ items }) => Array.head(items)),
       ),
     routing,
+    /** The hours and targets of a company, which has one record of them, if any. */
+    targetsOf: (companyId: Tenancy.CompanyId) =>
+      targets.find({ eq: { companyId } }, { limit: 1 }).pipe(
+        Effect.catchTag("ValidationError", Effect.die),
+        Effect.map(({ items }) => Array.head(items)),
+      ),
+    targets,
     /** How many tickets that are not finished each account of the tenant's staff has. */
     loads: Effect.flatMap(Tenancy.currentTenant, (tenantId) => {
       const { assignee, status, archivedAt, tenantId: tenant } = tables.tickets;

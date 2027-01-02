@@ -4444,6 +4444,714 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/ticket-targets": {
+      "get": {
+        "operationId": "ticket-targets.target.get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "attributes": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "companyId": {
+                                "allOf": [
+                                  {
+                                    "pattern": "^[^A-Z]*$",
+                                  },
+                                ],
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "type": "string",
+                              },
+                              "hours": {
+                                "$ref": "#/components/schemas/_effect-biz_service_BusinessHours_BusinessHoursEncoded",
+                              },
+                              "targets": {
+                                "items": {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseTargets_TargetEncoded",
+                                },
+                                "maxItems": 100,
+                                "type": "array",
+                              },
+                            },
+                            "required": [
+                              "companyId",
+                              "hours",
+                              "targets",
+                            ],
+                            "type": "object",
+                          },
+                          "id": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "meta": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "archivedAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "createdAt": {
+                                "type": "string",
+                              },
+                              "createdBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                              },
+                              "updatedBy": {
+                                "minLength": 1,
+                                "type": "string",
+                              },
+                              "version": {
+                                "maximum": 9007199254740991,
+                                "minimum": 1,
+                                "type": "integer",
+                              },
+                            },
+                            "required": [
+                              "createdAt",
+                              "createdBy",
+                              "updatedAt",
+                              "updatedBy",
+                              "version",
+                              "archivedAt",
+                            ],
+                            "type": "object",
+                          },
+                          "type": {
+                            "enum": [
+                              "ticket-targets",
+                            ],
+                            "type": "string",
+                          },
+                        },
+                        "required": [
+                          "type",
+                          "id",
+                          "attributes",
+                        ],
+                        "type": "object",
+                      },
+                      "type": "array",
+                    },
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "archivedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "createdAt": {
+                          "type": "string",
+                        },
+                        "createdBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "updatedAt": {
+                          "type": "string",
+                        },
+                        "updatedBy": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "version": {
+                          "maximum": 9007199254740991,
+                          "minimum": 1,
+                          "type": "integer",
+                        },
+                      },
+                      "required": [
+                        "createdAt",
+                        "createdBy",
+                        "updatedAt",
+                        "updatedBy",
+                        "version",
+                        "archivedAt",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "data",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-targets",
+        ],
+      },
+      "patch": {
+        "operationId": "ticket-targets.target.configure",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "hours": {
+                        "$ref": "#/components/schemas/_effect-biz_service_BusinessHours_BusinessHoursEncoded",
+                      },
+                      "targets": {
+                        "items": {
+                          "$ref": "#/components/schemas/TicketTargetInput",
+                        },
+                        "maxItems": 100,
+                        "type": "array",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "hours",
+                      "targets",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketTargetsDocument",
+                },
+              },
+            },
+            "description": "TicketTargetsDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-targets",
+        ],
+      },
+    },
+    "/ticket-targets/announce-due": {
+      "post": {
+        "operationId": "ticket-targets.target.announce-due",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "ticketIds": {
+                          "items": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                      },
+                      "required": [
+                        "ticketIds",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-targets",
+        ],
+      },
+    },
+    "/ticket-targets/apply-to-open": {
+      "post": {
+        "operationId": "ticket-targets.target.apply-to-open",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "ticketIds": {
+                          "items": {
+                            "allOf": [
+                              {
+                                "pattern": "^[^A-Z]*$",
+                              },
+                            ],
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "type": "string",
+                          },
+                          "type": "array",
+                        },
+                      },
+                      "required": [
+                        "ticketIds",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-targets",
+        ],
+      },
+    },
     "/tickets": {
       "get": {
         "operationId": "tickets.ticket.list",
@@ -4542,6 +5250,14 @@ exports[`the contract > is this OpenAPI document 1`] = `
           },
           {
             "in": "query",
+            "name": "dueBefore",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+          {
+            "in": "query",
             "name": "assigneeType",
             "required": false,
             "schema": {
@@ -4617,6 +5333,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "channel": {
                                 "type": "string",
                               },
+                              "clocks": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "companyId": {
                                 "allOf": [
                                   {
@@ -4626,6 +5352,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "type": "string",
+                              },
+                              "dueAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
                               },
                               "extensions": {
                                 "type": "object",
@@ -4752,6 +5488,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "articles",
                               "openedAt",
                               "lastMessageAt",
+                              "clocks",
+                              "dueAt",
                               "extensions",
                             ],
                             "type": "object",
@@ -5169,6 +5907,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "channel": {
                               "type": "string",
                             },
+                            "clocks": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -5178,6 +5926,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
+                            },
+                            "dueAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "extensions": {
                               "type": "object",
@@ -5304,6 +6062,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "articles",
                             "openedAt",
                             "lastMessageAt",
+                            "clocks",
+                            "dueAt",
                             "extensions",
                           ],
                           "type": "object",
@@ -5647,6 +6407,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "channel": {
                                 "type": "string",
                               },
+                              "clocks": {
+                                "anyOf": [
+                                  {
+                                    "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "companyId": {
                                 "allOf": [
                                   {
@@ -5656,6 +6426,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "type": "string",
+                              },
+                              "dueAt": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
                               },
                               "extensions": {
                                 "type": "object",
@@ -5782,6 +6562,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "articles",
                               "openedAt",
                               "lastMessageAt",
+                              "clocks",
+                              "dueAt",
                               "extensions",
                             ],
                             "type": "object",
@@ -6019,6 +6801,577 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/tickets/targets": {
+      "post": {
+        "operationId": "ticket-reports.targets.query",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "companyId": {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "cursor": {
+                        "type": "string",
+                      },
+                      "dimensions": {
+                        "items": {
+                          "enum": [
+                            "day",
+                            "month",
+                            "kind",
+                            "outcome",
+                            "priority",
+                            "queue",
+                          ],
+                          "type": "string",
+                        },
+                        "type": "array",
+                        "uniqueItems": true,
+                      },
+                      "in": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "day": {
+                            "items": {
+                              "$ref": "#/components/schemas/CalendarDate",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "kind": {
+                            "items": {
+                              "enum": [
+                                "first-response",
+                                "resolution",
+                              ],
+                              "type": "string",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "month": {
+                            "items": {
+                              "$ref": "#/components/schemas/TicketReportMonth",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "outcome": {
+                            "items": {
+                              "enum": [
+                                "met",
+                                "missed",
+                              ],
+                              "type": "string",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "priority": {
+                            "items": {
+                              "enum": [
+                                "low",
+                                "normal",
+                                "high",
+                                "urgent",
+                              ],
+                              "type": "string",
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                          "queue": {
+                            "items": {
+                              "anyOf": [
+                                {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                {
+                                  "enum": [
+                                    "none",
+                                  ],
+                                  "type": "string",
+                                },
+                              ],
+                            },
+                            "maxItems": 50,
+                            "minItems": 1,
+                            "type": "array",
+                          },
+                        },
+                        "type": "object",
+                      },
+                      "limit": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer",
+                      },
+                      "measures": {
+                        "items": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "targets",
+                              ],
+                              "type": "string",
+                            },
+                          ],
+                        },
+                        "minItems": 1,
+                        "type": "array",
+                        "uniqueItems": true,
+                      },
+                      "range": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "day": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "gte": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "lt": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "lte": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "kind": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "enum": [
+                                  "first-response",
+                                  "resolution",
+                                ],
+                                "type": "string",
+                              },
+                              "gte": {
+                                "enum": [
+                                  "first-response",
+                                  "resolution",
+                                ],
+                                "type": "string",
+                              },
+                              "lt": {
+                                "enum": [
+                                  "first-response",
+                                  "resolution",
+                                ],
+                                "type": "string",
+                              },
+                              "lte": {
+                                "enum": [
+                                  "first-response",
+                                  "resolution",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "month": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "$ref": "#/components/schemas/TicketReportMonth",
+                              },
+                              "gte": {
+                                "$ref": "#/components/schemas/TicketReportMonth",
+                              },
+                              "lt": {
+                                "$ref": "#/components/schemas/TicketReportMonth",
+                              },
+                              "lte": {
+                                "$ref": "#/components/schemas/TicketReportMonth",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "outcome": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "enum": [
+                                  "met",
+                                  "missed",
+                                ],
+                                "type": "string",
+                              },
+                              "gte": {
+                                "enum": [
+                                  "met",
+                                  "missed",
+                                ],
+                                "type": "string",
+                              },
+                              "lt": {
+                                "enum": [
+                                  "met",
+                                  "missed",
+                                ],
+                                "type": "string",
+                              },
+                              "lte": {
+                                "enum": [
+                                  "met",
+                                  "missed",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "priority": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "enum": [
+                                  "low",
+                                  "normal",
+                                  "high",
+                                  "urgent",
+                                ],
+                                "type": "string",
+                              },
+                              "gte": {
+                                "enum": [
+                                  "low",
+                                  "normal",
+                                  "high",
+                                  "urgent",
+                                ],
+                                "type": "string",
+                              },
+                              "lt": {
+                                "enum": [
+                                  "low",
+                                  "normal",
+                                  "high",
+                                  "urgent",
+                                ],
+                                "type": "string",
+                              },
+                              "lte": {
+                                "enum": [
+                                  "low",
+                                  "normal",
+                                  "high",
+                                  "urgent",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "queue": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "gt": {
+                                "anyOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "gte": {
+                                "anyOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "lt": {
+                                "anyOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "lte": {
+                                "anyOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                            },
+                            "type": "object",
+                          },
+                        },
+                        "type": "object",
+                      },
+                    },
+                    "required": [
+                      "companyId",
+                      "dimensions",
+                      "measures",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "day": {
+                                "$ref": "#/components/schemas/CalendarDate",
+                              },
+                              "kind": {
+                                "enum": [
+                                  "first-response",
+                                  "resolution",
+                                ],
+                                "type": "string",
+                              },
+                              "month": {
+                                "$ref": "#/components/schemas/TicketReportMonth",
+                              },
+                              "outcome": {
+                                "enum": [
+                                  "met",
+                                  "missed",
+                                ],
+                                "type": "string",
+                              },
+                              "priority": {
+                                "enum": [
+                                  "low",
+                                  "normal",
+                                  "high",
+                                  "urgent",
+                                ],
+                                "type": "string",
+                              },
+                              "queue": {
+                                "anyOf": [
+                                  {
+                                    "allOf": [
+                                      {
+                                        "pattern": "^[^A-Z]*$",
+                                      },
+                                    ],
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "enum": [
+                                      "none",
+                                    ],
+                                    "type": "string",
+                                  },
+                                ],
+                              },
+                              "targets": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                            },
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "nextCursor": {
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "items",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorDocument",
+                },
+              },
+            },
+            "description": "ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "ticket-reports",
+        ],
+      },
+    },
     "/tickets/{id}": {
       "get": {
         "operationId": "tickets.ticket.get",
@@ -6098,6 +7451,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "channel": {
                               "type": "string",
                             },
+                            "clocks": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -6107,6 +7470,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
+                            },
+                            "dueAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "extensions": {
                               "type": "object",
@@ -6233,6 +7606,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "articles",
                             "openedAt",
                             "lastMessageAt",
+                            "clocks",
+                            "dueAt",
                             "extensions",
                           ],
                           "type": "object",
@@ -6630,6 +8005,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "channel": {
                               "type": "string",
                             },
+                            "clocks": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -6639,6 +8024,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
+                            },
+                            "dueAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "extensions": {
                               "type": "object",
@@ -6765,6 +8160,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "articles",
                             "openedAt",
                             "lastMessageAt",
+                            "clocks",
+                            "dueAt",
                             "extensions",
                           ],
                           "type": "object",
@@ -7549,6 +8946,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "channel": {
                               "type": "string",
                             },
+                            "clocks": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -7558,6 +8965,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
+                            },
+                            "dueAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "extensions": {
                               "type": "object",
@@ -7684,6 +9101,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "articles",
                             "openedAt",
                             "lastMessageAt",
+                            "clocks",
+                            "dueAt",
                             "extensions",
                           ],
                           "type": "object",
@@ -8154,6 +9573,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "channel": {
                               "type": "string",
                             },
+                            "clocks": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -8163,6 +9592,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
+                            },
+                            "dueAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "extensions": {
                               "type": "object",
@@ -8289,6 +9728,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "articles",
                             "openedAt",
                             "lastMessageAt",
+                            "clocks",
+                            "dueAt",
                             "extensions",
                           ],
                           "type": "object",
@@ -8644,6 +10085,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "channel": {
                               "type": "string",
                             },
+                            "clocks": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -8653,6 +10104,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
+                            },
+                            "dueAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "extensions": {
                               "type": "object",
@@ -8779,6 +10240,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "articles",
                             "openedAt",
                             "lastMessageAt",
+                            "clocks",
+                            "dueAt",
                             "extensions",
                           ],
                           "type": "object",
@@ -9479,6 +10942,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "channel": {
                               "type": "string",
                             },
+                            "clocks": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -9488,6 +10961,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
+                            },
+                            "dueAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "extensions": {
                               "type": "object",
@@ -9614,6 +11097,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "articles",
                             "openedAt",
                             "lastMessageAt",
+                            "clocks",
+                            "dueAt",
                             "extensions",
                           ],
                           "type": "object",
@@ -10833,6 +12318,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "channel": {
                               "type": "string",
                             },
+                            "clocks": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -10842,6 +12337,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
+                            },
+                            "dueAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "extensions": {
                               "type": "object",
@@ -10968,6 +12473,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "articles",
                             "openedAt",
                             "lastMessageAt",
+                            "clocks",
+                            "dueAt",
                             "extensions",
                           ],
                           "type": "object",
@@ -11451,6 +12958,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "channel": {
                               "type": "string",
                             },
+                            "clocks": {
+                              "anyOf": [
+                                {
+                                  "$ref": "#/components/schemas/_effect-biz_service_ResponseClock_ClocksEncoded",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "companyId": {
                               "allOf": [
                                 {
@@ -11460,6 +12977,16 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "format": "uuid",
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
+                            },
+                            "dueAt": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
                             },
                             "extensions": {
                               "type": "object",
@@ -11586,6 +13113,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "articles",
                             "openedAt",
                             "lastMessageAt",
+                            "clocks",
+                            "dueAt",
                             "extensions",
                           ],
                           "type": "object",
@@ -11821,6 +13350,12 @@ exports[`the contract > is this OpenAPI document 1`] = `
     },
     {
       "name": "ticket-queues",
+    },
+    {
+      "name": "ticket-targets",
+    },
+    {
+      "name": "ticket-reports",
     },
     {
       "name": "customer-tickets",

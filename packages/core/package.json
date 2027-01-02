@@ -2014,6 +2014,30 @@
       "types": "./dist/service/index.d.ts",
       "default": "./dist/service/index.js"
     },
+    "./service/BusinessHours": {
+      "types": "./dist/service/BusinessHours.d.ts",
+      "default": "./dist/service/BusinessHours.js"
+    },
+    "./service/ResponseClock": {
+      "types": "./dist/service/ResponseClock.d.ts",
+      "default": "./dist/service/ResponseClock.js"
+    },
+    "./service/ResponseTargets": {
+      "types": "./dist/service/ResponseTargets.d.ts",
+      "default": "./dist/service/ResponseTargets.js"
+    },
+    "./service/TicketReports": {
+      "types": "./dist/service/TicketReports.d.ts",
+      "default": "./dist/service/TicketReports.js"
+    },
+    "./service/TicketTargets": {
+      "types": "./dist/service/TicketTargets.d.ts",
+      "default": "./dist/service/TicketTargets.js"
+    },
+    "./service/TicketTargetsEvent": {
+      "types": "./dist/service/TicketTargetsEvent.d.ts",
+      "default": "./dist/service/TicketTargetsEvent.js"
+    },
     "./service/CustomerTickets": {
       "types": "./dist/service/CustomerTickets.d.ts",
       "default": "./dist/service/CustomerTickets.js"

@@ -160,11 +160,11 @@ A message never changes, so it keeps the id of the party that wrote it, and `Par
 
 ## Finding tickets
 
-`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` looks in the subject, plus `requester`, `organisation`, `assignee`, `queue`, `guestEmail` (in any case) and conditions on [extension fields](../core/extensions.md). Results come a page at a time. A customer's `find` takes `status`, `organisationId`, `search` and which are `latest`.
+`find` takes core's `Query` ([repositories](../core/repositories.md)), whose `search` looks in the subject, plus `requester`, `organisation`, `assignee`, `queue`, `guestEmail` (in any case) and conditions on [extension fields](../core/extensions.md). It sorts by `dueAt`, when a ticket is [next due](targets.md), and filters by a range of it. Results come a page at a time. A customer's `find` takes `status`, `organisationId`, `search` and which are `latest`.
 
 ## Events (`./TicketEvent`)
 
-`service.ticket.opened`, `.updated`, `.replied`, `.note-added`, `.assigned`, `.queued`, `.status-changed`, `.resolved`, `.closed`, `.reopened`, `.article-linked`, `.requester-linked` and `.repointed`. `.updated` names the fields that changed. A payload carries ids, statuses and article references, never a subject, a message, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.
+`service.ticket.opened`, `.updated`, `.replied`, `.note-added`, `.assigned`, `.queued`, `.status-changed`, `.resolved`, `.closed`, `.reopened`, `.target-near`, `.target-missed`, `.retargeted`, `.article-linked`, `.requester-linked` and `.repointed`. `.updated` names the fields that changed. A payload carries ids, statuses and article references, never a subject, a message, a name or an address: a subscriber that emails the customer loads the ticket. `.note-added` is separate from `.replied`, so one that notifies customers cannot send a note by mistake.
 
 ## Web APIs (`./HttpApi` and `./Rpc`)
 
@@ -198,5 +198,5 @@ console.log("/customer-tickets/{id}/reply" in OpenApi.fromApi(HelpCentre).paths)
 - **A guest's form** is `POST /customer-tickets/open-as-guest`, for a caller that is the form's system principal. Limiting its rate is still yours.
 - **Versions.** A command that changes a ticket needs `meta.version`. A reply may leave it out.
 - **Retries.** Opening a ticket and adding a message take an `Idempotency-Key`, so provide `JsonApi.layerIdempotency` with a store that lasts.
-- **Lists.** Staff filter by `requesterId`, `organisationId`, `queueId`, and `assigneeType` with `assigneeId`, beside `filter`. Customers filter by `filter[status]`, `organisationId` and `searchText`, ordered by `latestBy`. A list by a guest's address is on RPC only (`concerning.guestEmail`), as a URL would put the address in access logs.
+- **Lists.** Staff filter by `requesterId`, `organisationId`, `queueId`, `dueBefore`, and `assigneeType` with `assigneeId`, beside `filter`. Customers filter by `filter[status]`, `organisationId` and `searchText`, ordered by `latestBy`. A list by a guest's address is on RPC only (`concerning.guestEmail`), as a URL would put the address in access logs.
 - **Files.** Over HTTP a message's `attachments` are part of the JSON document, each `{ "name", "contentType", "content" }` with its bytes in base64, which makes them a third larger. The rules are checked once the body has been read, so also limit the body itself (`HttpIncomingMessage.MaxBodySize`), a guest's form above all. `GET /tickets/{id}/attachments/{attachmentId}`, and the same under `/customer-tickets`, answers with the bytes for the browser to save, never to show: `application/octet-stream`, `Content-Disposition: attachment` and `nosniff`. Over RPC, `attachment.get` answers with the file and its bytes.

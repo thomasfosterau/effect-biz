@@ -14,6 +14,8 @@ import * as Queue from "../Queue.js";
 import * as Queues from "../Queues.js";
 import * as TicketRouting from "../TicketRouting.js";
 import * as Ticket from "../Ticket.js";
+import * as TicketReports from "../TicketReports.js";
+import * as TicketTargets from "../TicketTargets.js";
 import * as Tickets from "../Tickets.js";
 
 /** What staff's list may be filtered and sorted by. */
@@ -28,8 +30,9 @@ export const ListTickets = Api.listRequest({
   range: {
     openedAt: Schema.DateTimeUtcFromString,
     lastMessageAt: Schema.DateTimeUtcFromString,
+    dueAt: Schema.DateTimeUtcFromString,
   },
-  sort: ["openedAt", "lastMessageAt", "number"],
+  sort: ["openedAt", "lastMessageAt", "number", "dueAt"],
 });
 
 /** Whom the tickets of staff's list concern. */
@@ -84,6 +87,16 @@ export const findQueues = ({ query, page }: typeof ListQueues.Type) =>
 export const withRouting = <A, E extends BizError.BizError, R>(
   call: (routing: TicketRouting.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(TicketRouting.TicketRouting.use(call));
+
+/** Runs a call of the targets service as the caller. */
+export const withTargets = <A, E extends BizError.BizError, R>(
+  call: (targets: TicketTargets.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(TicketTargets.TicketTargets.use(call));
+
+/** Runs a call of `TicketReports` as the caller. */
+export const withReports = <A, E extends BizError.BizError, R>(
+  call: (reports: TicketReports.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(TicketReports.TicketReports.use(call));
 
 /** Runs staff's list. */
 export const listTickets = ({ query, page, concerning }: StaffList) =>

@@ -12,6 +12,7 @@ import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Crm from "../../src/crm/Crm.ts";
 import * as Service from "../../src/service/Service.ts";
+import * as TicketReports from "../../src/service/TicketReports.ts";
 import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
 /** A database with its unit of work. */
@@ -28,7 +29,13 @@ export const storesIn = <E>(database: Layer.Layer<Services, E>) =>
     Layer.provideMerge(
       Layer.effectDiscard(
         Effect.orDie(
-          Migrator.run([Foundation.module, PartyDirectory.module, Crm.module, Service.module]),
+          Migrator.run([
+            Foundation.module,
+            PartyDirectory.module,
+            Crm.module,
+            Service.module,
+            TicketReports.module,
+          ]),
         ),
       ),
     ),

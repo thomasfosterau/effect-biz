@@ -19,9 +19,9 @@ import { Widget, audit, widget, withAudit } from "./fixtures.ts";
 
 const rows: ReadonlyArray<Widget> = [
   widget(1, { name: "Anchor bolt", weight: 3, active: false }),
-  widget(2, { name: "Cable tie", weight: 1 }),
+  widget(2, { name: "Cable tie", weight: 1, note: Option.some("b") }),
   widget(3, { name: "Bracket", weight: 3 }),
-  widget(4, { name: "Anchor plate", weight: 2 }),
+  widget(4, { name: "Anchor plate", weight: 2, note: Option.some("a") }),
   withAudit(
     widget(5, { name: "Archived anchor", weight: 5 }),
     new Audit.AuditFields({
@@ -148,6 +148,19 @@ describe("Query.run", () => {
     }),
   );
 
+  it.effect("puts an entity without a value of the sort field before those with one", () =>
+    Effect.gen(function* () {
+      expect(yield* namesOf({ sort: [{ field: "note" }] })).toEqual([
+        "Anchor bolt",
+        "Bracket",
+        "Anchor plate",
+        "Cable tie",
+      ]);
+      expect(yield* namesOf({ range: { note: { gte: "b" } } })).toEqual(["Cable tie"]);
+      expect(yield* namesOf({ eq: { note: "a" } })).toEqual(["Anchor plate"]);
+    }),
+  );
+
   it.effect("pages through every sort without repeating or skipping a row", () =>
     Effect.gen(function* () {
       const queries: ReadonlyArray<Query.Query<Widget>> = [
@@ -156,6 +169,8 @@ describe("Query.run", () => {
         { sort: [{ field: "price" }] },
         { sort: [{ field: "launchedAt", direction: "desc" }, { field: "name" }] },
         { archived: "include", sort: [{ field: "sku" }] },
+        { sort: [{ field: "note" }] },
+        { sort: [{ field: "note", direction: "desc" }] },
       ];
       const checked = yield* Effect.forEach(
         queries,

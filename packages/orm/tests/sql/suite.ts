@@ -157,6 +157,9 @@ const queries: ReadonlyArray<readonly [string, Query.Query<Widget>]> = [
       sort: [{ field: "madeAt", direction: "desc" }],
     },
   ],
+  ["a time there may be none of", { sort: [{ field: "retiredAt" }], archived: "include" }],
+  ["those without one last", { sort: [{ field: "retiredAt", direction: "desc" }] }],
+  ["a range of it", { range: { retiredAt: { gt: DateTime.makeUnsafe("2027-01-07T00:00:00Z") } } }],
   ["a number range", { range: { weight: { lte: 2.5 } }, sort: [{ field: "weight" }] }],
   ["search, case-insensitive", { search: "APP" }],
   ["search for an underscore", { search: "_" }],
@@ -314,19 +317,27 @@ export const suites = ({ name, database, buildPerTest, guard }: Suite): void => 
           yield* guard(ctx);
           const widgets = yield* Widgets;
           const rows = yield* seed();
-          const query: Query.Query<Widget> = {
-            sort: [{ field: "price", direction: "desc" }, { field: "name" }],
-          };
-          const fromMemory = yield* memoryPage(rows, query, { limit: 2 });
-          const cursor = yield* Effect.fromOption(fromMemory.nextCursor);
-          const sqlNext = yield* widgets.find(query, { limit: 2, cursor });
-          const memoryNext = yield* memoryPage(rows, query, { limit: 2, cursor });
-          expect(idsOf(sqlNext.items)).toEqual(idsOf(memoryNext.items));
-          const sqlCursor = yield* Effect.fromOption(sqlNext.nextCursor);
-          expect(Option.some(sqlCursor)).toEqual(memoryNext.nextCursor);
-          const last = yield* memoryPage(rows, query, { limit: 2, cursor: sqlCursor });
-          const sqlLast = yield* widgets.find(query, { limit: 2, cursor: sqlCursor });
-          expect(idsOf(sqlLast.items)).toEqual(idsOf(last.items));
+          const continued: ReadonlyArray<Query.Query<Widget>> = [
+            { sort: [{ field: "price", direction: "desc" }, { field: "name" }] },
+            { sort: [{ field: "retiredAt" }] },
+            { sort: [{ field: "retiredAt", direction: "desc" }] },
+          ];
+          yield* Effect.forEach(
+            continued,
+            Effect.fnUntraced(function* (query) {
+              const fromMemory = yield* memoryPage(rows, query, { limit: 2 });
+              const cursor = yield* Effect.fromOption(fromMemory.nextCursor);
+              const sqlNext = yield* widgets.find(query, { limit: 2, cursor });
+              const memoryNext = yield* memoryPage(rows, query, { limit: 2, cursor });
+              expect(idsOf(sqlNext.items)).toEqual(idsOf(memoryNext.items));
+              const sqlCursor = yield* Effect.fromOption(sqlNext.nextCursor);
+              expect(Option.some(sqlCursor)).toEqual(memoryNext.nextCursor);
+              const last = yield* memoryPage(rows, query, { limit: 2, cursor: sqlCursor });
+              const sqlLast = yield* widgets.find(query, { limit: 2, cursor: sqlCursor });
+              expect(idsOf(sqlLast.items)).toEqual(idsOf(last.items));
+            }),
+            { concurrency: 1, discard: true },
+          );
         }).pipe(asTenant(200)),
     );
 

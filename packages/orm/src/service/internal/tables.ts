@@ -6,6 +6,8 @@ import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
 import * as RoutingRules from "@thomasfosterau/effect-biz/service/RoutingRules";
+import * as ResponseClock from "@thomasfosterau/effect-biz/service/ResponseClock";
+import * as ResponseTargets from "@thomasfosterau/effect-biz/service/ResponseTargets";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { sql } from "@thomasfosterau/effect-orm/Expr";
@@ -106,12 +108,16 @@ const first = Tables.make((declare) => {
   return { tickets, messages, indexes: [...indexes, ...ofMessages] };
 });
 
+/** The columns of tickets in the second version, which never change. */
+const queuedColumns = (declare: Tables.Declare) => ({
+  ...ticketColumns(declare),
+  language: declare.text(Ticket.Language).nullable(),
+  queueId: declare.id(Queue.QueueId).nullable(),
+});
+
+/** What the second version adds, which never changes. */
 const second = Tables.make((declare) => {
-  const tickets = declare.entity("tickets", Ticket.TicketId, {
-    ...ticketColumns(declare),
-    language: declare.text(Ticket.Language).nullable(),
-    queueId: declare.id(Queue.QueueId).nullable(),
-  });
+  const tickets = declare.entity("tickets", Ticket.TicketId, queuedColumns(declare));
   const queues = declare.entity("ticket_queues", Queue.QueueId, {
     companyId: declare.id(Tenancy.CompanyId),
     name: declare.text(Queue.Queue.fields.name),
@@ -145,12 +151,56 @@ const second = Tables.make((declare) => {
   };
 });
 
-/** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(first, second, ({ messages, indexes }, { added, ...now }) => ({
+/** The tables of the second version, which never change. */
+const queued = Effect.zipWith(first, second, ({ messages, indexes }, { added, ...now }) => ({
   ...now,
   messages,
   indexes: [...indexes, ...added],
 }));
+
+const third = Tables.make((declare) => {
+  const tickets = declare.entity("tickets", Ticket.TicketId, {
+    ...queuedColumns(declare),
+    clocks: declare.json(ResponseClock.Clocks).nullable(),
+    dueAt: declare.timestamp().nullable(),
+    alertAt: declare.timestamp().nullable(),
+  });
+  const targets = declare.entity("ticket_targets", ResponseTargets.TargetsId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    hours: declare.json(ResponseTargets.ResponseTargets.fields.hours),
+    targets: declare.json(ResponseTargets.ResponseTargets.fields.targets),
+  });
+  return {
+    tickets,
+    targets,
+    added: [
+      declare.index(tickets, "due_at_idx", [
+        tickets.tenantId,
+        declare.optionalKey(tickets.dueAt),
+        tickets.id,
+      ]),
+      declare.index(tickets, "alert_at_idx", [
+        tickets.tenantId,
+        declare.optionalKey(tickets.alertAt),
+        tickets.id,
+      ]),
+      declare.index(targets, "company_key", [targets.tenantId, targets.companyId], {
+        unique: true,
+      }),
+    ],
+  };
+});
+
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(
+  queued,
+  third,
+  ({ indexes, ...before }, { added, ...now }) => ({
+    ...before,
+    ...now,
+    indexes: [...indexes, ...added],
+  }),
+);
 
 /** The migrations that make them. */
 export const module = Migrations.make({
@@ -167,12 +217,24 @@ export const module = Migrations.make({
     },
     {
       id: "0002_add_queues",
-      declared: Effect.map(tables, ({ tickets, messages, queues, routing, turns, indexes }) => [
+      declared: Effect.map(queued, ({ tickets, messages, queues, routing, turns, indexes }) => [
         tickets,
         messages,
         queues,
         routing,
         turns,
+        ...indexes,
+      ]),
+    },
+    {
+      id: "0003_add_response_targets",
+      declared: Effect.map(tables, ({ indexes, ...declared }) => [
+        declared.tickets,
+        declared.messages,
+        declared.queues,
+        declared.routing,
+        declared.turns,
+        declared.targets,
         ...indexes,
       ]),
     },

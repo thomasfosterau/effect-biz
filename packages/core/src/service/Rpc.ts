@@ -2,7 +2,9 @@
  * The ticket services over `effect/rpc`: {@link StaffRpcs} for a staff tool
  * and {@link CustomerRpcs} for a help centre or portal. They are separate
  * groups, so that a customer's client has no command, and no schema, that
- * carries an internal note. {@link QueueRpcs} sets up the queues.
+ * carries an internal note. {@link QueueRpcs} sets up the queues,
+ * {@link TargetRpcs} the response targets, and {@link ReportRpcs} answers the
+ * reports.
  *
  * See {@link layerCustomer} for an example.
  *
@@ -19,10 +21,13 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as CustomerTickets from "./CustomerTickets.js";
 import * as Internal from "./internal/api.js";
+import * as Report from "../Report.js";
 import * as Queue from "./Queue.js";
+import * as ResponseTargets from "./ResponseTargets.js";
 import * as RoutingRules from "./RoutingRules.js";
 import * as Ticket from "./Ticket.js";
 import * as TicketAttachment from "./TicketAttachment.js";
+import * as TicketReports from "./TicketReports.js";
 import * as Tickets from "./Tickets.js";
 
 const id = Ticket.TicketId;
@@ -152,6 +157,36 @@ export const QueueRpcs = RpcGroup.make(
   .prefix("ticket-queues.")
   .middleware(Api.RpcContext);
 
+/** Every command and query of `TicketTargets`. */
+export const TargetRpcs = RpcGroup.make(
+  Rpc.make("target.get", {
+    success: Schema.OptionFromNullOr(ResponseTargets.ResponseTargets),
+    error,
+  }),
+  Rpc.make("target.configure", {
+    payload: { input: ResponseTargets.ConfigureInput, version },
+    success: ResponseTargets.ResponseTargets,
+    error,
+  }),
+  Rpc.make("target.apply-to-open", { success: Schema.Array(id), error }),
+  Rpc.make("target.announce-due", { success: Schema.Array(id), error }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("ticket-targets.")
+  .middleware(Api.RpcContext);
+
+/** Every query of `TicketReports`. */
+export const ReportRpcs = RpcGroup.make(
+  Rpc.make("targets.query", {
+    payload: Report.requestOf(TicketReports.Targets),
+    success: Api.page(Report.rowOf(TicketReports.Targets)),
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("ticket-reports.")
+  .middleware(Api.RpcContext);
+
 /** A customer's list: `CustomerTickets.CustomerQuery`. */
 const CustomerList = Schema.Struct({
   query: Schema.Struct({
@@ -258,6 +293,23 @@ export const layerQueues = QueueRpcs.toLayer({
   "ticket-queues.routing.get": () => Internal.withRouting((routing) => routing.get),
   "ticket-queues.routing.configure": ({ input, version: expected }) =>
     Internal.withRouting((routing) => routing.configure(input, expected)),
+});
+
+/** The handlers of {@link TargetRpcs}, over the `TicketTargets` service. */
+export const layerTargets = TargetRpcs.toLayer({
+  "ticket-targets.target.get": () => Internal.withTargets((targets) => targets.get),
+  "ticket-targets.target.configure": ({ input, version: expected }) =>
+    Internal.withTargets((targets) => targets.configure(input, expected)),
+  "ticket-targets.target.apply-to-open": () =>
+    Internal.withTargets((targets) => targets.applyToOpen),
+  "ticket-targets.target.announce-due": () =>
+    Internal.withTargets((targets) => targets.announceDue),
+});
+
+/** The handlers of {@link ReportRpcs}, over the `TicketReports` service. */
+export const layerReports = ReportRpcs.toLayer({
+  "ticket-reports.targets.query": (request) =>
+    Internal.withReports((reports) => reports.targets(request)),
 });
 
 /**

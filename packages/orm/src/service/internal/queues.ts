@@ -24,6 +24,23 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { TicketStores } from "./stores.js";
 
+/** Refuses a queue that is not an active one of the company's, which has few, so all are read. */
+export const checkQueues = Effect.fnUntraced(function* (
+  queues: TicketStores["Service"]["queues"],
+  companyId: Tenancy.CompanyId,
+  named: ReadonlyArray<Queue.QueueId>,
+) {
+  const active = yield* everyPage((request) => queues.find({ eq: { companyId } }, request));
+  yield* refuseIf(
+    !Array.every(named, (id) => Array.some(active, (queue) => queue.id === id)),
+    () =>
+      new BizError.BusinessRuleViolation({
+        code: "service.unknown-queue",
+        reason: "Tickets are sent only to an active queue of the company",
+      }),
+  );
+});
+
 const dependencies = Effect.all(
   { stores: Effect.service(TicketStores), tools: lifecycleTools },
   { concurrency: 1 },
@@ -84,6 +101,17 @@ export const queues = Effect.map(dependencies, ({ stores, tools }): Queues.Imple
                 reason: "The company's routing rules send tickets to this queue",
               }),
           );
+          const configured = yield* stores.targetsOf(companyId);
+          yield* refuseIf(
+            Option.exists(configured, ({ targets }) =>
+              Array.some(targets, ({ escalateTo }) => Option.contains(escalateTo, id)),
+            ),
+            () =>
+              new BizError.BusinessRuleViolation({
+                code: "service.queue-in-use",
+                reason: "The company's response targets send late tickets to this queue",
+              }),
+          );
           return yield* archive(id, version);
         }),
       ),
@@ -100,24 +128,6 @@ export const routing = Effect.map(
       repository: stores.queues,
       events: QueueEvent,
       payload: QueueEvent.payloadOf,
-    });
-
-    /** Refuses a queue that is not an active one of the company's, which has few, so all are read. */
-    const checkQueues = Effect.fnUntraced(function* (
-      companyId: Tenancy.CompanyId,
-      named: ReadonlyArray<Queue.QueueId>,
-    ) {
-      const active = yield* everyPage((request) =>
-        stores.queues.find({ eq: { companyId } }, request),
-      );
-      yield* refuseIf(
-        !Array.every(named, (id) => Array.some(active, (queue) => queue.id === id)),
-        () =>
-          new BizError.BusinessRuleViolation({
-            code: "service.unknown-queue",
-            reason: "Tickets are sent only to an active queue of the company",
-          }),
-      );
     });
 
     return {
@@ -149,6 +159,7 @@ export const routing = Effect.map(
               () => BizError.invalid(["rules"], "Names a rule twice, or one the company has not"),
             );
             yield* checkQueues(
+              stores.queues,
               companyId,
               queuesIn({ rules, defaultQueueId: defaultQueueId ?? Option.none() }),
             );

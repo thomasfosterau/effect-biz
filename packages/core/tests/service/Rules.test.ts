@@ -13,10 +13,14 @@ import * as Actor from "../../src/Actor.ts";
 import { fieldsOf } from "../../src/internal/copying.ts";
 import * as Party from "../../src/party/Party.ts";
 import * as PersonalData from "../../src/PersonalData.ts";
+import * as BusinessHours from "../../src/service/BusinessHours.ts";
+import * as Clocks from "../../src/service/internal/clocks.ts";
 import * as Scope from "../../src/service/internal/scope.ts";
 import * as Commands from "../../src/service/internal/commands.ts";
 import * as Views from "../../src/service/internal/views.ts";
 import * as Queue from "../../src/service/Queue.ts";
+import * as ResponseClock from "../../src/service/ResponseClock.ts";
+import * as ResponseTargets from "../../src/service/ResponseTargets.ts";
 import * as Ticket from "../../src/service/Ticket.ts";
 import * as TicketAttachment from "../../src/service/TicketAttachment.ts";
 import { sampleOf } from "../provider.fixtures.ts";
@@ -58,6 +62,9 @@ const ticketWith = Effect.fnUntraced(function* (wanted: Partial<Ticket.Ticket>) 
     queueId: Option.none(),
     assignee: Option.none(),
     articles: [],
+    clocks: Option.none(),
+    dueAt: Option.none(),
+    alertAt: Option.none(),
     milestones: [],
     lastMilestoneAt: at,
     lastMessageAt: at,
@@ -101,11 +108,35 @@ const after = Effect.fnUntraced(function* (
 });
 
 const setTo = (status: Ticket.Status, minutes = 0) =>
-  new Commands.SetStatus({ status, at: minutesOn(minutes) });
+  new Commands.SetStatus({ status, at: minutesOn(minutes), holidays: [] });
 const replyBy = (by: Ticket.Side, minutes = 0, articles: ReadonlyArray<Ticket.ArticleRef> = []) =>
-  new Commands.Reply({ messageId, by, at: minutesOn(minutes), articles });
+  new Commands.Reply({ messageId, by, at: minutesOn(minutes), articles, holidays: [] });
 const milestonesOf = ({ milestones }: Ticket.Ticket) =>
   Array.map(milestones, ({ milestone }) => milestone);
+
+/** Something to aim for from when a ticket is opened, in the working hours of a Monday. */
+const aimFor = (firstResponse: number): Clocks.Aim => ({
+  target: Option.some(
+    new ResponseTargets.Target({
+      id: ResponseClock.TargetId.make("0190a6e4-1c2d-7abc-8def-0000000000f2"),
+      name: "Everything",
+      when: {},
+      firstResponse: Option.some(firstResponse),
+      resolution: Option.none(),
+      warnBefore: Option.some(15),
+      escalateTo: Option.none(),
+    }),
+  ),
+  calendar: new BusinessHours.Calendar({
+    hours: new BusinessHours.BusinessHours({
+      timeZone: "UTC",
+      openings: [new BusinessHours.Opening({ day: 1, from: "09:00", to: "17:00" })],
+      holidays: Option.none(),
+    }),
+    holidays: [],
+  }),
+  at,
+});
 
 const refused = Effect.fnUntraced(function* (
   wanted: Partial<Ticket.Ticket>,
@@ -192,6 +223,8 @@ describe("a ticket", () => {
           removeExtensions: ["region"],
         },
         publishable: {},
+        aim: Option.none(),
+        holidays: [],
       });
       const { ticket, events } = yield* after(
         { subject: "Help", extensions: { region: "vic", tier: "a" } },
@@ -236,6 +269,38 @@ describe("a ticket", () => {
         assignee,
       ]);
       expect((yield* after({ assignee }, enqueue)).events).toEqual(["queued"]);
+    }).pipe(Actor.withActor(Actor.system("test"))),
+  );
+
+  it.effect("tells of a missed target once, and goes to the queue that looks after it", () =>
+    Effect.gen(function* () {
+      const queueId = Queue.QueueId.make("0190a6e4-1c2d-7abc-8def-0000000000f1");
+      const escalation = Option.some(
+        new Commands.Enqueue({ queueId, ruleId: Option.none(), assignee: Option.none() }),
+      );
+      const told = (minutes: number) =>
+        new Commands.Announce({ at: minutesOn(minutes), escalation });
+      const clocks = Clocks.start(aimFor(60));
+
+      const early = yield* after({ clocks }, told(30));
+      expect([early.events, early.ticket.queueId]).toEqual([[], Option.none()]);
+
+      const late = yield* after({ clocks }, told(50), told(50), told(300), told(600));
+      expect(late.events).toEqual(["target-near", "queued", "target-missed"]);
+      expect(late.ticket.queueId).toEqual(Option.some(queueId));
+    }).pipe(Actor.withActor(Actor.system("test"))),
+  );
+
+  it.effect("is given another target only while it is not finished, and only if it differs", () =>
+    Effect.gen(function* () {
+      const clocks = Clocks.start(aimFor(60));
+      const retarget = (firstResponse: number) =>
+        new Commands.Retarget({ aim: new Commands.Aim(aimFor(firstResponse)), holidays: [] });
+
+      const longer = yield* after({ clocks }, retarget(60), retarget(120), retarget(120));
+      expect(longer.events).toEqual(["retargeted"]);
+      expect(longer.ticket.dueAt).toEqual(Option.some(minutesOn(120)));
+      expect((yield* after({ clocks, status: "resolved" }, retarget(120))).events).toEqual([]);
     }).pipe(Actor.withActor(Actor.system("test"))),
   );
 

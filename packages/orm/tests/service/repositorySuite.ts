@@ -8,6 +8,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Array from "effect/Array";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -36,6 +37,8 @@ const guestOf = (email: string) =>
 const partyOf = (partyId: Party.PartyId, guest?: Ticket.GuestContact) =>
   new Ticket.PartyRequester({ partyId, guest: Option.fromUndefinedOr(guest) });
 
+const dueOn = (day: number) => Option.some(DateTime.makeUnsafe(`2026-07-0${day}T00:00:00Z`));
+
 /** Tickets that differ in what a query asks of them. */
 const variants: ReadonlyArray<Partial<Ticket.Ticket>> = [
   { requester: partyOf(sam), organisationId: Option.some(acme) },
@@ -48,6 +51,8 @@ const variants: ReadonlyArray<Partial<Ticket.Ticket>> = [
     queueId: Option.some(billing),
   },
   { requester: partyOf(kim), assignee: Option.some({ type: "Bot", id: "bo" }), channel: "phone" },
+  { requester: partyOf(kim), dueAt: dueOn(3), alertAt: dueOn(2) },
+  { requester: partyOf(kim), dueAt: dueOn(1), alertAt: dueOn(1), channel: "phone" },
 ];
 
 const { text } = Auth.ReadScope;
@@ -72,13 +77,15 @@ const queries: ReadonlyArray<readonly [string, Ticket.TicketQuery, ReadonlyArray
   ["assignee, by type and id", { assignee: { type: "User", id: "bo" } }, [4]],
   ["queue", { queue: billing }, [4]],
   ["guest email, in any case, once unlinked", { guestEmail: " PAT@example.com " }, [3]],
-  ["everything visible", { visibleTo: Auth.ReadScope.allowAll }, [0, 1, 2, 3, 4, 5]],
+  ["a due time, without those that have none", { sort: [{ field: "dueAt" }] }, [6, 7]],
+  ["due by a time", { range: { dueAt: { lt: DateTime.makeUnsafe("2026-07-02T00:00:00Z") } } }, [7]],
+  ["everything visible", { visibleTo: Auth.ReadScope.allowAll }, [0, 1, 2, 3, 4, 5, 6, 7]],
   ["nothing visible", { visibleTo: Auth.ReadScope.deny }, []],
   ["own or managed", { visibleTo: scopeOf({ _tag: "Or", predicates: [own, managed] }) }, [0, 1, 2]],
   [
     "not own, a guest's included",
     { visibleTo: scopeOf({ _tag: "Not", predicate: own }) },
-    [2, 3, 4, 5],
+    [2, 3, 4, 5, 6, 7],
   ],
   ["a guest's", { visibleTo: scopeOf({ _tag: "IsNull", attribute: "requester" }) }, [3]],
   ["an id that is no UUID", { visibleTo: scopeOf(eq("organisation", "acme")) }, []],

@@ -5,6 +5,8 @@ import type * as Queues from "@thomasfosterau/effect-biz/service/Queues";
 import type * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
 import * as TicketsHttpApi from "@thomasfosterau/effect-biz/service/HttpApi";
 import * as TicketsRpc from "@thomasfosterau/effect-biz/service/Rpc";
+import type * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports";
+import type * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
 import type * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Effect from "effect/Effect";
@@ -24,6 +26,8 @@ export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a
 export const HostApi = HttpApi.make("host")
   .add(TicketsHttpApi.StaffGroup)
   .add(TicketsHttpApi.QueueGroup)
+  .add(TicketsHttpApi.TargetGroup)
+  .add(TicketsHttpApi.ReportGroup)
   .add(TicketsHttpApi.CustomerGroup);
 
 /** Makes the requests that follow come from a principal of the current company. */
@@ -51,6 +55,8 @@ export const hostOver = <A, E>(
     | CustomerTickets.CustomerTickets
     | Queues.Queues
     | TicketRouting.TicketRouting
+    | TicketTargets.TicketTargets
+    | TicketReports.TicketReports
     | A,
     E
   >,
@@ -63,21 +69,37 @@ export const hostOver = <A, E>(
       HttpApiBuilder.group(HostApi, "ticket-queues", (handlers) =>
         handlers.handleAll(TicketsHttpApi.queueHandlers),
       ),
+      HttpApiBuilder.group(HostApi, "ticket-targets", (handlers) =>
+        handlers.handleAll(TicketsHttpApi.targetHandlers),
+      ),
+      HttpApiBuilder.group(HostApi, "ticket-reports", (handlers) =>
+        handlers.handleAll(TicketsHttpApi.reportHandlers),
+      ),
       HttpApiBuilder.group(HostApi, "customer-tickets", (handlers) =>
         handlers.handleAll(TicketsHttpApi.customerHandlers),
       ),
     ).pipe(HttpRouter.provideRequest(services)),
     TicketsRpc.layerStaff,
     TicketsRpc.layerQueues,
+    TicketsRpc.layerTargets,
+    TicketsRpc.layerReports,
     TicketsRpc.layerCustomer,
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** A typed client of each group, on each surface. */
 export const clients = Effect.all(
   {
-    http: Testing.httpClient(HostApi, ["tickets", "ticket-queues", "customer-tickets"]),
+    http: Testing.httpClient(HostApi, [
+      "tickets",
+      "ticket-queues",
+      "ticket-targets",
+      "ticket-reports",
+      "customer-tickets",
+    ]),
     staffRpc: RpcTest.makeClient(TicketsRpc.StaffRpcs),
     queueRpc: RpcTest.makeClient(TicketsRpc.QueueRpcs),
+    targetRpc: RpcTest.makeClient(TicketsRpc.TargetRpcs),
+    reportRpc: RpcTest.makeClient(TicketsRpc.ReportRpcs),
     customerRpc: RpcTest.makeClient(TicketsRpc.CustomerRpcs),
   },
   { concurrency: 1 },

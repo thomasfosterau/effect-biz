@@ -38,6 +38,7 @@ import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/Ex
 import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
 import * as CatalogueLink from "@thomasfosterau/effect-biz-orm/inventory/CatalogueLink";
 import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
+import * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports";
 import * as StockReports from "@thomasfosterau/effect-biz/inventory/StockReports";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as SqlStockReports from "@thomasfosterau/effect-biz-orm/inventory/StockReports";
@@ -59,6 +60,7 @@ import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/P
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
 import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
+import * as SqlTicketReports from "@thomasfosterau/effect-biz-orm/service/TicketReports";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
 import * as CustomerOrders from "@thomasfosterau/effect-biz-orm/sales/CustomerOrders";
@@ -213,6 +215,7 @@ export const layer = Layer.mergeAll(
     Bills.layer,
     PurchaseOrderDocuments.layer.pipe(Layer.provide(PurchasingLink.layerDeliveryPlaces)),
   ).pipe(Layer.provideMerge(Purchasing.layer)),
+  TicketReports.layer.pipe(Layer.provideMerge(SqlTicketReports.layer)),
   StockReports.layer.pipe(Layer.provideMerge(SqlStockReports.layer)),
   Payables.layer.pipe(Layer.provide(BankFiles.layer)),
   Receivables.layer,

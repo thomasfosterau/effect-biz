@@ -7,6 +7,8 @@
  */
 
 export {
+  /** What starts, stops and ends a ticket's clocks. */
+  Clocks,
   /** What a ticket's own commands decide. */
   Commands,
   /** Whose turn a ticket is in a queue. */

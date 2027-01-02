@@ -37,12 +37,16 @@ import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
 import * as CustomerTickets from "./CustomerTickets.js";
 import * as Internal from "./internal/api.js";
+import * as Report from "../Report.js";
 import * as Queue from "./Queue.js";
 import type * as Queues from "./Queues.js";
 import type * as TicketRouting from "./TicketRouting.js";
+import * as ResponseTargets from "./ResponseTargets.js";
 import * as RoutingRules from "./RoutingRules.js";
 import * as Ticket from "./Ticket.js";
 import type * as TicketAttachment from "./TicketAttachment.js";
+import * as TicketReports from "./TicketReports.js";
+import type * as TicketTargets from "./TicketTargets.js";
 import * as Tickets from "./Tickets.js";
 
 const ticketFields = Ticket.Ticket.fields;
@@ -71,6 +75,9 @@ const TicketResource = Resource.make("tickets", {
     articles: ticketFields.articles,
     openedAt: Schema.DateTimeUtcFromString.pipe(range),
     lastMessageAt: Schema.DateTimeUtcFromString.pipe(range),
+    clocks: ticketFields.clocks,
+    /** When the next of its clocks is up; `dueBefore` lists by it. */
+    dueAt: ticketFields.dueAt,
     extensions: ticketFields.extensions,
   },
   meta: JsonApi.Meta,
@@ -101,6 +108,8 @@ const ticketOf = (ticket: Ticket.Ticket) => ({
       "articles",
       "openedAt",
       "lastMessageAt",
+      "clocks",
+      "dueAt",
       "extensions",
     ]),
     requesterId: Ticket.requesterPartyId(ticket.requester),
@@ -182,13 +191,14 @@ const optionalVersion = Schema.optionalKey(Audit.Version);
 
 const ticketsQuery = JsonApiQuery.schema(TicketResource, {
   filter: true,
-  sort: ["openedAt", "lastMessageAt", "number"],
+  sort: ["openedAt", "lastMessageAt", "number", "dueAt"],
   page: JsonApi.page,
   parameters: {
     ...JsonApi.listParameters,
     requesterId: Schema.optionalKey(Party.PartyId),
     organisationId: Schema.optionalKey(Party.PartyId),
     queueId: Schema.optionalKey(Queue.QueueId),
+    dueBefore: Schema.optionalKey(Schema.DateTimeUtcFromString),
     assigneeType: Schema.optionalKey(Schema.String),
     assigneeId: Schema.optionalKey(Schema.String),
   },
@@ -450,6 +460,71 @@ export const QueueGroup = Group.make("ticket-queues")
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
+/** The company's hours and targets, as a list of one, or of none before it has any. */
+const TargetsResource = Resource.make("ticket-targets", {
+  id: ResponseTargets.TargetsId,
+  attributes: Struct.omit(ResponseTargets.ResponseTargets.fields, ["id", "audit"]),
+  meta: JsonApi.Meta,
+});
+
+const TargetsDocument = [
+  MediaType.asJsonApi(
+    TargetsResource.document().annotate({ identifier: "TicketTargetsDocument" }),
+    200,
+  ),
+] as const;
+
+const targetsOf = (targets: ResponseTargets.ResponseTargets) => ({
+  type: "ticket-targets" as const,
+  id: targets.id,
+  attributes: Struct.omit(targets, ["id", "audit"]),
+  meta: JsonApi.metaOf(targets),
+});
+
+/** The tickets that a command of targets changed. */
+const Changed = JsonApi.actionPayload({ ticketIds: Schema.Array(Ticket.TicketId) });
+
+/** Every command and query of `TicketTargets`. */
+export const TargetGroup = Group.make("ticket-targets")
+  .add(
+    Endpoint.list(TargetsResource, { identifier: "target.get" }),
+    Endpoint.collectionAction(TargetsResource, "target.configure", {
+      method: "PATCH",
+      path: "/ticket-targets",
+      payload: JsonApi.actionPayload({
+        ...ResponseTargets.ConfigureInput.fields,
+        version: optionalVersion,
+      }),
+      success: TargetsDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.collectionAction(TargetsResource, "target.apply-to-open", {
+      path: "/ticket-targets/apply-to-open",
+      success: Changed,
+      error: ruleErrors,
+    }),
+    Endpoint.collectionAction(TargetsResource, "target.announce-due", {
+      path: "/ticket-targets/announce-due",
+      success: Changed,
+      error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+/** Every query of `TicketReports`. */
+export const ReportGroup = Group.make("ticket-reports")
+  .add(
+    Endpoint.collectionAction(TicketResource, "targets.query", {
+      path: "/tickets/targets",
+      payload: Schema.Struct({ meta: Report.requestOf(TicketReports.Targets) }),
+      success: Schema.Struct({ meta: Api.page(Report.rowOf(TicketReports.Targets)) }),
+      error: JsonApi.ValidationError,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
 /** Every command and query of `CustomerTickets`, and a guest's form. */
 export const CustomerGroup = Group.make("customer-tickets")
   .add(
@@ -533,9 +608,15 @@ export const staffHandlers: JsonApi.HandlersOf<
     Effect.gen(function* () {
       const request = yield* JsonApi.toListRequest(Internal.ListTickets, query);
       const assignee = yield* JsonApi.pairOf(query, ["assigneeType", "assigneeId"]);
-      const { requesterId, organisationId, queueId } = query;
+      const { requesterId, organisationId, queueId, dueBefore } = query;
       const page = yield* Internal.listTickets({
         ...request,
+        query: {
+          ...request.query,
+          ...(dueBefore !== undefined && {
+            range: { ...request.query.range, dueAt: { lt: dueBefore } },
+          }),
+        },
         concerning: {
           ...(requesterId !== undefined && { requester: requesterId }),
           ...(organisationId !== undefined && { organisation: organisationId }),
@@ -659,6 +740,45 @@ export const queueHandlers: JsonApi.HandlersOf<
         routing.configure(Struct.omit(meta, ["version"]), meta.version),
       ),
       (rules) => Handlers.data(routingOf(rules)),
+    ),
+};
+
+const changedDocument = Effect.map((ticketIds: ReadonlyArray<Ticket.TicketId>) => ({
+  meta: { ticketIds },
+}));
+
+/** The handlers of {@link TargetGroup}, over the `TicketTargets` service. */
+export const targetHandlers: JsonApi.HandlersOf<
+  typeof TargetGroup,
+  TicketTargets.TicketTargets | Api.CallerServices
+> = {
+  "target.get": () =>
+    Effect.map(
+      Internal.withTargets((targets) => targets.get),
+      (found) => Handlers.collection(Array.map(Option.toArray(found), targetsOf)),
+    ),
+  "target.configure": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withTargets((targets) =>
+        targets.configure(Struct.omit(meta, ["version"]), meta.version),
+      ),
+      (configured) => Handlers.data(targetsOf(configured)),
+    ),
+  "target.apply-to-open": () =>
+    Internal.withTargets((targets) => targets.applyToOpen).pipe(changedDocument),
+  "target.announce-due": () =>
+    Internal.withTargets((targets) => targets.announceDue).pipe(changedDocument),
+};
+
+/** The handlers of {@link ReportGroup}, over the `TicketReports` service. */
+export const reportHandlers: JsonApi.HandlersOf<
+  typeof ReportGroup,
+  TicketReports.TicketReports | Api.CallerServices
+> = {
+  "targets.query": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withReports((reports) => reports.targets(meta)),
+      (page) => ({ meta: page }),
     ),
 };
 

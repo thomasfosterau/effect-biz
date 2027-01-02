@@ -11,6 +11,8 @@ import * as CustomerTickets from "../../src/service/CustomerTickets.ts";
 import * as Queues from "../../src/service/Queues.ts";
 import * as TicketRouting from "../../src/service/TicketRouting.ts";
 import * as TicketAccess from "../../src/service/TicketAccess.ts";
+import * as TicketReports from "../../src/service/TicketReports.ts";
+import * as TicketTargets from "../../src/service/TicketTargets.ts";
 import * as Tickets from "../../src/service/Tickets.ts";
 import * as TicketsRpc from "../../src/service/Rpc.ts";
 import * as Tenancy from "../../src/Tenancy.ts";
@@ -32,7 +34,13 @@ const authorizer = Layer.orDie(
     ],
     model: Authorization.model({
       principals: ["User"],
-      catalogues: [TicketAccess.actions, Queues.actions, TicketRouting.actions],
+      catalogues: [
+        TicketAccess.actions,
+        Queues.actions,
+        TicketRouting.actions,
+        TicketTargets.actions,
+        TicketReports.actions,
+      ],
     }),
   }),
 ).pipe(Layer.provideMerge(resolver));
@@ -47,6 +55,24 @@ const services = Layer.mergeAll(
     Effect.flatMap(
       implementationOf<TicketRouting.Implementation>("TicketRouting"),
       TicketRouting.make,
+    ),
+  ),
+  Layer.effect(
+    TicketTargets.TicketTargets,
+    Effect.flatMap(
+      implementationOf<TicketTargets.Implementation>("TicketTargets"),
+      TicketTargets.make,
+    ),
+  ),
+  TicketReports.layer.pipe(
+    Layer.provide(
+      Layer.effect(
+        TicketReports.TicketReportStore,
+        Effect.map(
+          implementationOf<TicketReports.TicketReportStore["Service"]["targets"]>("Targets"),
+          (targets) => ({ targets }),
+        ),
+      ),
     ),
   ),
   Layer.effect(
@@ -72,11 +98,19 @@ const inCompany = <A, E, R>(self: Effect.Effect<A, E, R>) =>
 const summaryOf = (outcome: string) => outcome.replace(/^: (\w+):[^]*$/, "refused: $1");
 
 const everything = Effect.fnUntraced(function* () {
-  const { http, staffRpc, queueRpc, customerRpc } = yield* clients;
+  const { http, staffRpc, queueRpc, targetRpc, reportRpc, customerRpc } = yield* clients;
   const outcomes = yield* callEverything({
     api: HostApi,
-    rpcs: TicketsRpc.StaffRpcs.merge(TicketsRpc.QueueRpcs, TicketsRpc.CustomerRpcs),
-    clients: { http, rpc: { ...staffRpc, ...queueRpc, ...customerRpc } },
+    rpcs: TicketsRpc.StaffRpcs.merge(
+      TicketsRpc.QueueRpcs,
+      TicketsRpc.TargetRpcs,
+      TicketsRpc.ReportRpcs,
+      TicketsRpc.CustomerRpcs,
+    ),
+    clients: {
+      http,
+      rpc: { ...staffRpc, ...queueRpc, ...targetRpc, ...reportRpc, ...customerRpc },
+    },
   });
 
   return { http: Record.map(outcomes.http, summaryOf), rpc: Record.map(outcomes.rpc, summaryOf) };
@@ -104,6 +138,11 @@ layer(hostOver(services), { buildPerTest: true })("tickets over any provider", (
           "ticket-queues.queue.update": "Queues.update",
           "ticket-queues.routing.configure": "TicketRouting.configure",
           "ticket-queues.routing.get": "TicketRouting.get",
+          "ticket-reports.targets.query": "Targets.rows",
+          "ticket-targets.target.announce-due": "TicketTargets.announceDue",
+          "ticket-targets.target.apply-to-open": "TicketTargets.applyToOpen",
+          "ticket-targets.target.configure": "TicketTargets.configure",
+          "ticket-targets.target.get": "TicketTargets.get",
           "tickets.attachment.get": "Tickets.attachment",
           "tickets.message.list": "Tickets.messages",
           "tickets.ticket.add-internal-note": "Tickets.addInternalNote",

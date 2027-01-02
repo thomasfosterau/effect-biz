@@ -110,6 +110,27 @@ layer(writing("sqlite"))("the ticket module's versions on SQLite and D1", (it) =
             "CREATE INDEX "effect_biz_ticket_queues_name_idx" ON "effect_biz_ticket_queues" ("tenant_id", "name", "id")",
             "CREATE UNIQUE INDEX "effect_biz_ticket_routing_company_key" ON "effect_biz_ticket_routing" ("tenant_id", "company_id")",
           ],
+          [
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "clocks" text",
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "due_at" text",
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "alert_at" text",
+            "CREATE TABLE "effect_biz_ticket_targets" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "hours" text NOT NULL,
+          "targets" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE INDEX "effect_biz_tickets_due_at_idx" ON "effect_biz_tickets" ("tenant_id", "due_at", "id")",
+            "CREATE INDEX "effect_biz_tickets_alert_at_idx" ON "effect_biz_tickets" ("tenant_id", "alert_at", "id")",
+            "CREATE UNIQUE INDEX "effect_biz_ticket_targets_company_key" ON "effect_biz_ticket_targets" ("tenant_id", "company_id")",
+          ],
         ]
       `);
     }),
@@ -220,6 +241,27 @@ layer(writing("postgres"))("the ticket module's versions on Postgres", (it) => {
             "CREATE INDEX "effect_biz_ticket_queues_tenant_idx" ON "effect_biz_ticket_queues" ("tenant_id", "id")",
             "CREATE INDEX "effect_biz_ticket_queues_name_idx" ON "effect_biz_ticket_queues" ("tenant_id", "name" COLLATE "C", "id")",
             "CREATE UNIQUE INDEX "effect_biz_ticket_routing_company_key" ON "effect_biz_ticket_routing" ("tenant_id", "company_id")",
+          ],
+          [
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "clocks" jsonb",
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "due_at" timestamptz",
+            "ALTER TABLE "effect_biz_tickets" ADD COLUMN "alert_at" timestamptz",
+            "CREATE TABLE "effect_biz_ticket_targets" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "hours" jsonb NOT NULL,
+          "targets" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE INDEX "effect_biz_tickets_due_at_idx" ON "effect_biz_tickets" ("tenant_id", "due_at" NULLS FIRST, "id")",
+            "CREATE INDEX "effect_biz_tickets_alert_at_idx" ON "effect_biz_tickets" ("tenant_id", "alert_at" NULLS FIRST, "id")",
+            "CREATE UNIQUE INDEX "effect_biz_ticket_targets_company_key" ON "effect_biz_ticket_targets" ("tenant_id", "company_id")",
           ],
         ]
       `);

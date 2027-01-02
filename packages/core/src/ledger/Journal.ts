@@ -148,7 +148,7 @@ export class Journal extends Schema.Class<Journal, { readonly brand: unique symb
 }) {}
 
 /** Which of a company's journals to find: those that meet every condition given. */
-export interface JournalQuery extends Query.Query<Omit<Journal, "id" | "companyId">> {
+export interface JournalQuery extends Query.Query<Omit<Journal, "id" | "companyId" | "revision">> {
   /** They are posted, to one of these accounts. */
   readonly accountIds?: ReadonlyArray<Account.AccountId>;
   /** A module recorded them by one of these keys. */

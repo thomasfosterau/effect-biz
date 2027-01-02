@@ -2,7 +2,7 @@
 
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
+import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
@@ -92,11 +92,23 @@ export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Imp
     attachment: (id, attachmentId) => desk.download(id, attachmentId, () => true),
     update: Effect.fnUntraced(function* (id, input, version) {
       const extensions = yield* registry.validate(Ticket.ENTITY, input.extensions ?? {});
-      const command = new Commands.Update({
-        input: { ...input, extensions },
-        publishable: registry.publishable(Ticket.ENTITY, extensions),
-      });
-      return yield* change(id, command, version);
+      return yield* unruled(
+        Effect.gen(function* () {
+          const ticket = yield* repository.get(id);
+          const { priority = ticket.priority } = input;
+          const at = yield* DateTime.now;
+          const isMoved = priority !== ticket.priority;
+          const command = new Commands.Update({
+            input: { ...input, extensions },
+            publishable: registry.publishable(Ticket.ENTITY, extensions),
+            aim: isMoved
+              ? yield* desk.aimFor({ ...fieldsOf(ticket), priority }, at)
+              : Option.none(),
+            holidays: isMoved ? yield* desk.holidaysFor(ticket, at) : [],
+          });
+          return yield* desk.execute(id, command, version ?? ticket.audit.version);
+        }),
+      );
     }),
     reply: Effect.fnUntraced(function* (id, input, version) {
       const account = yield* Effect.service(Auth.Authorizer.CurrentPrincipal);
@@ -128,8 +140,17 @@ export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Imp
         }),
       ),
     setStatus: (id, status, version) =>
-      Effect.flatMap(DateTime.now, (at) =>
-        change(id, new Commands.SetStatus({ status, at }), version),
+      unruled(
+        Effect.gen(function* () {
+          const ticket = yield* repository.get(id);
+          const at = yield* DateTime.now;
+          const holidays = yield* desk.holidaysFor(ticket, at);
+          return yield* desk.execute(
+            id,
+            new Commands.SetStatus({ status, at, holidays }),
+            version ?? ticket.audit.version,
+          );
+        }),
       ),
     linkArticle: Effect.fnUntraced(function* (id, { article, relation, messageId }, version) {
       if (messageId !== undefined) {

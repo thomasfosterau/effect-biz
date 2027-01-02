@@ -40,6 +40,8 @@ export const HostApi = HttpApi.make("host")
   .add(CrmHttpApi.OpportunityGroup)
   .add(ServiceHttpApi.StaffGroup)
   .add(ServiceHttpApi.QueueGroup)
+  .add(ServiceHttpApi.TargetGroup)
+  .add(ServiceHttpApi.ReportGroup)
   .add(ServiceHttpApi.CustomerGroup)
   .add(SalesHttpApi.QuotationGroup)
   .add(SalesHttpApi.OrderGroup)
@@ -116,6 +118,12 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "tickets", (handlers) =>
     handlers.handleAll(ServiceHttpApi.staffHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "ticket-targets", (handlers) =>
+    handlers.handleAll(ServiceHttpApi.targetHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "ticket-reports", (handlers) =>
+    handlers.handleAll(ServiceHttpApi.reportHandlers),
   ),
   HttpApiBuilder.group(HostApi, "ticket-queues", (handlers) =>
     handlers.handleAll(ServiceHttpApi.queueHandlers),

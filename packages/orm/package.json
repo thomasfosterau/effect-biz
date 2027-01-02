@@ -296,6 +296,10 @@
       "types": "./dist/service/Service.d.ts",
       "default": "./dist/service/Service.js"
     },
+    "./service/TicketReports": {
+      "types": "./dist/service/TicketReports.d.ts",
+      "default": "./dist/service/TicketReports.js"
+    },
     "./service/TicketSubscriber": {
       "types": "./dist/service/TicketSubscriber.d.ts",
       "default": "./dist/service/TicketSubscriber.js"

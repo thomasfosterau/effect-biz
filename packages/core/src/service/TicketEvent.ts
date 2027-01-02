@@ -16,6 +16,7 @@ import * as NumberSequence from "../NumberSequence.js";
 import * as Party from "../party/Party.js";
 import * as Schema from "effect/Schema";
 import * as Queue from "./Queue.js";
+import * as ResponseClock from "./ResponseClock.js";
 import * as RoutingRules from "./RoutingRules.js";
 import * as Ticket from "./Ticket.js";
 
@@ -101,6 +102,29 @@ export const Assigned = DomainEvent.make(
   Schema.Struct({ ticketId, assignee: Schema.OptionFromNullOr(Party.Account) }),
 );
 
+/** What is said of a target's time. */
+const targetTime = Schema.Struct({
+  ticketId,
+  targetId: ResponseClock.TargetId,
+  kind: ResponseClock.Kind,
+  dueAt: Schema.DateTimeUtcFromString,
+});
+
+/** The time staff have to answer or resolve a ticket is nearly up. It is said once for each. */
+export const TargetNear = DomainEvent.make("service.ticket.target-near", targetTime);
+
+/** The time staff had to answer or resolve a ticket was up at `dueAt`. It is said once for each. */
+export const TargetMissed = DomainEvent.make("service.ticket.target-missed", targetTime);
+
+/**
+ * A ticket was given a response target after it was opened, or (null) has
+ * none any more: its times are others from now on.
+ */
+export const Retargeted = DomainEvent.make(
+  "service.ticket.retargeted",
+  Schema.Struct({ ticketId, targetId: Schema.OptionFromNullOr(ResponseClock.TargetId) }),
+);
+
 /** Staff moved a ticket between open and waiting on the customer, without a reply. */
 export const StatusChanged = DomainEvent.make(
   "service.ticket.status-changed",
@@ -158,6 +182,9 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
     touches: (payload) => [{ entityKind: Ticket.ENTITY, entityId: payload.ticketId }],
   }),
   Queued,
+  TargetNear,
+  TargetMissed,
+  Retargeted,
   Assigned,
   StatusChanged,
   Resolved,

@@ -1,12 +1,12 @@
 # Support tickets, in your database
 
-`@thomasfosterau/effect-biz-orm/service/Service` is a provider of [support tickets](../service/README.md): it keeps each company's tickets, the messages on them and its queues in Postgres, SQLite or Cloudflare D1.
+`@thomasfosterau/effect-biz-orm/service/Service` is a provider of [support tickets](../service/README.md): it keeps each company's tickets, the messages on them, its queues and its response targets in Postgres, SQLite or Cloudflare D1.
 
 Install `@thomasfosterau/effect-auth` too, an optional peer of the package that tickets need.
 
 ## Example
 
-`Service.layer()` provides `Tickets`, `CustomerTickets`, `Queues` and `TicketRouting`, over the tables that `Service.module` makes. `answer` is the tickets guide's own example, which knows nothing of any of it:
+`Service.layer()` provides `Tickets`, `CustomerTickets`, `Queues`, `TicketRouting` and `TicketTargets`, over the tables that `Service.module` makes. `answer` is the tickets guide's own example, which knows nothing of any of it:
 
 ```ts
 import { Effect, Layer, Option } from "effect";
@@ -262,6 +262,7 @@ import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as QueueEvent from "@thomasfosterau/effect-biz/service/QueueEvent";
 import * as TicketRoutingEvent from "@thomasfosterau/effect-biz/service/TicketRoutingEvent";
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
+import * as TicketTargetsEvent from "@thomasfosterau/effect-biz/service/TicketTargetsEvent";
 import * as TicketSubscriber from "@thomasfosterau/effect-biz-orm/service/TicketSubscriber";
 
 // Beside your other subscribers, in the host's `Dispatcher`.
@@ -273,6 +274,7 @@ export const subscribers = Effect.all([
       ...TicketEvent.auditTrail,
       ...QueueEvent.auditTrail,
       ...TicketRoutingEvent.auditTrail,
+      ...TicketTargetsEvent.auditTrail,
       ...Attachments.auditTrail,
       ...ofFiles,
     ]),
@@ -280,6 +282,20 @@ export const subscribers = Effect.all([
 ]);
 
 console.log(Effect.isEffect(subscribers)); // true
+```
+
+## The report
+
+[How many targets were met](../service/targets.md#the-report) is kept apart, for a host that wants it. Add `module` to the migrations, and `layer` beneath the report:
+
+```ts
+import { Layer } from "effect";
+import * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports";
+import * as SqlTicketReports from "@thomasfosterau/effect-biz-orm/service/TicketReports";
+
+export const reports = TicketReports.layer.pipe(Layer.provideMerge(SqlTicketReports.layer));
+
+console.log(SqlTicketReports.module.name); // service-reports
 ```
 
 ## On a party's timeline
@@ -300,12 +316,14 @@ console.log(Layer.isLayer(timeline)); // true
 
 | Table (with the prefix `effect_biz_`) | Holds |
 | --- | --- |
-| `tickets` | One row for each ticket, with its articles, its milestones, its assignee and who asked as JSON. |
+| `tickets` | One row for each ticket, with its articles, its milestones, its assignee, its clocks and who asked as JSON. |
 | `ticket_messages` | One row for each message and internal note. |
 | `ticket_queues` | One row for each queue, with its members as JSON. |
 | `ticket_routing` | One row for each company that has set rules, with the rules as JSON. |
+| `ticket_targets` | One row for each company that has set targets, with its hours and the targets as JSON. |
+| `ticket_target_facts` | The report: a row for each target that was met or missed. |
 | `ticket_queue_turns` | One row for each queue that has given a ticket out: who had the last. Tickets that come to a queue at once take turns by its version. |
 
-Lists by requester, organisation, queue, assignee, status and a guest's address each use an index, some of them over a member of that JSON. `find` filters and sorts by `companyId`, `number`, `subject`, `channel`, `priority`, `status`, `openedAt` and `lastMessageAt`; any other field is a `ValidationError`. SQLite and D1 ignore the case of ASCII letters only, in a guest's address and in `search`.
+Lists by requester, organisation, queue, assignee, status, a guest's address and when they are due each use an index, some of them over a member of that JSON. `find` filters and sorts by `companyId`, `number`, `subject`, `channel`, `priority`, `status`, `openedAt`, `lastMessageAt` and `dueAt`; any other field is a `ValidationError`. SQLite and D1 ignore the case of ASCII letters only, in a guest's address and in `search`.
 
 Tickets and messages hold personal data: what people wrote, and a guest's name and address. Privacy tooling must include both tables. The files are core's [attachments](../core/records.md#attachments), in tables and a store of their own.

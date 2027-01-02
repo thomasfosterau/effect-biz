@@ -46,7 +46,8 @@ describe("the contract", () => {
     ]);
     const http = OpenApi.fromApi(HttpApi.make("portal").add(TicketsHttpApi.CustomerGroup));
     const staff = OpenApi.fromApi(HttpApi.make("staff").add(TicketsHttpApi.StaffGroup));
-    const staffOnly = /"(visibility|assignee|account|guest|priority|queue|queueId|ruleId)"/;
+    const staffOnly =
+      /"(visibility|assignee|account|guest|priority|queue|queueId|ruleId|clocks|dueAt|targetId)"/;
     expect(encodeJson(staff)).toMatch(staffOnly);
     expect(encodeJson(http)).not.toMatch(staffOnly);
     expect(encodeJson(rpcs)).not.toMatch(staffOnly);

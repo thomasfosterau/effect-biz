@@ -23,6 +23,7 @@
 
 import * as ExtQuery from "@thomasfosterau/effect-ext/Query";
 import * as Array from "effect/Array";
+import { flow } from "effect/Function";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
@@ -42,9 +43,18 @@ export type Value = Page.Key;
 /** A value a range or sort orders by: a {@link Value} other than a boolean. */
 export type Ordered = Exclude<Value, boolean>;
 
+/** What a field holds, when it holds something. */
+export type Present<T> = T extends Option.Option<infer V> ? V : T;
+
 /** The names of `A`'s fields whose values are `V`s. */
 export type FieldsOf<A, V> = {
   readonly [K in keyof A]-?: A[K] extends V ? K : never;
+}[keyof A] &
+  string;
+
+/** The names of `A`'s fields whose values are `V`s, or are when there is one. */
+export type OptionalFieldsOf<A, V> = {
+  readonly [K in keyof A]-?: Present<A[K]> extends V ? K : never;
 }[keyof A] &
   string;
 
@@ -68,20 +78,27 @@ export type Direction = "asc" | "desc";
 
 /** One sort key: an ordered field and its direction (`"asc"` by default). */
 export interface Sort<A> {
-  /** The field to sort by. */
-  readonly field: FieldsOf<A, Ordered>;
+  /** The field to sort by. An entity without a value of it is before all that have one. */
+  readonly field: OptionalFieldsOf<A, Ordered>;
   /** Ascending (the default) or descending. */
   readonly direction?: Direction;
 }
 
-/** A filter and sort over the fields of `A`; every condition given must hold. */
+/**
+ * A filter and sort over the fields of `A`; every condition given must hold,
+ * and none holds of a field that is `None`.
+ */
 export interface Query<A> {
   /** Fields that must equal the value given. */
-  readonly eq?: { readonly [K in FieldsOf<A, Value>]?: A[K] & Value };
+  readonly eq?: { readonly [K in OptionalFieldsOf<A, Value>]?: Present<A[K]> & Value };
   /** Fields that must equal one of the values given. */
-  readonly in?: { readonly [K in FieldsOf<A, Value>]?: ReadonlyArray<A[K] & Value> };
+  readonly in?: {
+    readonly [K in OptionalFieldsOf<A, Value>]?: ReadonlyArray<Present<A[K]> & Value>;
+  };
   /** Fields that must lie within the bounds given. */
-  readonly range?: { readonly [K in FieldsOf<A, Ordered>]?: Range<A[K] & Ordered> };
+  readonly range?: {
+    readonly [K in OptionalFieldsOf<A, Ordered>]?: Range<Present<A[K]> & Ordered>;
+  };
   /**
    * Conditions on an extensible entity's extension fields, each made by an
    * extension's `where` (`./Extension`).
@@ -296,11 +313,19 @@ export const positionOf = <A>(
     ? Result.succeed(Option.none())
     : Result.map(Page.decodeCursor(request.cursor, sortKey(query)), Option.some);
 
-/** A field's value, when it is a {@link Value}. */
+/** What a field holds, when it holds a {@link Value}. */
+const valueOf = flow(
+  Match.type<unknown>().pipe(
+    Match.withReturnType<Option.Option<unknown>>(),
+    Match.when(Option.isOption, (held): Option.Option<unknown> => held),
+    Match.orElse(Option.some),
+  ),
+  Option.filter(Page.isKey),
+);
+
+/** A field's value, when it has a {@link Value}. */
 const fieldValue = (entity: Audit.Audited, field: string): Option.Option<Value> =>
-  Predicate.hasProperty(entity, field)
-    ? Option.liftPredicate(entity[field], Page.isKey)
-    : Option.none();
+  Predicate.hasProperty(entity, field) ? valueOf(entity[field]) : Option.none();
 
 /**
  * One page of rows already filtered and in the query's order, given one row
@@ -340,8 +365,8 @@ interface Row<A> {
 
 const rowOf = <A extends Audit.Audited>(entity: A): Row<A> => ({
   entity,
-  key: Record.filterMap({ ...entity }, (value) =>
-    Page.isKey(value) ? Result.succeed(SortKey.of(value)) : Result.failVoid,
+  key: Record.filterMap({ ...entity }, (held) =>
+    Result.fromOption(Option.map(valueOf(held), SortKey.of), () => undefined),
   ),
   text: Record.filterMap({ ...entity }, (value) =>
     Predicate.isString(value) ? Result.succeed(value.toLowerCase()) : Result.failVoid,

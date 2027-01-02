@@ -48,6 +48,8 @@ export interface Filterable {
   readonly column: string;
   readonly kind: Kind;
   readonly codec: Codec;
+  /** Whether the field is an `Option`, so that the column may be null. */
+  readonly isOptional: boolean;
 }
 
 /** What the translation needs to know about the table. */
@@ -102,7 +104,9 @@ const encode = (
 ): Effect.Effect<Bound, BizError.ValidationError> =>
   Effect.mapError(
     Effect.flatMap(
-      Schema.encodeUnknownEffect(filterable.codec)(value),
+      Schema.encodeUnknownEffect(filterable.codec)(
+        filterable.isOptional ? Option.some(value) : value,
+      ),
       Schema.decodeUnknownEffect(Bound),
     ),
     orElse,
@@ -121,6 +125,16 @@ export const ordered = (spec: Pick<Spec, "sql" | "dialect">, filterable: Filtera
   return castsDecimal(spec, filterable)
     ? sql`CAST(${sql(filterable.column)} AS REAL)`
     : sql`${sql(filterable.column)}`;
+};
+
+/** A sort key: a missing value is before every other, as it is on SQLite and D1. */
+const sortKey = (spec: Spec, filterable: Filterable, direction: "asc" | "desc"): Fragment => {
+  const nulls = filterable.isOptional && spec.dialect === "postgres";
+  const order =
+    direction === "desc"
+      ? `DESC${nulls ? " NULLS LAST" : ""}`
+      : `ASC${nulls ? " NULLS FIRST" : ""}`;
+  return spec.sql`${ordered(spec, filterable)} ${spec.sql.literal(order)}`;
 };
 
 /** A bound value as it orders against {@link ordered}. */
@@ -383,11 +397,7 @@ export const select = <A>(
     const orderBy = yield* Effect.forEach(
       lowered.sort,
       ({ field, direction }) =>
-        Effect.map(checkedField(spec, field), (filterable): Fragment =>
-          direction === "desc"
-            ? sql`${ordered(spec, filterable)} DESC`
-            : sql`${ordered(spec, filterable)} ASC`,
-        ),
+        Effect.map(checkedField(spec, field), (filterable) => sortKey(spec, filterable, direction)),
       { concurrency: 1 },
     );
 

@@ -113,6 +113,11 @@ export interface Declare extends Columns.Columns {
     kinds: { readonly [K in Exclude<keyof Table.Columns<T>, "id">]?: Repository.Kind },
   ) => ReadonlyArray<Index.Index>;
   /**
+   * The key of an index by a time or a number that a row may have none of, as
+   * `find` orders by it: the rows without one come first, as SQLite has them.
+   */
+  readonly optionalKey: <N extends string>(column: Expr<unknown, N>) => Index.Key<N>;
+  /**
    * The index a condition on an extension's field is served by, over the
    * column of an extensible entity's extensions. Only Postgres has one.
    */
@@ -185,6 +190,8 @@ const declareWith = (dialect: Dialect.Info, naming: CoreTables.Naming): Declare 
         ),
       ];
     },
+    optionalKey: (column) =>
+      dialect.name === "postgres" ? Index.key(column).nullsFirst() : Index.key(column),
     extensionIndexes: (on, extensions) =>
       dialect.name === "postgres"
         ? [

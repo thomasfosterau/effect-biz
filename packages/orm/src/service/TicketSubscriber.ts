@@ -28,9 +28,8 @@ import type * as Queue from "@thomasfosterau/effect-biz/service/Queue";
 import * as RoutingRules from "@thomasfosterau/effect-biz/service/RoutingRules";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
-import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Option from "effect/Option";
+import { customerGroupOf } from "./internal/customers.js";
 import { queueing } from "./internal/queueing.js";
 
 /**
@@ -81,19 +80,6 @@ export const repointMerged: Effect.Effect<
   }),
 ).pipe(TicketStores.provide);
 
-/** The group that a party's profile with a company puts them in. */
-const groupOf = Effect.fnUntraced(function* (
-  companyId: Tenancy.CompanyId,
-  partyId: Option.Option<Party.PartyId>,
-) {
-  const profiles = yield* profilesAs(serviceLookUp);
-  const profile = yield* Effect.transposeOption(
-    Option.map(partyId, (id) => profiles.customerOf(companyId, id)),
-  );
-
-  return Option.flatMap(Option.flatten(profile), ({ group }) => group);
-});
-
 /**
  * Puts each new ticket (`service.ticket.opened`) in the queue that the
  * company's routing rules send it to, and gives it to whoever the queue
@@ -126,16 +112,13 @@ export const routeOpened: Effect.Effect<
   Effect.gen(function* () {
     const stores = yield* TicketStores;
     const ticket = yield* stores.tickets.get(payload.ticketId);
-    const { companyId, organisationId } = ticket;
+    const { companyId } = ticket;
     if (Audit.isArchived(ticket) || Option.isSome(ticket.queueId)) return;
     const configured = yield* stores.routingOf(companyId);
     if (Option.isNone(configured)) return;
     const active = yield* everyPage((page) => stores.queues.find({ eq: { companyId } }, page));
     const queueOf = (id: Queue.QueueId) => Array.findFirst(active, (queue) => queue.id === id);
-    const ofOrganisation = yield* groupOf(companyId, organisationId);
-    const customerGroup = Option.isSome(ofOrganisation)
-      ? ofOrganisation
-      : yield* groupOf(companyId, Ticket.requesterPartyId(ticket.requester));
+    const customerGroup = yield* customerGroupOf(yield* profilesAs(serviceLookUp), ticket);
     const { category, channel, priority, language } = ticket;
     const route = RoutingRules.queueFor(
       {

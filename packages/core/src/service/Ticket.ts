@@ -24,6 +24,7 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Queue from "./Queue.js";
+import * as ResponseClock from "./ResponseClock.js";
 import * as TicketAttachment from "./TicketAttachment.js";
 
 /** The kind of entity a ticket is: what errors, events, extensions and policies name. */
@@ -221,6 +222,12 @@ export class Ticket extends Schema.Class<Ticket, { readonly brand: unique symbol
   milestones: Schema.Array(MilestoneReached),
   /** When the last of those was, or when it was opened: it has reached none later. */
   lastMilestoneAt: Schema.DateTimeUtcFromString,
+  /** How long staff have to answer and to resolve it; `None` without a target. */
+  clocks: Schema.OptionFromNullOr(ResponseClock.Clocks),
+  /** When the next of the clocks that run is up, or the first of them was; `None` while none runs. */
+  dueAt: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
+  /** When there is next something to tell staff of the clocks: for `TicketTargets.announceDue`. */
+  alertAt: Schema.OptionFromNullOr(Schema.DateTimeUtcFromString),
   /** The host's own fields (`Extension`). */
   extensions: Extension.Extensions,
   /** Who created and last changed it, its version and archive state. */

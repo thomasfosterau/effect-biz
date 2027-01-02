@@ -22,9 +22,11 @@ import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTic
 import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
 import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
+import * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
 import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import {
   as,
+  configureTargets,
   asForm,
   asPrincipal,
   handleMerges,
@@ -414,6 +416,9 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
       Effect.gen(function* () {
         const tickets = yield* Tickets.Tickets;
         const parties = yield* Parties.Parties;
+        const targets = yield* TicketTargets.TicketTargets;
+        const target = { name: "Secret target", when: {}, resolution: 120, warnBefore: 30 };
+        yield* configureTargets(target);
         const sam = yield* newPerson("Sam");
         const { ticketId: id } = yield* tickets.openAsGuest(guest).pipe(asForm);
         yield* tickets.reply(id, { body: "Secret answer", articles: [article] });
@@ -430,6 +435,12 @@ export const ticketsSuite = <Failure>(storage: Storage<Failure>): void => {
         yield* tickets.setStatus(id, "resolved");
         yield* tickets.setStatus(id, "closed");
         yield* tickets.setStatus(id, "open");
+        yield* configureTargets({ ...target, resolution: 60 });
+        yield* targets.applyToOpen;
+        yield* TestClock.adjust("45 minutes");
+        yield* targets.announceDue;
+        yield* TestClock.adjust("1 hour");
+        yield* targets.announceDue;
         const events = yield* takeEvents;
         // Every event the package has, so a new one cannot be missed.
         expect(Array.dedupe(events.map(({ type }) => type)).toSorted()).toEqual(

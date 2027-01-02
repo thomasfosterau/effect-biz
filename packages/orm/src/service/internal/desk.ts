@@ -1,12 +1,13 @@
 /** What `Tickets` and `CustomerTickets` do alike to a ticket, over the stores. */
 
-import { partiesAs } from "../../party/internal/reading.js";
+import { partiesAs, profilesAs } from "../../party/internal/reading.js";
 import { serviceLookUp } from "./lookUp.js";
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as HolidayCalendar from "@thomasfosterau/effect-biz/HolidayCalendar";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -23,14 +24,18 @@ import * as Struct from "effect/Struct";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as TicketAttachment from "@thomasfosterau/effect-biz/service/TicketAttachment";
 import * as TicketEvent from "@thomasfosterau/effect-biz/service/TicketEvent";
-import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
+import * as ResponseClock from "@thomasfosterau/effect-biz/service/ResponseClock";
+import { Clocks, Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
 import { TicketStores } from "./stores.js";
+import { timing } from "./timing.js";
 
 /** The services both ticket services are built from. */
 export const dependencies = Effect.all(
   {
     stores: Effect.service(TicketStores),
     parties: partiesAs(serviceLookUp),
+    profiles: profilesAs(serviceLookUp),
+    calendars: Effect.service(HolidayCalendar.HolidayCalendars),
     numbers: Effect.service(NumberSequence.NumberSequences),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     recorder: Effect.service(EventRecorder.EventRecorder),
@@ -85,8 +90,10 @@ const withFiles = (
 
 /** What both services do to a ticket. */
 export const deskOf = ({
-  stores: { tickets, messages },
+  stores,
   parties,
+  profiles,
+  calendars,
   numbers,
   unitOfWork,
   recorder,
@@ -94,6 +101,9 @@ export const deskOf = ({
   registry,
   attachments,
 }: Dependencies) => {
+  const { tickets, messages } = stores;
+  const { holidaysFor, aimFor } = timing({ stores, profiles, calendars });
+
   const generate = <K extends string>(schema: Id.IdSchema<K>) =>
     Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
 
@@ -223,6 +233,11 @@ export const deskOf = ({
         yield* attach(messageId, opening.attachments);
         const number = yield* numbers.next(companyId, Ticket.DOCUMENT_TYPE);
         const audit = yield* Audit.created;
+        const aim = yield* aimFor(
+          { companyId, priority: opening.priority, organisationId, requester },
+          audit.createdAt,
+        );
+        const clocks = Option.flatMap(aim, Clocks.start);
         const ticket = new Ticket.Ticket({
           id,
           companyId,
@@ -240,6 +255,9 @@ export const deskOf = ({
           articles: Commands.addArticles([], viewedArticles, "viewed-before", messageId),
           openedAt: audit.createdAt,
           lastMessageAt: audit.createdAt,
+          clocks,
+          dueAt: ResponseClock.dueAt(clocks),
+          alertAt: ResponseClock.alertAt(clocks),
           milestones: [],
           lastMilestoneAt: audit.createdAt,
           extensions,
@@ -285,12 +303,15 @@ export const deskOf = ({
     const id = yield* generate(Ticket.TicketMessageId);
     return yield* transact(
       Effect.gen(function* () {
-        const author = authorOf(yield* tickets.get(ticketId));
+        const ticket = yield* tickets.get(ticketId);
+        const author = authorOf(ticket);
+        const at = yield* DateTime.now;
         const command = new Commands.Reply({
           messageId: id,
           by: Ticket.sideOf(author),
-          at: yield* DateTime.now,
+          at,
           articles,
+          holidays: yield* holidaysFor(ticket, at),
         });
         yield* execute(ticketId, command, version).pipe(
           Effect.catchTag("BusinessRuleViolation", Effect.die),
@@ -343,6 +364,8 @@ export const deskOf = ({
   });
 
   return {
+    holidaysFor,
+    aimFor,
     execute,
     transact,
     open,

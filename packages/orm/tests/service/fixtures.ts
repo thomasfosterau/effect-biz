@@ -6,6 +6,7 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as BlobStore from "@thomasfosterau/effect-biz/BlobStore";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
@@ -35,6 +36,10 @@ import * as Schema from "effect/Schema";
 import * as Queue from "@thomasfosterau/effect-biz/service/Queue";
 import * as Queues from "@thomasfosterau/effect-biz/service/Queues";
 import * as TicketRouting from "@thomasfosterau/effect-biz/service/TicketRouting";
+import * as BusinessHours from "@thomasfosterau/effect-biz/service/BusinessHours";
+import * as ResponseTargets from "@thomasfosterau/effect-biz/service/ResponseTargets";
+import * as TicketReports from "@thomasfosterau/effect-biz/service/TicketReports";
+import * as TicketTargets from "@thomasfosterau/effect-biz/service/TicketTargets";
 import * as RoutingRules from "@thomasfosterau/effect-biz/service/RoutingRules";
 import * as TestClock from "effect/testing/TestClock";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
@@ -45,6 +50,7 @@ import type * as SqlUnitOfWork from "../../src/sql/SqlUnitOfWork.ts";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Crm from "../../src/crm/Crm.ts";
 import * as Service from "../../src/service/Service.ts";
+import * as SqlTicketReports from "../../src/service/TicketReports.ts";
 import * as TicketTimeline from "../../src/service/TicketTimeline.ts";
 import * as TicketSubscriber from "../../src/service/TicketSubscriber.ts";
 import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
@@ -72,12 +78,20 @@ const policies = [
     principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
     resource: Auth.Policy.isType(Party.ENTITY),
   }),
-  ...Array.map([Queue.ENTITY, RoutingRules.ENTITY, Profile.CUSTOMER_ENTITY], (type) =>
-    Auth.Policy.permit({
-      id: `staff-manage-${type}`,
-      principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
-      resource: Auth.Policy.isType(type),
-    }),
+  ...Array.map(
+    [
+      Queue.ENTITY,
+      RoutingRules.ENTITY,
+      ResponseTargets.ENTITY,
+      TicketReports.ENTITY,
+      Profile.CUSTOMER_ENTITY,
+    ],
+    (type) =>
+      Auth.Policy.permit({
+        id: `staff-manage-${type}`,
+        principal: Auth.Policy.eq(Auth.Entity.ref("User", "ana")),
+        resource: Auth.Policy.isType(type),
+      }),
   ),
   ...Array.map(
     Array.filter(TicketAccess.actions.ids, (id) => !id.startsWith("ticket:customer-")),
@@ -95,6 +109,14 @@ const policies = [
     action: Auth.Policy.eq(Auth.Entity.ref("Action", TicketAccess.actions.action("open-as-guest"))),
     resource: Auth.Policy.isType(Ticket.ENTITY),
   }),
+  ...Array.map(["read", "list"] as const, (verb) =>
+    Auth.Policy.permit({
+      id: `reports-${verb}-tickets`,
+      principal: Auth.Policy.eq(Auth.System.ref(TicketReports.NAME)),
+      action: Auth.Policy.eq(Auth.Entity.ref("Action", TicketAccess.actions.action(verb))),
+      resource: Auth.Policy.isType(Ticket.ENTITY),
+    }),
+  ),
   ...TicketAccess.policies,
   ...LookUp.policies([Service.lookUp, Crm.lookUp]),
 ];
@@ -106,6 +128,8 @@ const model = Authorization.model({
     TicketAccess.actions,
     Queues.actions,
     TicketRouting.actions,
+    TicketTargets.actions,
+    TicketReports.actions,
     Profiles.customerActions,
   ],
   entities: { User: PartyAccess.declaration },
@@ -138,9 +162,25 @@ const layerCrm = Layer.merge(
   Crm.layer,
 ).pipe(Layer.provide([Authorization.layerPermissive, LeadScoring.layerNone, LastOrders.layerNone]));
 
+/** A country with a holiday on the first Monday of October 2026, in one of its states. */
+const examplia: Localisation.Locale = {
+  holidayCalendars: [
+    {
+      country: Company.CountryCode.make("AU"),
+      holidays: (year, subdivision) =>
+        year === 2026 && Option.contains(subdivision, "NSW")
+          ? [{ date: CalendarDate.CalendarDate.make("2026-10-05"), name: "Labour Day" }]
+          : [],
+    },
+  ],
+};
+
 /** Both ticket services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =>
-  Service.layer().pipe(
+  Layer.mergeAll(
+    Service.layer(),
+    TicketReports.layer.pipe(Layer.provideMerge(SqlTicketReports.layer)),
+  ).pipe(
     Layer.provideMerge(PartyDirectory.layer),
     Layer.provideMerge(Attachments.layer().pipe(Layer.provide(BlobStore.layerMemory))),
     Layer.provideMerge(
@@ -151,7 +191,7 @@ export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =
     Layer.provideMerge(EventRecorder.layer),
     (services) => Layer.provideMerge(layerCrm, services),
     Layer.provideMerge(stores),
-    Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layerDefault)),
+    Layer.provideMerge(Layer.merge(Id.layerSequential, Localisation.layer([examplia]))),
     Layer.provide(Extension.layer([Plan])),
   );
 
@@ -273,6 +313,29 @@ export const routeOpened = Effect.gen(function* () {
   return events;
 }).pipe(TestClock.withLive);
 
+const opening = (day: number) => new BusinessHours.Opening({ day, from: "09:00", to: "17:00" });
+
+/** Nine to five in Sydney, but for the state's holidays. */
+const sydney = new BusinessHours.BusinessHours({
+  timeZone: "Australia/Sydney",
+  openings: [opening(1), opening(2), opening(3), opening(4), opening(5)],
+  holidays: Option.some({ country: Company.CountryCode.make("AU"), subdivision: "NSW" }),
+});
+
+/** Replaces the company's targets, whose hours are Sydney's. */
+export const configureTargets = Effect.fnUntraced(function* (
+  ...targets: ReadonlyArray<ResponseTargets.TargetInput>
+) {
+  return yield* (yield* TicketTargets.TicketTargets).configure({ hours: sydney, targets });
+});
+
+/** Handles every event of tickets since the last call, for the reports. */
+export const report = Effect.fn("report")(function* () {
+  const subscriber = yield* TicketReports.projectTargets;
+  const events = yield* take(subscriber.name, subscriber.types);
+  yield* Effect.forEach(events, subscriber.handle, { concurrency: 1, discard: true });
+});
+
 /** A guest's ticket, at version 1. */
 export const newTicket = Effect.fn("newTicket")(function* () {
   const audit = yield* Audit.created;
@@ -296,6 +359,9 @@ export const newTicket = Effect.fn("newTicket")(function* () {
     articles: [],
     openedAt: audit.createdAt,
     lastMessageAt: audit.createdAt,
+    clocks: Option.none(),
+    dueAt: Option.none(),
+    alertAt: Option.none(),
     milestones: [],
     lastMilestoneAt: audit.createdAt,
     extensions: {},

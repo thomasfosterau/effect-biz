@@ -1,6 +1,6 @@
 # `@thomasfosterau/effect-biz/service`
 
-Support tickets: a request for help, the conversation about it, who may see it, and the queues that share tickets between teams. Guide: [`docs/service/`](../../../../docs/service/).
+Support tickets: a request for help, the conversation about it, who may see it, the queues that share tickets between teams, and how soon staff are to answer. Guide: [`docs/service/`](../../../../docs/service/).
 
 ## Boundary
 
@@ -15,6 +15,9 @@ Imports only core, the party module, effect-jsonapi (an optional peer, from `./H
 - **`openAsGuest` never looks at the parties**, so its answer, its event and its work are the same for any address. A matching address is only ever a suggestion to staff (`suggestRequesters`); only `linkRequester` or `linkVerifiedGuest` gives access.
 - **The timeline shows no message**: a provider's source makes entries of a ticket's opening and its `milestones` alone. `lastMilestoneAt` is the time of the last of them, or of the opening, which its paging relies on.
 - **Nothing of queues reaches a customer**: not their views, a guest's receipt, or an event beyond an id.
+- **A ticket carries its clocks** (`clocks`, with the hours they run by, and `dueAt` and `alertAt`, which follow from them). Only `internal/clocks.ts` changes them, inside the ticket's own commands. A change of the targets or the hours reaches an open ticket only by `TicketTargets.applyToOpen`.
+- **A time that is near, or was missed, is recorded once**: what was announced is on the clock, and the next transition notes a miss that the job has not seen.
+- **Nothing of targets reaches a customer**, as for queues.
 - **What routes a ticket is pure** (`RoutingRules.queueFor`, `Turns.next` in `./ProviderInternal`); a provider reads the facts, and keeps whose turn it is. A rule never moves a ticket that is in a queue.
 - **An event carries ids**, never a subject, a message, a name or an address.
 - **A ticket names no merged party**: a command that stores a party id stores its survivor's, and the `Repoint` command moves those stored before the merge. A new party field on `Ticket` joins it.
@@ -29,5 +32,6 @@ Imports only core, the party module, effect-jsonapi (an optional peer, from `./H
 - **Requester** — who asked: a party, or a guest known only by the address they gave.
 - **Organisation** — the party the request was made for, when it is not only the requester's own.
 - **Queue** — a team's share of a company's tickets. **Routing** puts a new ticket in one; **assignment** is who in it gets the ticket.
+- **Target** — how long staff have to answer a ticket first, and to resolve it, in working time. Its **clock** runs while the ticket is `open`.
 - **Internal note** — a message only staff see.
 - **Receipt** — what a guest's form gets back: the ticket's id and number.
