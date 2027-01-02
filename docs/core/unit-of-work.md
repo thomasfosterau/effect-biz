@@ -17,6 +17,7 @@ A service wraps each of its commands in `UnitOfWork.transaction(...)`; the calle
 | The command fails, or is interrupted, before the commit | Nothing applies: the staged writes are dropped. |
 | A guard fails at commit (another command committed first) | Nothing applies, and the whole command runs again from its load step, after a jittered exponential backoff (5 attempts from 10 ms by default); after the last one it fails with `ConcurrencyConflict`. |
 | The store cannot be reached at commit | `Unavailable`, not retried: whether the batch applied may be unknown, so read again before repeating the command. |
+| The store gives the commit up and certainly rolls it back (on Postgres, a deadlock or a serialisation failure) | The command runs again in the same way as for a conflict; after the last attempt it fails with `Unavailable`. |
 | Another command commits between this one's read and its write | The write fails with `ConcurrencyConflict` for a version the command read itself, so the command runs again in the same way. |
 | The command fails with `ConcurrencyConflict` for a stale version it was given | Returned as it is, never retried: running it again would fail the same way. |
 | `transaction` is called inside another | It joins the outer one, which alone commits and retries. If the nested one fails and the outer command recovers, only the nested one's staged writes are dropped. |

@@ -60,6 +60,14 @@ export const isOutage = (error: SqlError.SqlError): boolean =>
   (error.reason._tag === "UnknownError" && isUnclassifiedOutage(error));
 
 /**
+ * Whether the database gave the transaction up and certainly rolled it back,
+ * so running the command again is safe: the victim of a deadlock, or a
+ * serialisation failure.
+ */
+export const isRolledBack = (error: SqlError.SqlError): boolean =>
+  error.reason._tag === "DeadlockError" || error.reason._tag === "SerializationError";
+
+/**
  * Fails with `Unavailable` for an outage, and dies with the error otherwise.
  * `Unavailable` keeps no cause, so the outage's kind is logged; never the
  * driver's message, which can quote a row.
