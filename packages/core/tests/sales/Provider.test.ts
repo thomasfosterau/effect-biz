@@ -8,6 +8,7 @@ import { expect } from "vite-plus/test";
 import * as Authorization from "../../src/Authorization.ts";
 import * as Invoicing from "../../src/sales/Invoicing.ts";
 import * as Quotations from "../../src/sales/Quotations.ts";
+import * as SalesDocuments from "../../src/sales/SalesDocuments.ts";
 import * as SalesOrders from "../../src/sales/SalesOrders.ts";
 import * as SalesReturns from "../../src/sales/SalesReturns.ts";
 import { as } from "../catalogue/fixtures.ts";
@@ -48,7 +49,23 @@ const authorizer = Layer.orDie(
   }),
 );
 
-const services = Layer.mergeAll(
+/** What prints a document reads it first, so that nobody prints what they may not read. */
+const documents = Layer.effect(
+  SalesDocuments.SalesDocuments,
+  Effect.gen(function* () {
+    const quotations = yield* Quotations.Quotations;
+    const orders = yield* SalesOrders.SalesOrders;
+    const standIn = yield* implementationOf<SalesDocuments.Service>("SalesDocuments");
+
+    return {
+      quotation: (id, options) =>
+        Effect.andThen(quotations.get(id), standIn.quotation(id, options)),
+      order: (id, options) => Effect.andThen(orders.get(id), standIn.order(id, options)),
+    };
+  }),
+);
+
+const provided = Layer.mergeAll(
   Layer.effect(
     Quotations.Quotations,
     Effect.flatMap(
@@ -71,7 +88,12 @@ const services = Layer.mergeAll(
       SalesReturns.make,
     ),
   ),
-).pipe(Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)));
+);
+
+const services = documents.pipe(
+  Layer.provideMerge(provided),
+  Layer.provideMerge(Layer.merge(StandIn.layer, authorizer)),
+);
 
 const everything = Effect.gen(function* () {
   return yield* callEverything({ api: HostApi, rpcs, clients: yield* clients });
@@ -99,6 +121,8 @@ layer(hostOver(services), { buildPerTest: true })("sales over any provider", (it
           "quotations.quotation.send": "Quotations.send",
           "quotations.quotation.update": "Quotations.update",
           "quotations.quotation.update-line": "Quotations.updateLine",
+          "sales-documents.quotation.document": "Quotations.get, SalesDocuments.quotation",
+          "sales-documents.sales-order.document": "SalesOrders.get, SalesDocuments.order",
           "sales-invoicing.invoicing.complete-milestone": "Invoicing.completeMilestone",
           "sales-invoicing.invoicing.invoiceable": "Invoicing.invoiceable",
           "sales-invoicing.invoicing.record-credited": "Invoicing.recordCredited",

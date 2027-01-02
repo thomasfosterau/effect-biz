@@ -8,6 +8,7 @@ The services are served over [JSON:API and RPC](../core/api.md), a group for eac
 | `OrderGroup`, `orderHandlers` | `OrderRpcs`, `layerOrders` | `sales-orders.` | `SalesOrders` |
 | `InvoicingGroup`, `invoicingHandlers` | `InvoicingRpcs`, `layerInvoicing` | `sales-invoicing.` | `Invoicing` |
 | `ReturnGroup`, `returnHandlers` | `ReturnRpcs`, `layerReturns` | `sales-returns.` | `SalesReturns` |
+| `SalesDocumentGroup`, `documentHandlers` | `SalesDocumentRpcs`, `layerDocuments` | `sales-documents.` | `SalesDocuments` |
 
 `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer.
 
@@ -34,6 +35,7 @@ console.log("/quotations/{id}/convert-to-order" in OpenApi.fromApi(HostApi).path
 - **From quotation to order** is `POST /quotations/{id}/convert-to-order`, in the orders' group.
 - **The order book** is `GET /order-book-entries`.
 - **Invoicing** acts on an order: `GET /sales-orders/{id}/invoiceable`, `POST /sales-orders/{id}/request-invoice`. It is a group of its own, so a host can serve it to finance alone.
+- **Printing** is `POST /quotations/{id}/document` and `POST /sales-orders/{id}/document`.
 - **Finding** takes `partyId`, `salesRepId` and `opportunityId` beside `filter`, for quotations and orders. RPC's `holding` takes several of each.
 - **Retries.** Whatever makes something new takes an `Idempotency-Key`, so provide `JsonApi.layerIdempotency` with a store that lasts.
-- **These are for staff.** They show how each price came about (`steps`) and what approval it needs. Make a customer's portal of your own endpoints.
+- **These are for staff.** But for the printed documents, they show how each price came about (`steps`) and what approval it needs. Make a customer's portal of your own endpoints.

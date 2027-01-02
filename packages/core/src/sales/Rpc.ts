@@ -12,11 +12,14 @@ import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as Schema from "effect/Schema";
 import * as Api from "../Api.js";
 import * as Audit from "../Audit.js";
+import * as Printed from "../Document.js";
 import * as Internal from "./internal/api.js";
 import * as Invoicing from "./Invoicing.js";
 import * as Line from "./Line.js";
 import * as Quotation from "./Quotation.js";
+import { QuotationDocument } from "./QuotationDocument.js";
 import * as SalesOrder from "./SalesOrder.js";
+import { SalesOrderDocument } from "./SalesOrderDocument.js";
 import * as SalesOrders from "./SalesOrders.js";
 import * as SalesReturn from "./SalesReturn.js";
 
@@ -306,6 +309,23 @@ export const ReturnRpcs = RpcGroup.make(
   .prefix("sales-returns.")
   .middleware(Api.RpcContext);
 
+/** Every query of `SalesDocuments`. */
+export const SalesDocumentRpcs = RpcGroup.make(
+  Rpc.make("quotation.document", {
+    payload: { id: quotationId, ...Printed.WriteOptions.fields },
+    success: QuotationDocument.schema,
+    error,
+  }),
+  Rpc.make("sales-order.document", {
+    payload: { id: orderId, ...Printed.WriteOptions.fields },
+    success: SalesOrderDocument.schema,
+    error,
+  }),
+)
+  .annotateRpcs(Rpc.ParseOptions, Api.requestOptions)
+  .prefix("sales-documents.")
+  .middleware(Api.RpcContext);
+
 /**
  * The handlers of {@link QuotationRpcs}, over `Quotations`.
  *
@@ -463,4 +483,12 @@ export const layerReturns = ReturnRpcs.toLayer({
     Internal.withReturns((returns) => returns.receive(payload.id, payload.input, payload.version)),
   "sales-returns.sales-return.complete": (payload) =>
     Internal.withReturns((returns) => returns.complete(payload.id, payload.input, payload.version)),
+});
+
+/** The handlers of {@link SalesDocumentRpcs}, over `SalesDocuments`. */
+export const layerDocuments = SalesDocumentRpcs.toLayer({
+  "sales-documents.quotation.document": ({ id, ...options }) =>
+    Internal.withSalesDocuments((documents) => documents.quotation(id, options)),
+  "sales-documents.sales-order.document": ({ id, ...options }) =>
+    Internal.withSalesDocuments((documents) => documents.order(id, options)),
 });

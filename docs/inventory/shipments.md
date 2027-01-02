@@ -36,7 +36,7 @@ export const layer = PackingSlipDocuments.layer.pipe(Layer.provide(layerOrders))
 console.log(Layer.isLayer(layer)); // true
 ```
 
-`layerNoOrders` knows none, and then the slip names no order.
+With sales stored by `effect-biz-orm` it is `SalesLink.layerShippedOrders`. `layerNoOrders` knows none, and then the slip names no order.
 
 To call it a delivery note, give `packing-slip.title` as a [label](../core/documents.md#labels).
 

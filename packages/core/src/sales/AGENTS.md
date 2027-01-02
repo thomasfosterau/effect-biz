@@ -19,6 +19,7 @@ Imports only core, the party, catalogue and payment terms modules (the last for 
 - **Setting a price or a discount needs `override-price`** too, on every command that can (`internal/documents.ts`).
 - **A kit's components are the order's `parts`**, exploded when the line is written and not again.
 - **An order says that it is confirmed only once nothing holds it** (`isReleased`).
+- **A printed quotation or order says nothing of the company's own business** (`QuotationDocument`, `SalesOrderDocument`): no step, approval, hold, sales rep, opportunity, or what was fulfilled, invoiced and paid.
 - **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
 
 ## Terms

@@ -2,6 +2,8 @@ import * as PackingSlipDocument from "@thomasfosterau/effect-biz/inventory/Packi
 import * as CreditNoteDocument from "@thomasfosterau/effect-biz/invoicing/CreditNoteDocument";
 import * as InvoiceDocument from "@thomasfosterau/effect-biz/invoicing/InvoiceDocument";
 import * as PurchaseOrderDocument from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocument";
+import * as QuotationDocument from "@thomasfosterau/effect-biz/sales/QuotationDocument";
+import * as SalesOrderDocument from "@thomasfosterau/effect-biz/sales/SalesOrderDocument";
 import * as Schema from "effect/Schema";
 
 export const companyId = "0190a6e4-1c2d-7abc-8def-0000000000c1";
@@ -246,5 +248,87 @@ export const creditNote = (
     base: null,
     invoiceNumber: "INV-0001",
     reason: "Two arrived broken",
+    ...changes,
+  });
+
+const sold = {
+  date: day("2027-01-02", "2 January 2027"),
+  shipTo: { name: "Acme Studios", addressLines: ["4 Loading Ln", "MELBOURNE VIC 3000"] },
+  paymentTerms: "NET30",
+  isTaxInclusive: false,
+  totals: {
+    subtotal: money("215.00"),
+    discount: money("15.00"),
+    tax: money("20.00"),
+    total: money("220.00"),
+  },
+};
+
+const soldLines = [
+  {
+    position: 1,
+    sku: "MUG-W",
+    description: "Mug, white",
+    note: "With your logo",
+    quantity: count("6"),
+    unitPrice: money("22.50"),
+    discount: money("15.00"),
+    amount: money("120.00"),
+    requestedOn: day("2027-02-01", "1 February 2027"),
+  },
+  {
+    position: 2,
+    sku: null,
+    description: "Installation",
+    note: null,
+    quantity: count("1", "HUR"),
+    unitPrice: money("95.00"),
+    discount: null,
+    amount: money("95.00"),
+    requestedOn: null,
+  },
+] as const;
+
+export const quotation = (
+  changes: Partial<(typeof QuotationDocument.QuotationDocument.schema)["Encoded"]> = {},
+) =>
+  Schema.decodeEffect(QuotationDocument.QuotationDocument.schema)({
+    ...head,
+    type: QuotationDocument.QuotationDocument.type,
+    title: QuotationDocument.QuotationDocument.labels.title,
+    labels: QuotationDocument.QuotationDocument.labels,
+    source: sourceOf("Quotation"),
+    ...sold,
+    revision: 2,
+    validUntil: day("2027-02-01", "1 February 2027"),
+    terms: "Half up front.\nThe rest on delivery.",
+    lines: soldLines,
+    ...changes,
+  });
+
+export const salesOrder = (
+  changes: Partial<(typeof SalesOrderDocument.SalesOrderDocument.schema)["Encoded"]> = {},
+) =>
+  Schema.decodeEffect(SalesOrderDocument.SalesOrderDocument.schema)({
+    ...head,
+    type: SalesOrderDocument.SalesOrderDocument.type,
+    title: SalesOrderDocument.SalesOrderDocument.labels.title,
+    labels: SalesOrderDocument.SalesOrderDocument.labels,
+    source: sourceOf("SalesOrder"),
+    ...sold,
+    isTaxInclusive: true,
+    totals: {
+      subtotal: money("215.00"),
+      discount: null,
+      tax: money("19.55"),
+      total: money("215.00"),
+    },
+    revision: 1,
+    customerReference: "PO 77",
+    requestedOn: day("2027-01-20", "20 January 2027"),
+    lines: [
+      { ...soldLines[0], cancelled: count("2") },
+      { ...soldLines[1], cancelled: null },
+    ],
     ...changes,
   });

@@ -1482,6 +1482,10 @@
       "types": "./dist/sales/Quotation.d.ts",
       "default": "./dist/sales/Quotation.js"
     },
+    "./sales/QuotationDocument": {
+      "types": "./dist/sales/QuotationDocument.d.ts",
+      "default": "./dist/sales/QuotationDocument.js"
+    },
     "./sales/QuotationEvent": {
       "types": "./dist/sales/QuotationEvent.d.ts",
       "default": "./dist/sales/QuotationEvent.js"
@@ -1494,9 +1498,17 @@
       "types": "./dist/sales/Rpc.d.ts",
       "default": "./dist/sales/Rpc.js"
     },
+    "./sales/SalesDocuments": {
+      "types": "./dist/sales/SalesDocuments.d.ts",
+      "default": "./dist/sales/SalesDocuments.js"
+    },
     "./sales/SalesOrder": {
       "types": "./dist/sales/SalesOrder.d.ts",
       "default": "./dist/sales/SalesOrder.js"
+    },
+    "./sales/SalesOrderDocument": {
+      "types": "./dist/sales/SalesOrderDocument.d.ts",
+      "default": "./dist/sales/SalesOrderDocument.js"
     },
     "./sales/SalesOrderEvent": {
       "types": "./dist/sales/SalesOrderEvent.d.ts",

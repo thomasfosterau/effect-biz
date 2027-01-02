@@ -48,6 +48,7 @@ import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
 import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
 import * as CustomerOrders from "@thomasfosterau/effect-biz-orm/sales/CustomerOrders";
+import * as SalesDocuments from "@thomasfosterau/effect-biz/sales/SalesDocuments";
 import * as SalesSettings from "@thomasfosterau/effect-biz/sales/SalesSettings";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
 import * as SqlAttachments from "@thomasfosterau/effect-biz-orm/sql/SqlAttachments";
@@ -157,7 +158,7 @@ export const layer = Layer.mergeAll(
   Crm.layer,
   Crm.layerTimeline(Effect.all([TicketTimeline.source], { concurrency: 1 })),
   Service.layer(),
-  Sales.layer,
+  SalesDocuments.layer.pipe(Layer.provideMerge(Sales.layer)),
   // Bills read the orders that they are for.
   Layer.mergeAll(
     Bills.layer,
@@ -167,7 +168,7 @@ export const layer = Layer.mergeAll(
   Payables.layer,
   // Slips do not say which order they are for: look up its number here.
   PackingSlipDocuments.layer.pipe(
-    Layer.provide(PackingSlipDocuments.layerNoOrders),
+    Layer.provide(SalesLink.layerShippedOrders),
     Layer.provideMerge(Inventory.layer),
   ),
   // To give a company its own templates, answer `CompanyTemplates` here.
