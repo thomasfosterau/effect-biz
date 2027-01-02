@@ -34,6 +34,8 @@ const shared = HashSet.make(
   "outbox",
   "outbox_deliveries",
   "inbox",
+  // The clean-up of old marks is of every tenant's. The inbox's contract checks that they are apart.
+  "webhook_inbox",
   // What the migrator has applied to the database.
   "migrations",
 );

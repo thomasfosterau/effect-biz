@@ -254,6 +254,10 @@
       "types": "./dist/UnitOfWork.d.ts",
       "default": "./dist/UnitOfWork.js"
     },
+    "./WebhookInbox": {
+      "types": "./dist/WebhookInbox.d.ts",
+      "default": "./dist/WebhookInbox.js"
+    },
     "./manufacturing": {
       "types": "./dist/manufacturing/index.d.ts",
       "default": "./dist/manufacturing/index.js"

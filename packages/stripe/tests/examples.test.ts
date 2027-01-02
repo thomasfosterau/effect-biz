@@ -378,7 +378,6 @@ const suites = {
             webhooks
               .makeWebhookHandler()
               .pipe(
-                Effect.provideService(webhooks.ProcessedEvents, { once: () => Effect.void }),
                 Effect.provideService(
                   ConfigProvider.ConfigProvider,
                   ConfigProvider.fromUnknown({}),

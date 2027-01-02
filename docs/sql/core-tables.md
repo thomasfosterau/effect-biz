@@ -51,6 +51,8 @@ const relay = Layer.unwrap(
 );
 ```
 
+The `inbox` is for these events only. The marks of [a provider's webhooks](../core/webhooks.md) are in a table of their own, which this purge does not touch.
+
 ## Numbering
 
 What sequences do is in [core's guide](../core/numbering.md). `sequences` holds one row for each company, document type and period.

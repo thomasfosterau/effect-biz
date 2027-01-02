@@ -60,6 +60,10 @@
       "types": "./dist/Tables.d.ts",
       "default": "./dist/Tables.js"
     },
+    "./WebhookInbox": {
+      "types": "./dist/WebhookInbox.d.ts",
+      "default": "./dist/WebhookInbox.js"
+    },
     "./manufacturing/Manufacturing": {
       "types": "./dist/manufacturing/Manufacturing.d.ts",
       "default": "./dist/manufacturing/Manufacturing.js"
