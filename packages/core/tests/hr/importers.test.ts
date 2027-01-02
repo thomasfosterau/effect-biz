@@ -14,6 +14,8 @@ import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentCon
 import * as EmploymentContractImporter from "@thomasfosterau/effect-biz/hr/EmploymentContractImporter";
 import * as PersonalRecord from "@thomasfosterau/effect-biz/hr/PersonalRecord";
 import * as PersonalRecordImporter from "@thomasfosterau/effect-biz/hr/PersonalRecordImporter";
+import * as Encryption from "@thomasfosterau/effect-biz/Encryption";
+import * as TaxNumberImporter from "@thomasfosterau/effect-biz/hr/TaxNumberImporter";
 import * as PositionImporter from "@thomasfosterau/effect-biz/hr/PositionImporter";
 import type * as Importer from "@thomasfosterau/effect-biz/imports/Importer";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
@@ -37,6 +39,13 @@ const [id, person, manager, department, position] = [
   uuid(4),
   uuid(5),
 ] as const;
+
+/** An encryption that is never asked: the importer only carries it. */
+const encryption = Encryption.Encryption.of({
+  currentKey: Effect.succeed("none"),
+  encrypt: () => Effect.die("It encrypted"),
+  decrypt: () => Effect.die("It decrypted"),
+});
 
 /** What a row that names an employee alone comes to. */
 const ids = { employee: id };
@@ -405,6 +414,29 @@ layer(host)("importers of people", (it) => {
           makePreferred: true,
         });
       }),
+    );
+  });
+
+  describe("tax numbers", () => {
+    it.effect("sets and checks the number that the row has, in its scheme or the host's", () =>
+      Effect.gen(function* () {
+        const standIn = yield* StandIn;
+        const importer = yield* TaxNumberImporter.taxNumbers({ scheme: "XX.TAX" });
+        const row = { employee: "E1", value: "123" };
+        const first = yield* saved(importer, row, { ids, answer: {}, isNew: true });
+        expect(first.asked).toEqual(["TaxNumbers.set"]);
+        expect(first.given[1]).toMatchObject({ scheme: "XX.TAX" });
+        const other = yield* saved(importer, { ...row, scheme: "XX.OLD" }, { ids, answer: {} });
+        expect(other.asked).toEqual(["TaxNumbers.set"]);
+        expect(other.given[1]).toMatchObject({ scheme: "XX.OLD" });
+
+        yield* Ref.set(standIn.asked, []);
+        const reading = yield* Effect.fromResult(read(importer, row));
+        const check = yield* Effect.fromOption(reading.check);
+        yield* check(ids).pipe(as("ana"));
+        expect(yield* Ref.get(standIn.asked)).toEqual(["TaxNumbers.check"]);
+        expect((yield* Effect.flip(check(ids).pipe(as("lee"))))._tag).toBe("Forbidden");
+      }).pipe(Effect.provideService(Encryption.Encryption, encryption)),
     );
   });
 });

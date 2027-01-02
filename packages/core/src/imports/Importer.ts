@@ -27,6 +27,7 @@ import * as Schema from "effect/Schema";
 import * as SchemaAST from "effect/SchemaAST";
 import type * as Actor from "../Actor.js";
 import * as BizError from "../BizError.js";
+import type * as Encryption from "../Encryption.js";
 import type * as Tenancy from "../Tenancy.js";
 
 /** What an importer is known by, in a job and in the references it leaves: `"hr.departments"`. */
@@ -73,6 +74,8 @@ export const Field = Schema.Struct({
   isRequired: Schema.Boolean,
   /** The importer that brings in what it names, if it names a record. */
   refersTo: Schema.OptionFromNullOr(Name),
+  /** Whether it is a secret, such as a tax number. */
+  isSecret: Schema.Boolean,
 });
 
 /** A field of an importer's row. */
@@ -97,12 +100,33 @@ export const Description = Schema.Struct({
 /** An importer, as whoever maps a file to it sees it. */
 export type Description = typeof Description.Type;
 
+/**
+ * Whose commits hold what an importer saves. Without any of its own, a record
+ * commits with what the import keeps of its row.
+ *
+ * - `updates`: `update` calls several commands that change one record, which
+ *   one commit can't hold.
+ * - `all`: `create` does so too, or keeps something that no unit of work
+ *   holds, such as a secret.
+ */
+export type OwnCommits = "updates" | "all";
+
+/** The fields of a row that are secret, and what its file is encrypted with while it waits. */
+export interface Secrets<Field extends string = string> {
+  /** The fields. None may be in the importer's key, which is kept as it is. */
+  readonly fields: Array.NonEmptyReadonlyArray<Field>;
+  /** The host's encryption. */
+  readonly encryption: Encryption.Encryption["Service"];
+}
+
 /** An importer, as a job uses it: {@link make} makes one. */
 export interface Importer extends Description {
   /** The fields that no two rows of a file may have alike, whatever their case. */
   readonly unique: ReadonlyArray<string>;
-  /** Whether `update` is several commands, each with a commit of its own. */
-  readonly updatesInSteps: boolean;
+  /** Which of its calls commit by themselves, before the import's own commit. */
+  readonly ownCommits: Option.Option<OwnCommits>;
+  /** The secrets in its rows, if there are any. */
+  readonly secrets: Option.Option<Secrets>;
   /** Reads a row, or says all that is wrong with it. `columns` are the fields that the file has a column for. */
   readonly read: (
     cells: Cells,
@@ -170,7 +194,7 @@ export interface Options<
   readonly unique?: ReadonlyArray<keyof Encoded & string>;
   /** Those of the row's fields that name another record, each a {@link reference} or a {@link requiredReference}. */
   readonly references: Schema.Codec<Ids, { readonly [K in keyof Encoded]?: string }> & Fields;
-  /** Saves a row as a new record, and gives its id. All it stores is stored in the current unit of work. */
+  /** Saves a row as a new record, and gives its id. All it stores is stored in the current unit of work, without `ownCommits`. */
   readonly create: (row: Row, ids: Ids) => Effect.Effect<Id, E, R | PerRow>;
   /** Changes the record that a row was saved as before. Without it, such a row is skipped. */
   readonly update?: (
@@ -180,19 +204,31 @@ export interface Options<
     columns: Columns<keyof Encoded & string>,
   ) => Effect.Effect<unknown, E, R | PerRow>;
   /**
-   * Says that `update` calls several commands that change one record, which
-   * one commit can't hold. Each then has a commit of its own, before the
-   * import's. An import that is stopped between them runs all of them again,
-   * so each must change nothing where there is nothing to change.
+   * Says that some of its calls commit by themselves, before the import does.
+   * An import that is stopped between the two runs them again, so each must
+   * then come to the same: a `create` among them must give the same record.
    */
-  readonly updatesInSteps?: boolean;
+  readonly ownCommits?: OwnCommits;
   /**
    * Checks a row without saving it. A dry run otherwise calls `create` or
-   * `update` and drops what it stored, which is no use where the service
-   * keeps its records outside the unit of work's database: give this then.
+   * `update` and drops what it stored. An importer whose `ownCommits` are
+   * `all` needs this, as nothing could drop that.
    */
   readonly check?: (row: Row, ids: Ids) => Effect.Effect<void, E, R | PerRow>;
+  /**
+   * The fields that are secret, if there are any. Nothing is kept of what they
+   * say, so a row that has one is saved again each time it is brought in.
+   */
+  readonly secrets?: Secrets<keyof Encoded & string>;
 }
+
+/** What a dry run can go by: an importer whose every commit is its own has a `check`. */
+type Checkable<Row, Ids, E, R> =
+  | { readonly ownCommits?: "updates" }
+  | {
+      readonly ownCommits: "all";
+      readonly check: (row: Row, ids: Ids) => Effect.Effect<void, E, R | PerRow>;
+    };
 
 /** The faults of a cell, or of a service's input, each at the field it is about. */
 const invalid = ({ issues }: BizError.ValidationError): ReadonlyArray<Fault> =>
@@ -268,7 +304,7 @@ export const make = <
   E extends BizError.BizError,
   R = never,
 >(
-  options: Options<Row, Encoded, Ids, Id, E, R>,
+  options: Options<Row, Encoded, Ids, Id, E, R> & Checkable<Row, Ids, E, R>,
 ): Effect.Effect<Importer, never, R> =>
   Effect.map(Effect.context<R>(), (services) => {
     const {
@@ -278,7 +314,8 @@ export const make = <
       row,
       key,
       unique = [],
-      updatesInSteps = false,
+      ownCommits,
+      secrets,
       references,
       create,
       update,
@@ -303,10 +340,12 @@ export const make = <
         name: field,
         isRequired: isRequired(schema),
         refersTo: Option.flatMap(Record.get(references.fields, field), referred),
+        isSecret: secrets !== undefined && Array.contains<string>(secrets.fields, field),
       })),
       key,
       unique,
-      updatesInSteps,
+      ownCommits: Option.fromUndefinedOr(ownCommits),
+      secrets: Option.fromUndefinedOr(secrets),
       canUpdate: update !== undefined,
       read: (cells, columns) =>
         Result.mapBoth(decodeRow(cells), {
@@ -359,10 +398,34 @@ export class Importers extends Context.Service<
 const unfit = (reason: string) =>
   new BizError.BusinessRuleViolation({ code: "imports.importers", reason });
 
+/** What is wrong with importers, if anything is. */
+const misfitOf = (all: ReadonlyArray<Importer>): Option.Option<string> => {
+  const names = Array.map(all, ({ name }) => name);
+  const missing = Array.findFirst(
+    Array.flatMap(all, ({ fields }) =>
+      Array.getSomes(Array.map(fields, ({ refersTo }) => refersTo)),
+    ),
+    (name) => !Array.contains(names, name),
+  );
+  const revealing = Array.findFirst(all, ({ key, secrets }) =>
+    Option.exists(secrets, ({ fields }) =>
+      Array.isReadonlyArrayNonEmpty(Array.intersection(key, fields)),
+    ),
+  );
+  return Option.firstSomeOf([
+    Array.dedupe(names).length < names.length
+      ? Option.some("Two importers have one name")
+      : Option.none(),
+    Option.map(missing, (name) => `An importer refers to ${name}, which is not there`),
+    Option.map(revealing, ({ name }) => `${name} has a secret in its key, which is kept`),
+  ]);
+};
+
 /**
  * The importers that a host's jobs may use, each as {@link make} gives it.
- * Two of one name, and one that refers to an importer that is not there, are
- * defects when the layer is built.
+ * Importers that do not fit together are defects when the layer is built: two
+ * of one name, one that refers to an importer that is not there, or one with a
+ * secret in its key.
  *
  * @example
  * ```ts
@@ -383,21 +446,8 @@ export const layer = <R>(
     Importers,
     Effect.gen(function* () {
       const all = yield* importers;
-      const names = Array.map(all, ({ name }) => name);
-      if (Array.dedupe(names).length < names.length) {
-        return yield* Effect.die(unfit("Two importers have one name"));
-      }
-      const missing = Array.findFirst(
-        Array.flatMap(all, ({ fields }) =>
-          Array.getSomes(Array.map(fields, ({ refersTo }) => refersTo)),
-        ),
-        (name) => !Array.contains(names, name),
-      );
-      if (Option.isSome(missing)) {
-        return yield* Effect.die(
-          unfit(`An importer refers to ${missing.value}, which is not there`),
-        );
-      }
+      const misfit = misfitOf(all);
+      if (Option.isSome(misfit)) return yield* Effect.die(unfit(misfit.value));
 
       return {
         all: Array.sortWith(all, ({ name }) => name, Order.String),

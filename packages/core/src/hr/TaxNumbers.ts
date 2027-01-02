@@ -58,6 +58,14 @@ export interface Service {
     input: TaxNumber.SetInput,
     version?: number,
   ) => Effect.Effect<TaxNumber.TaxNumber, CommandError, CallContext>;
+  /**
+   * Checks that {@link Service.set} would take a number, and keeps nothing of
+   * it. It takes the permission to set one.
+   */
+  readonly check: (
+    id: Employee.EmployeeId,
+    input: TaxNumber.SetInput,
+  ) => Effect.Effect<void, CommandError, CallContext>;
   /** Deletes an employee's tax number, for good. */
   readonly remove: (
     id: Employee.EmployeeId,
@@ -103,6 +111,11 @@ export const make = (
         const input = yield* validated(TaxNumber.SetInput, raw);
         yield* authorize("set", id);
         return yield* provider.set(id, input, version);
+      }),
+      check: Effect.fn("TaxNumbers.check")(function* (id, raw) {
+        const input = yield* validated(TaxNumber.SetInput, raw);
+        yield* authorize("set", id);
+        return yield* provider.check(id, input);
       }),
       remove: Effect.fn("TaxNumbers.remove")(function* (id, version) {
         yield* authorize("remove", id);

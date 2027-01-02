@@ -62,7 +62,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 
 - **A row is saved in one unit of work** (`commitNext` in `internal/jobs.ts`): the record, its cross-reference, its problems and the job's place in the file. The job is read again in it, so whoever is overtaken goes on with the next row.
 - **A dry run ends each save with a failure** (`Undone`), which makes the unit of work drop what was staged.
-- **The digest of a row leaves this package nowhere.** Nothing secret goes in it: a SHA-256 of a short number is soon guessed.
+- **The digest of a row leaves this package nowhere.** Nothing secret goes in it: a SHA-256 of a short number is soon guessed. `internal/files.ts` alone reads and writes a job's file, encrypted where its importer has `secrets`, under the kind `ImportFile`, which never changes.
 - **`internal/stores.ts` is not provided to the host.**
 
 ### Support tickets (`src/service/`)

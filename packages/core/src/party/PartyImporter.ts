@@ -148,7 +148,7 @@ export const parties: Effect.Effect<Importer.Importer, never, Parties.Parties> =
         contactMechanisms: reachesOf(row),
       }),
     ).pipe(Effect.map(({ id }) => id)),
-  updatesInSteps: true,
+  ownCommits: "updates",
   update: (id, row, _, columns) =>
     Parties.Parties.use(
       Effect.fnUntraced(function* (service) {

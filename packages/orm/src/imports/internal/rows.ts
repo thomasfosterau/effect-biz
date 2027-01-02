@@ -27,6 +27,8 @@ import { ReferenceRow } from "./tables.js";
 export interface Settled {
   readonly outcome: ImportJob.Outcome;
   readonly faults: ReadonlyArray<Importer.Fault>;
+  /** The record that it was saved as in commits before the import's, if it was. */
+  readonly saved: Option.Option<string>;
 }
 
 /** What of a job its rows are saved by. */
@@ -46,8 +48,8 @@ interface Pass {
   readonly isDry: boolean;
   /** Whether a row that the caller may not save is a failed one. */
   readonly skipsForbidden: boolean;
-  /** Whether the record was changed already, in commits before this one. */
-  readonly isChanged?: boolean;
+  /** The record that it was saved as already, in commits before this one. */
+  readonly saved?: Settled["saved"];
 }
 
 /** An error that may be no fault of the row. */
@@ -71,25 +73,30 @@ const encodeCells = Schema.encodeSync(
   Schema.fromJsonString(Schema.Array(Schema.Tuple([Schema.String, Schema.String]))),
 );
 
+const isSecret = ({ fields }: Importer.Importer, name: string): boolean =>
+  Array.some(fields, (field) => field.isSecret && field.name === name);
+
 /** Whose the record of a cross-reference is. */
 const scopeOf = ({ scope }: Importer.Importer, { companyId }: Job) =>
   Effect.map(Tenancy.currentTenant, (tenantId) =>
     ImportReference.ImportScopeId.make(scope === "company" ? companyId : tenantId),
   );
 
-const failed = (faults: ReadonlyArray<Importer.Fault>): Settled => ({
+/** A row that came to nothing, and why. */
+export const failed = (faults: ReadonlyArray<Importer.Fault>): Settled => ({
   outcome: "failed",
   faults,
+  saved: Option.none(),
 });
 
 /** What came of a row, unless what it failed with stops the pass. */
 const told = (
   { fields }: Importer.Importer,
   pass: Pass,
-  doing: Effect.Effect<ImportJob.Outcome, BizError.BizError | Refused, Importer.PerRow>,
+  doing: Effect.Effect<Omit<Settled, "faults">, BizError.BizError | Refused, Importer.PerRow>,
 ): Effect.Effect<Settled, Stop, Importer.PerRow> =>
   doing.pipe(
-    Effect.map((outcome): Settled => ({ outcome, faults: [] })),
+    Effect.map((settled): Settled => ({ ...settled, faults: [] })),
     Effect.catchTag("Refused", ({ faults }) => Effect.succeed(failed(faults))),
     Effect.matchEffect({
       onSuccess: Effect.succeed,
@@ -119,14 +126,14 @@ export const rows = Effect.fnUntraced(function* () {
   const digest = yield* Digest.Digest;
   const encoder = new TextEncoder();
 
-  /** The digest of what a row says, whatever the order of its columns. */
-  const digestOf = (cells: Importer.Cells) =>
+  /** The digest of what a row says, whatever the order of its columns, but for secrets: a short one is soon guessed. */
+  const digestOf = (importer: Importer.Importer, cells: Importer.Cells) =>
     digest.digestHex(
       Digest.sha256,
       encoder.encode(
         encodeCells(
           Array.sort(
-            Record.toEntries(cells),
+            Record.toEntries(Record.filter(cells, (_, field) => !isSecret(importer, field))),
             Order.mapInput(Order.String, ([field]: readonly [string, string]) => field),
           ),
         ),
@@ -200,7 +207,7 @@ export const rows = Effect.fnUntraced(function* () {
           key: row.key,
           entityKind: importer.entity,
           entityId,
-          digest: yield* digestOf(row.cells),
+          digest: yield* digestOf(importer, row.cells),
           audit: yield* Audit.created,
         }),
       )
@@ -218,10 +225,13 @@ export const rows = Effect.fnUntraced(function* () {
       Effect.mapError((faults) => new Refused({ faults })),
     );
     const before = yield* savedAs(importer, job, row.key);
-    const current = yield* digestOf(row.cells);
+    const current = yield* digestOf(importer, row.cells);
+    // Nobody can tell whether a secret is what it was.
+    const isTold = !Array.some(Record.keys(row.cells), (field) => isSecret(importer, field));
     const isLeft = Option.exists(
       before,
-      (saved) => saved.digest === current || job.onChange === "skip" || !importer.canUpdate,
+      (saved) =>
+        (isTold && saved.digest === current) || job.onChange === "skip" || !importer.canUpdate,
     );
     if (isLeft) return { outcome: "skipped", call: Option.none() } as const;
 
@@ -241,18 +251,24 @@ export const rows = Effect.fnUntraced(function* () {
     importer: Importer.Importer,
     job: Job,
     row: ImportPlan.Row,
-    { isDry, isChanged = false }: Pass,
+    { isDry, saved: savedBefore = Option.none() }: Pass,
   ) {
     const { outcome, call } = yield* examine(importer, job, row, isDry);
-    if (Option.isNone(call)) return outcome;
+    if (Option.isNone(call)) return { outcome, saved: savedBefore };
     const { reading, before, current, named } = call.value;
 
     const save = Option.match(before, {
       onNone: () =>
-        Effect.flatMap(reading.create(named), (entityId) => keep(importer, job, row, entityId)),
+        Effect.flatMap(
+          Option.match(savedBefore, {
+            onNone: () => reading.create(named),
+            onSome: Effect.succeed,
+          }),
+          (entityId) => keep(importer, job, row, entityId),
+        ),
       onSome: (saved) =>
         Effect.andThen(
-          isChanged ? Effect.void : reading.update(saved.entityId, named),
+          Option.isSome(savedBefore) ? Effect.void : reading.update(saved.entityId, named),
           references
             .update(new ReferenceRow(patched(saved, { digest: current })))
             .pipe(Effect.catchTags({ InvalidTransition: Effect.die })),
@@ -268,7 +284,7 @@ export const rows = Effect.fnUntraced(function* () {
         })
       : UnitOfWork.within(unitOfWork, save);
 
-    return outcome;
+    return { outcome, saved: savedBefore };
   });
 
   return {
@@ -279,23 +295,27 @@ export const rows = Effect.fnUntraced(function* () {
     settle: (importer: Importer.Importer, job: Job, row: ImportPlan.Row, pass: Pass) =>
       told(importer, pass, attempt(importer, job, row, pass)),
     /**
-     * Changes the record of a row that was saved before, in commits of its
-     * own, where its importer needs several. `settle` then keeps that it did.
+     * Saves a row in the commits that its importer makes by itself, if it
+     * makes any for such a row. `settle` then keeps what it was saved as.
      */
-    change: (importer: Importer.Importer, job: Job, row: ImportPlan.Row, pass: Pass) =>
+    saveApart: (importer: Importer.Importer, job: Job, row: ImportPlan.Row, pass: Pass) =>
       told(
         importer,
         pass,
         Effect.gen(function* () {
           const { outcome, call } = yield* examine(importer, job, row, pass.isDry);
-          yield* Option.match(
-            Option.flatMap(call, ({ reading, before, named }) =>
-              Option.map(before, ({ entityId }) => reading.update(entityId, named)),
-            ),
-            { onNone: () => Effect.void, onSome: (update) => update },
+          const saving = Option.flatMap(call, ({ reading, before, named }) =>
+            Option.match(before, {
+              onNone: () =>
+                Option.contains(importer.ownCommits, "all")
+                  ? Option.some(reading.create(named))
+                  : Option.none(),
+              onSome: ({ entityId }) =>
+                Option.some(Effect.as(reading.update(entityId, named), entityId)),
+            }),
           );
 
-          return outcome;
+          return { outcome, saved: yield* Effect.transposeOption(saving) };
         }),
       ),
   };
