@@ -72,6 +72,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./receivables`](docs/receivables/README.md) | What customers owe a company and what they have paid: a receivable for each thing due, what is set against it, and how late it is |
 | [`./assets`](docs/assets/README.md) | The assets a company keeps: what each is, where it is, who has it and what state it is in |
 | [`./webhooks`](docs/webhooks/README.md) | Outgoing webhooks: the endpoints that a tenant registers to be told of its events, signed deliveries with retries, and the log of them |
+| [`./configurator`](docs/configurator/README.md) | Configurable products: what can be chosen about a product that is made to order, the rules between choices, and the price, the bill of materials and the routing that they come to |
 
 ## Docs
 

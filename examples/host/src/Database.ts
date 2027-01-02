@@ -8,6 +8,7 @@ import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 import * as Assets from "@thomasfosterau/effect-biz-orm/assets/Assets";
+import * as Configurator from "@thomasfosterau/effect-biz-orm/configurator/Configurator";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as Imports from "@thomasfosterau/effect-biz-orm/imports/Imports";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
@@ -106,6 +107,7 @@ const modules = [
   Manufacturing.module,
   Planning.module,
   Assets.module,
+  Configurator.module,
   Payables.module,
   Hr.module,
   Dimensions.module,

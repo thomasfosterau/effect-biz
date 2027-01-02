@@ -282,6 +282,58 @@
       "types": "./dist/WebhookSignature.d.ts",
       "default": "./dist/WebhookSignature.js"
     },
+    "./configurator": {
+      "types": "./dist/configurator/index.d.ts",
+      "default": "./dist/configurator/index.js"
+    },
+    "./configurator/ConfigurableProduct": {
+      "types": "./dist/configurator/ConfigurableProduct.d.ts",
+      "default": "./dist/configurator/ConfigurableProduct.js"
+    },
+    "./configurator/ConfigurableProductEvent": {
+      "types": "./dist/configurator/ConfigurableProductEvent.d.ts",
+      "default": "./dist/configurator/ConfigurableProductEvent.js"
+    },
+    "./configurator/ConfigurableProducts": {
+      "types": "./dist/configurator/ConfigurableProducts.d.ts",
+      "default": "./dist/configurator/ConfigurableProducts.js"
+    },
+    "./configurator/Choice": {
+      "types": "./dist/configurator/Choice.d.ts",
+      "default": "./dist/configurator/Choice.js"
+    },
+    "./configurator/Configuration": {
+      "types": "./dist/configurator/Configuration.d.ts",
+      "default": "./dist/configurator/Configuration.js"
+    },
+    "./configurator/ConfigurationEvent": {
+      "types": "./dist/configurator/ConfigurationEvent.d.ts",
+      "default": "./dist/configurator/ConfigurationEvent.js"
+    },
+    "./configurator/Configurator": {
+      "types": "./dist/configurator/Configurator.d.ts",
+      "default": "./dist/configurator/Configurator.js"
+    },
+    "./configurator/Formula": {
+      "types": "./dist/configurator/Formula.d.ts",
+      "default": "./dist/configurator/Formula.js"
+    },
+    "./configurator/HttpApi": {
+      "types": "./dist/configurator/HttpApi.d.ts",
+      "default": "./dist/configurator/HttpApi.js"
+    },
+    "./configurator/ProviderInternal": {
+      "types": "./dist/configurator/ProviderInternal.d.ts",
+      "default": "./dist/configurator/ProviderInternal.js"
+    },
+    "./configurator/Rpc": {
+      "types": "./dist/configurator/Rpc.d.ts",
+      "default": "./dist/configurator/Rpc.js"
+    },
+    "./configurator/Rule": {
+      "types": "./dist/configurator/Rule.d.ts",
+      "default": "./dist/configurator/Rule.js"
+    },
     "./imports": {
       "types": "./dist/imports/index.d.ts",
       "default": "./dist/imports/index.js"
