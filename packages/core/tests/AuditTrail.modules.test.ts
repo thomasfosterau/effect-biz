@@ -14,6 +14,7 @@ import * as Purchasing from "@thomasfosterau/effect-biz/purchasing";
 import * as Sales from "@thomasfosterau/effect-biz/sales";
 import * as Service from "@thomasfosterau/effect-biz/service";
 import * as Tax from "@thomasfosterau/effect-biz/tax";
+import * as Templates from "@thomasfosterau/effect-biz/templates";
 import * as Workflow from "@thomasfosterau/effect-biz/workflow";
 import * as Array from "effect/Array";
 import * as Order from "effect/Order";
@@ -51,6 +52,7 @@ const barrels: Record.ReadonlyRecord<string, Record.ReadonlyRecord<string, objec
   Sales,
   Service,
   Tax,
+  Templates,
   Workflow,
 };
 

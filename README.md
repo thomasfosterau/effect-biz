@@ -39,6 +39,7 @@ const createCustomer = () => Effect.runPromise(program.pipe(Effect.provide(layer
 | --- | --- |
 | [`@thomasfosterau/effect-biz`](packages/core) | The foundation, the vendor-neutral payments core and every domain module, each behind its own import path |
 | [`@thomasfosterau/effect-biz-orm`](packages/orm) | Stores records in the host's own database, on effect-orm: the base that each module's storage is moving onto |
+| [`@thomasfosterau/effect-biz-cloudflare`](packages/cloudflare) | Makes PDFs of printed documents with Cloudflare's browser service |
 | [`@thomasfosterau/effect-biz-stripe`](packages/stripe) | The Stripe payments provider, plus generated Stripe resource modules |
 
 ## Modules

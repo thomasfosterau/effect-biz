@@ -9,7 +9,9 @@ import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Document from "@thomasfosterau/effect-biz/Document";
+import * as DocumentFiles from "@thomasfosterau/effect-biz/templates/DocumentFiles";
 import * as DocumentTemplates from "@thomasfosterau/effect-biz/templates/DocumentTemplates";
+import * as PdfRenderer from "@thomasfosterau/effect-biz/templates/PdfRenderer";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
@@ -171,7 +173,13 @@ export const layer = Layer.mergeAll(
     Layer.provideMerge(Inventory.layer),
   ),
   // To give a company its own templates, answer `CompanyTemplates` here.
-  DocumentTemplates.layer().pipe(Layer.provide(DocumentTemplates.layerNoCompanyTemplates)),
+  // Nothing here makes a PDF: a browser prints the pages that `Pages.ts` serves.
+  DocumentFiles.layer.pipe(
+    Layer.provide(PdfRenderer.layerNone),
+    Layer.provideMerge(
+      DocumentTemplates.layer().pipe(Layer.provide(DocumentTemplates.layerNoCompanyTemplates)),
+    ),
+  ),
   Manufacturing.layer,
   Hr.layer,
   // No invoice is issued that the ledger would not take.

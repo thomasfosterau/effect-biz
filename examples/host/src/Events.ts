@@ -2,6 +2,7 @@
  * What happens after a command: the relay that hands each stored event to the
  * modules that follow it, and the durable workflows.
  */
+import * as DocumentEvent from "@thomasfosterau/effect-biz/templates/DocumentEvent";
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
 import * as AuditTrail from "@thomasfosterau/effect-biz/AuditTrail";
 import * as AttributeEvent from "@thomasfosterau/effect-biz/catalogue/AttributeEvent";
@@ -158,6 +159,7 @@ const trailed = Array.flatten([
   TicketEvent.auditTrail,
   ApprovalEvent.auditTrail,
   Attachments.auditTrail,
+  DocumentEvent.auditTrail,
 ]);
 
 /** Keeps the trail. A file on a ticket's message is in the ticket's trail too. */
