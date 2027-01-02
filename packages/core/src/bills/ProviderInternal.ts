@@ -6,5 +6,8 @@
  * @module
  */
 
+/** What bills clear of what was received and not billed. */
+export * as Clearing from "./internal/clearing.js";
+
 /** What the commands on a bill decide. */
 export * as Rules from "./internal/rules.js";

@@ -97,8 +97,8 @@ export const servicesOver = <E>(
 /** What {@link servicesOver} gives. */
 export type Services = Layer.Success<ReturnType<typeof servicesOver>>;
 
-/** Runs a case as Ana, for a new company. */
-export const inCompany = Sales.inCompanyWith([
+/** The documents that are numbered, with the letters their numbers begin with. */
+export const numbered: typeof Sales.numbered = [
   ...Purchasing.documents,
   ["GR", StockReceipt.documentType],
   ["TR", StockTransfer.documentType],
@@ -106,7 +106,10 @@ export const inCompany = Sales.inCompanyWith([
   ["ST", Stocktake.documentType],
   ["SH", Shipment.documentType],
   ["J", Journal.documentType],
-]);
+];
+
+/** Runs a case as Ana, for a new company. */
+export const inCompany = Sales.inCompanyWith(numbered);
 
 /** What is outside every warehouse. */
 export const outside = (what: StockRecord.Outside): StockRecord.Place => ({

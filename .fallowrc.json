@@ -89,6 +89,8 @@
         "allow": [
           "catalogue",
           "foundation",
+          "inventory",
+          "ledger",
           "party",
           "payment-terms",
           "purchasing",

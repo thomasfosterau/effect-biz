@@ -111,3 +111,4 @@ Events carry ids, a department's code and the names of changed fields, and never
 | `./hr/Employee`, `./hr/Department`, `./hr/Position` | The entities and the commands' inputs, and `Employee.statusOn`. |
 | `./hr/Reporting` | The rule of who reports to whom. |
 | `./hr/EmployeeEvent`, `./hr/DepartmentEvent`, `./hr/PositionEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
+| `./hr/HttpApi`, `./hr/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./hr/HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

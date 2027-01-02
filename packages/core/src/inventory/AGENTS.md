@@ -21,6 +21,7 @@ Imports only core's foundation, the party, catalogue and workflow modules, effec
 - **What was counted or adjusted is so, even when it was set aside**: the reservations give way. No other command does, unless the settings allow negative stock.
 - **A document posts once**: its status and its `postingId` are written with its moves, and `Stock.reverse` refuses its posting.
 - **A decision counts only for the request that is waited for** (`submission.requestId`).
+- **A packing slip (`PackingSlipDocument`) is for whoever opens the boxes**: no price, cost or location is on it.
 - **At most one document is numbered in a transaction.**
 - **`./LedgerLink` posts one journal for each `inventory.valuation.posted`**, keyed by its aggregate, and only to accounts that the mapping gives. Stock's own account is asked for by the product's category alone, so that what leaves is credited where it was debited. A new kind of move or entry needs its other side there.
 - **What is posted is in one journal**, its own or that of its day. The subscriber decides which, by the day, and a day that has begun never changes how. What is collected commits with the event's inbox mark, and what was taken for a journal stays as it is until the journal is recorded (`CollectedPostings`).

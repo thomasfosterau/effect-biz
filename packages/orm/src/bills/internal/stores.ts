@@ -4,6 +4,7 @@ import type * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as Settings from "@thomasfosterau/effect-biz/bills/Settings";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as ClearingEvent from "@thomasfosterau/effect-biz/bills/ClearingEvent";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
@@ -18,6 +19,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Repository from "../../Repository.js";
 import * as BilledOrder from "./billedOrder.js";
+import { OrderClearing } from "./clearing.js";
 import { tables } from "./tables.js";
 
 /** What makes a bill the same as another. */
@@ -59,7 +61,7 @@ const keptByOrder = <A extends Audit.Audited & { readonly id: PurchaseOrder.Purc
 
 const make = Effect.fnUntraced(function* () {
   const { sql, insideAny } = yield* StorageInternal.conditions;
-  const { bills: table, settings, billedOrders } = yield* tables;
+  const { bills: table, settings, billedOrders, clearings } = yield* tables;
   const bills = yield* Repository.make({
     table,
     entity: Entity.make(Bill.ENTITY, Bill.Bill),
@@ -100,6 +102,15 @@ const make = Effect.fnUntraced(function* () {
       yield* Repository.make({
         table: billedOrders,
         entity: Entity.make(BilledOrder.ENTITY, BilledOrder.BilledOrder),
+        filterable: {},
+      }),
+    ),
+    /** What came of each order, and what was put right of it, by its id. */
+    clearings: keptByOrder(
+      ClearingEvent.AGGREGATE,
+      yield* Repository.make({
+        table: clearings,
+        entity: Entity.make(ClearingEvent.AGGREGATE, OrderClearing),
         filterable: {},
       }),
     ),

@@ -92,6 +92,10 @@
       "types": "./dist/bills/BillsSubscriber.d.ts",
       "default": "./dist/bills/BillsSubscriber.js"
     },
+    "./bills/InventoryLink": {
+      "types": "./dist/bills/InventoryLink.d.ts",
+      "default": "./dist/bills/InventoryLink.js"
+    },
     "./hr/Hr": {
       "types": "./dist/hr/Hr.d.ts",
       "default": "./dist/hr/Hr.js"

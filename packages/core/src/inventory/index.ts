@@ -17,6 +17,8 @@ export * as Locations from "./Locations.js";
 export * as Lot from "./Lot.js";
 export * as LotEvent from "./LotEvent.js";
 export * as Lots from "./Lots.js";
+export * as PackingSlipDocument from "./PackingSlipDocument.js";
+export * as PackingSlipDocuments from "./PackingSlipDocuments.js";
 export * as Receipts from "./Receipts.js";
 export * as ReplenishmentEvent from "./ReplenishmentEvent.js";
 export * as ReplenishmentRule from "./ReplenishmentRule.js";

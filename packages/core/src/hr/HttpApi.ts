@@ -1,0 +1,474 @@
+/**
+ * Employees, departments and positions over JSON:API.
+ *
+ * It needs the optional peer `@thomasfosterau/effect-jsonapi`; nothing else
+ * in the module does.
+ *
+ * See {@link handlers} for an example.
+ *
+ * @module
+ */
+
+import * as Endpoint from "@thomasfosterau/effect-jsonapi/Endpoint";
+import * as Filter from "@thomasfosterau/effect-jsonapi/Filter";
+import * as Group from "@thomasfosterau/effect-jsonapi/Group";
+import * as Handlers from "@thomasfosterau/effect-jsonapi/Handlers";
+import * as MediaType from "@thomasfosterau/effect-jsonapi/MediaType";
+import * as JsonApiQuery from "@thomasfosterau/effect-jsonapi/Query";
+import * as Resource from "@thomasfosterau/effect-jsonapi/Resource";
+import * as Array from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as HttpApi from "effect/http-api/HttpApi";
+import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
+import * as Api from "../Api.js";
+import * as CalendarDate from "../CalendarDate.js";
+import * as JsonApi from "../JsonApi.js";
+import * as Department from "./Department.js";
+import type * as Departments from "./Departments.js";
+import * as Employee from "./Employee.js";
+import type * as Employees from "./Employees.js";
+import * as Internal from "./internal/api.js";
+import * as Position from "./Position.js";
+import type * as Positions from "./Positions.js";
+
+const equality = Filter.able(["eq", "in"]);
+const range = Filter.able(["gt", "gte", "lt", "lte"]);
+
+const EmployeeResource = Resource.make("employees", {
+  id: Employee.EmployeeId,
+  attributes: {
+    ...Struct.omit(Employee.Employee.fields, ["id", "audit"]),
+    companyId: Employee.Employee.fields.companyId.pipe(equality),
+    partyId: Employee.Employee.fields.partyId.pipe(equality),
+    number: Employee.Employee.fields.number.pipe(equality),
+    isOnLeave: Employee.Employee.fields.isOnLeave.pipe(equality),
+    startsOn: Employee.Employee.fields.startsOn.pipe(range),
+  },
+  meta: JsonApi.Meta,
+});
+
+const employeeOf = (each: Employee.Employee) => ({
+  type: "employees" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const EmployeeDocument = [
+  MediaType.asJsonApi(
+    EmployeeResource.document().annotate({ identifier: "EmployeeDocument" }),
+    200,
+  ),
+] as const;
+
+const employeesQuery = JsonApiQuery.schema(EmployeeResource, {
+  filter: true,
+  sort: ["number", "startsOn"],
+  page: JsonApi.page,
+  parameters: {
+    archivedState: JsonApi.listParameters.archivedState,
+    departmentId: Schema.optionalKey(Department.DepartmentId),
+    positionId: Schema.optionalKey(Position.PositionId),
+    managerId: Schema.optionalKey(Employee.EmployeeId),
+    employedOn: Schema.optionalKey(CalendarDate.CalendarDate),
+  },
+});
+
+const DepartmentResource = Resource.make("departments", {
+  id: Department.DepartmentId,
+  attributes: {
+    ...Struct.omit(Department.Department.fields, ["id", "audit"]),
+    companyId: Department.Department.fields.companyId.pipe(equality),
+    code: Department.Department.fields.code.pipe(equality),
+    name: Department.Department.fields.name.pipe(equality),
+  },
+  meta: JsonApi.Meta,
+});
+
+const departmentOf = (each: Department.Department) => ({
+  type: "departments" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const DepartmentDocument = [
+  MediaType.asJsonApi(
+    DepartmentResource.document().annotate({ identifier: "DepartmentDocument" }),
+    200,
+  ),
+] as const;
+
+const departmentsQuery = JsonApiQuery.schema(DepartmentResource, {
+  filter: true,
+  sort: ["code", "name"],
+  page: JsonApi.page,
+  parameters: {
+    archivedState: JsonApi.listParameters.archivedState,
+  },
+});
+
+const PositionResource = Resource.make("positions", {
+  id: Position.PositionId,
+  attributes: {
+    ...Struct.omit(Position.Position.fields, ["id", "audit"]),
+    companyId: Position.Position.fields.companyId.pipe(equality),
+    title: Position.Position.fields.title.pipe(equality),
+  },
+  meta: JsonApi.Meta,
+});
+
+const positionOf = (each: Position.Position) => ({
+  type: "positions" as const,
+  id: each.id,
+  attributes: Struct.omit(each, ["id", "audit"]),
+  meta: JsonApi.metaOf(each),
+});
+
+const PositionDocument = [
+  MediaType.asJsonApi(
+    PositionResource.document().annotate({ identifier: "PositionDocument" }),
+    200,
+  ),
+] as const;
+
+const positionsQuery = JsonApiQuery.schema(PositionResource, {
+  filter: true,
+  sort: ["title"],
+  page: JsonApi.page,
+  parameters: {
+    archivedState: JsonApi.listParameters.archivedState,
+  },
+});
+
+const { version } = JsonApi.VersionPayload.fields.meta.fields;
+
+/** What a command is refused with. */
+const ruleErrors = [
+  JsonApi.NotFound,
+  JsonApi.ValidationError,
+  JsonApi.ConcurrencyConflict,
+  JsonApi.InvalidTransition,
+  JsonApi.BusinessRuleViolation,
+] as const;
+
+/** What reading those above or below an employee is refused with. */
+const chartErrors = [
+  JsonApi.NotFound,
+  JsonApi.ValidationError,
+  JsonApi.BusinessRuleViolation,
+] as const;
+
+/** Every command and query of `Employees`, `Departments` and `Positions`. */
+export const HrGroup = Group.make("hr")
+  .add(
+    Endpoint.create(EmployeeResource, {
+      identifier: "employee.hire",
+      payload: JsonApi.createPayload("employees", Employee.HireInput),
+      idempotency: true,
+      error: [...ruleErrors, JsonApi.AlreadyExists],
+    }),
+    Endpoint.get(EmployeeResource, { identifier: "employee.get", error: JsonApi.NotFound }),
+    Endpoint.list(EmployeeResource, {
+      identifier: "employee.list",
+      query: employeesQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.list(EmployeeResource, {
+      identifier: "employee.managers",
+      path: "/employees/:id/managers",
+      params: { id: Employee.EmployeeId },
+      error: chartErrors,
+    }),
+    Endpoint.list(EmployeeResource, {
+      identifier: "employee.reports",
+      path: "/employees/:id/reports",
+      params: { id: Employee.EmployeeId },
+      error: chartErrors,
+    }),
+    Endpoint.update(EmployeeResource, {
+      identifier: "employee.update",
+      payload: Schema.Struct({
+        data: Schema.Struct({
+          type: Schema.Literal("employees"),
+          id: Employee.EmployeeId,
+          attributes: Employee.UpdateInput,
+          meta: JsonApi.VersionPayload.fields.meta,
+        }),
+      }),
+      error: ruleErrors,
+    }),
+    Endpoint.action(EmployeeResource, "employee.assign", {
+      path: "/employees/:id/assign",
+      payload: JsonApi.actionPayload({ ...Employee.AssignInput.fields, version }),
+      success: EmployeeDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(EmployeeResource, "employee.terminate", {
+      path: "/employees/:id/terminate",
+      payload: JsonApi.actionPayload({ ...Employee.TerminateInput.fields, version }),
+      success: EmployeeDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(EmployeeResource, "employee.reinstate", {
+      path: "/employees/:id/reinstate",
+      payload: JsonApi.VersionPayload,
+      success: EmployeeDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(EmployeeResource, "employee.archive", {
+      path: "/employees/:id/archive",
+      payload: JsonApi.VersionPayload,
+      success: EmployeeDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(EmployeeResource, "employee.restore", {
+      path: "/employees/:id/restore",
+      payload: JsonApi.VersionPayload,
+      success: EmployeeDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.create(DepartmentResource, {
+      identifier: "department.create",
+      payload: JsonApi.createPayload("departments", Department.CreateInput),
+      idempotency: true,
+      error: [...ruleErrors, JsonApi.AlreadyExists],
+    }),
+    Endpoint.get(DepartmentResource, { identifier: "department.get", error: JsonApi.NotFound }),
+    Endpoint.list(DepartmentResource, {
+      identifier: "department.list",
+      query: departmentsQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(DepartmentResource, {
+      identifier: "department.update",
+      payload: Schema.Struct({
+        data: Schema.Struct({
+          type: Schema.Literal("departments"),
+          id: Department.DepartmentId,
+          attributes: Department.UpdateInput,
+          meta: JsonApi.VersionPayload.fields.meta,
+        }),
+      }),
+      error: ruleErrors,
+    }),
+    Endpoint.action(DepartmentResource, "department.archive", {
+      path: "/departments/:id/archive",
+      payload: JsonApi.VersionPayload,
+      success: DepartmentDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(DepartmentResource, "department.restore", {
+      path: "/departments/:id/restore",
+      payload: JsonApi.VersionPayload,
+      success: DepartmentDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.create(PositionResource, {
+      identifier: "position.create",
+      payload: JsonApi.createPayload("positions", Position.CreateInput),
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.get(PositionResource, { identifier: "position.get", error: JsonApi.NotFound }),
+    Endpoint.list(PositionResource, {
+      identifier: "position.list",
+      query: positionsQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(PositionResource, {
+      identifier: "position.update",
+      payload: Schema.Struct({
+        data: Schema.Struct({
+          type: Schema.Literal("positions"),
+          id: Position.PositionId,
+          attributes: Position.UpdateInput,
+          meta: JsonApi.VersionPayload.fields.meta,
+        }),
+      }),
+      error: ruleErrors,
+    }),
+    Endpoint.action(PositionResource, "position.archive", {
+      path: "/positions/:id/archive",
+      payload: JsonApi.VersionPayload,
+      success: PositionDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(PositionResource, "position.restore", {
+      path: "/positions/:id/restore",
+      payload: JsonApi.VersionPayload,
+      success: PositionDocument,
+      error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
+const employeeDocument = Effect.map((each: Employee.Employee) => Handlers.data(employeeOf(each)));
+
+const departmentDocument = Effect.map((each: Department.Department) =>
+  Handlers.data(departmentOf(each)),
+);
+
+const positionDocument = Effect.map((each: Position.Position) => Handlers.data(positionOf(each)));
+
+/** Everybody above or below an employee, in one answer. */
+const employeesDocument = Effect.map((all: ReadonlyArray<Employee.Employee>) =>
+  Handlers.collection(Array.map(all, employeeOf)),
+);
+
+/**
+ * The handlers of {@link HrGroup}, over the module's services. The host
+ * implements the group in its own API with them.
+ *
+ * @example
+ * ```ts
+ * import { HttpApi, HttpApiBuilder, OpenApi } from "effect/http-api";
+ * import * as HrHttpApi from "@thomasfosterau/effect-biz/hr/HttpApi";
+ *
+ * // The host's API: its other groups, then this one.
+ * const HostApi = HttpApi.make("host").add(HrHttpApi.HrGroup);
+ *
+ * // Give it the services with `HttpRouter.provideRequest`, and `JsonApi.layer`
+ * // and an `Api.RequestContext` of your own that names the caller's principal.
+ * export const HrLive = HttpApiBuilder.group(HostApi, "hr", (handlers) =>
+ *   handlers.handleAll(HrHttpApi.handlers),
+ * );
+ *
+ * const { paths } = OpenApi.fromApi(HostApi);
+ * console.log(paths["/employees/{id}/assign"]?.post?.operationId); // "hr.employee.assign"
+ * ```
+ */
+export const handlers: JsonApi.HandlersOf<
+  typeof HrGroup,
+  Departments.Departments | Employees.Employees | Positions.Positions | Api.CallerServices
+> = {
+  "employee.hire": ({ payload }) =>
+    Internal.withEmployees((employees) => employees.hire(payload.data.attributes)).pipe(
+      employeeDocument,
+    ),
+  "employee.list": ({ query }) =>
+    Effect.gen(function* () {
+      const { departmentId, positionId, managerId, employedOn } = query;
+      const request = yield* JsonApi.toListRequest(Internal.ListEmployees, query);
+      const page = yield* Internal.findEmployees({
+        ...request,
+        holding: {
+          ...(departmentId !== undefined && { departmentIds: [departmentId] }),
+          ...(positionId !== undefined && { positionIds: [positionId] }),
+          ...(managerId !== undefined && { managerIds: [managerId] }),
+          ...(employedOn !== undefined && { employedOn }),
+        },
+      });
+
+      return JsonApi.collectionOf(
+        page,
+        employeeOf,
+        "/employees",
+        JsonApiQuery.canonicalPairs(employeesQuery)(query),
+      );
+    }),
+  "employee.managers": ({ params }) =>
+    Internal.withEmployees((employees) => employees.managersOf(params.id)).pipe(employeesDocument),
+  "employee.reports": ({ params }) =>
+    Internal.withEmployees((employees) => employees.reportsOf(params.id)).pipe(employeesDocument),
+  "employee.assign": ({ params, payload: { meta } }) =>
+    Internal.withEmployees((employees) =>
+      employees.assign(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(employeeDocument),
+  "employee.terminate": ({ params, payload: { meta } }) =>
+    Internal.withEmployees((employees) =>
+      employees.terminate(params.id, Struct.omit(meta, ["version"]), meta.version),
+    ).pipe(employeeDocument),
+  "employee.reinstate": ({ params, payload: { meta } }) =>
+    Internal.withEmployees((employees) => employees.reinstate(params.id, meta.version)).pipe(
+      employeeDocument,
+    ),
+  "employee.get": ({ params }) =>
+    Internal.withEmployees((employees) => employees.get(params.id)).pipe(employeeDocument),
+  "employee.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withEmployees((employees) =>
+        employees.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(employeeDocument),
+  "employee.archive": ({ params, payload: { meta } }) =>
+    Internal.withEmployees((employees) => employees.archive(params.id, meta.version)).pipe(
+      employeeDocument,
+    ),
+  "employee.restore": ({ params, payload: { meta } }) =>
+    Internal.withEmployees((employees) => employees.restore(params.id, meta.version)).pipe(
+      employeeDocument,
+    ),
+  "department.create": ({ payload }) =>
+    Internal.withDepartments((departments) => departments.create(payload.data.attributes)).pipe(
+      departmentDocument,
+    ),
+  "department.get": ({ params }) =>
+    Internal.withDepartments((departments) => departments.get(params.id)).pipe(departmentDocument),
+  "department.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListDepartments, query);
+      const page = yield* Internal.findDepartments(request);
+
+      return JsonApi.collectionOf(
+        page,
+        departmentOf,
+        "/departments",
+        JsonApiQuery.canonicalPairs(departmentsQuery)(query),
+      );
+    }),
+  "department.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withDepartments((departments) =>
+        departments.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(departmentDocument),
+  "department.archive": ({ params, payload: { meta } }) =>
+    Internal.withDepartments((departments) => departments.archive(params.id, meta.version)).pipe(
+      departmentDocument,
+    ),
+  "department.restore": ({ params, payload: { meta } }) =>
+    Internal.withDepartments((departments) => departments.restore(params.id, meta.version)).pipe(
+      departmentDocument,
+    ),
+  "position.create": ({ payload }) =>
+    Internal.withPositions((positions) => positions.create(payload.data.attributes)).pipe(
+      positionDocument,
+    ),
+  "position.get": ({ params }) =>
+    Internal.withPositions((positions) => positions.get(params.id)).pipe(positionDocument),
+  "position.list": ({ query }) =>
+    Effect.gen(function* () {
+      const request = yield* JsonApi.toListRequest(Internal.ListPositions, query);
+      const page = yield* Internal.findPositions(request);
+
+      return JsonApi.collectionOf(
+        page,
+        positionOf,
+        "/positions",
+        JsonApiQuery.canonicalPairs(positionsQuery)(query),
+      );
+    }),
+  "position.update": ({ params, payload: { data } }) =>
+    JsonApi.updateOf(
+      params,
+      data,
+      Internal.withPositions((positions) =>
+        positions.update(params.id, data.attributes, data.meta.version),
+      ),
+    ).pipe(positionDocument),
+  "position.archive": ({ params, payload: { meta } }) =>
+    Internal.withPositions((positions) => positions.archive(params.id, meta.version)).pipe(
+      positionDocument,
+    ),
+  "position.restore": ({ params, payload: { meta } }) =>
+    Internal.withPositions((positions) => positions.restore(params.id, meta.version)).pipe(
+      positionDocument,
+    ),
+};

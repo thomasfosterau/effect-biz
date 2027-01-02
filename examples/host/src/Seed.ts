@@ -26,6 +26,9 @@ import * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
+import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
+import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
+import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
@@ -46,6 +49,7 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PaymentTerms from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
+import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
@@ -145,6 +149,7 @@ const numbered: ReadonlyArray<readonly [NumberSequence.DocumentType, string]> = 
   [CreditNote.documentType, "CN-{#}"],
   [Journal.documentType, "J-{#}"],
   [Ticket.DOCUMENT_TYPE, "T-{#}"],
+  [Employee.documentType, "E-{#}"],
 ];
 
 const manager: ApprovalPolicy.Step = {
@@ -159,6 +164,9 @@ const manager: ApprovalPolicy.Step = {
   },
 };
 
+/** Whoever the one who asks reports to. Ana reports to nobody, and orders without asking. */
+const theirManager: ApprovalPolicy.Step = { name: "Manager", approvers: { kind: "manager" } };
+
 /** Small purchases go through; everything else that asks waits for a manager. */
 const rulesFor = (documentType: string, currency: string): ApprovalPolicy.Rules => {
   const others: ApprovalPolicy.Rule = { name: "Manager approves", steps: [manager] };
@@ -171,7 +179,7 @@ const rulesFor = (documentType: string, currency: string): ApprovalPolicy.Rules 
       when: { amount: { currency: Currency.make(currency), below: Decimal.make("1000") } },
       steps: [],
     },
-    others,
+    documentType === PurchaseRequisition.ENTITY ? { ...others, steps: [theirManager] } : others,
   ];
 };
 
@@ -462,6 +470,9 @@ const mapped = [
   [LedgerLink.purposes.variance, "5200"],
   [InvoiceLedgerLink.purposes.receivable, "1100"],
   [InvoiceLedgerLink.purposes.revenue, "4000"],
+  [BillLedgerLink.purposes.payable, "2000"],
+  [BillLedgerLink.purposes.priceVariance, "5200"],
+  [BillLedgerLink.purposes.expense, "6000"],
   [TaxAccounts.purposes.collected, "2300"],
   [TaxAccounts.purposes.paid, "1300"],
 ] as const;
@@ -487,12 +498,51 @@ const addChart = Effect.fnUntraced(function* () {
   yield* AccountMappings.AccountMappings.use((mappings) => mappings.set({ rules }));
 });
 
+/** The people who work for the tenant, as their own accounts. */
+const addStaff = Effect.fnUntraced(function* () {
+  const parties = yield* Parties.Parties;
+  const person = Effect.fnUntraced(function* (givenName: string, account: Auth.Entity.EntityRef) {
+    const { id } = yield* parties.create({
+      details: new Party.Person({
+        givenName,
+        familyName: Option.some("Example"),
+        preferredName: Option.none(),
+      }),
+    });
+    yield* parties.linkAccount(id, { type: account.type, id: account.id });
+
+    return id;
+  });
+
+  return yield* Effect.all(
+    { ana: person("Ana", Demo.ana), kim: person("Kim", Demo.kim), lee: person("Lee", Demo.lee) },
+    { concurrency: 1 },
+  );
+});
+
+/** Ana runs the company, and Kim heads the department that Lee is in. */
+const employ = Effect.fnUntraced(function* (staff: Effect.Success<ReturnType<typeof addStaff>>) {
+  const employees = yield* Employees.Employees;
+  const startsOn = CalendarDate.CalendarDate.make("2024-07-01");
+  const ana = yield* employees.hire({ partyId: staff.ana, startsOn });
+  const kim = yield* employees.hire({
+    partyId: staff.kim,
+    startsOn,
+    managerId: Option.some(ana.id),
+  });
+  const sales = yield* Departments.Departments.use((departments) =>
+    departments.create({ code: "sales", name: "Sales", headId: kim.id }),
+  );
+  yield* employees.hire({ partyId: staff.lee, startsOn, departmentId: Option.some(sales.id) });
+});
+
 const percent = (value: string) => new Percentage.Percentage({ value: Decimal.make(value) });
 
 const add = Effect.fn("Seed.add")(function* () {
   yield* Effect.forEach(businesses, addCompany, { concurrency: 1, discard: true });
   const products = yield* Effect.forEach(range, addProduct, { concurrency: 1 });
   const parties = yield* addParties();
+  const staff = yield* addStaff();
   yield* addTerms(parties.supplierId, products);
   yield* addFinance();
   yield* Effect.forEach(
@@ -502,6 +552,7 @@ const add = Effect.fn("Seed.add")(function* () {
         Effect.andThen(addChart()),
         Effect.andThen(addTax(business)),
         Effect.andThen(stock(business, products)),
+        Effect.andThen(employ(staff)),
         Tenancy.withCompany(business.id),
       ),
     { concurrency: 1, discard: true },

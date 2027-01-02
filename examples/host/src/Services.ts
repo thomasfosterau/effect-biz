@@ -24,6 +24,8 @@ import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/Supplier
 import * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
+import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
+import * as OrgChart from "@thomasfosterau/effect-biz-orm/hr/OrgChart";
 import * as RateSource from "@thomasfosterau/effect-biz/exchange-rates/RateSource";
 import * as ExchangeRates from "@thomasfosterau/effect-biz-orm/exchange-rates/ExchangeRates";
 import * as Carriers from "@thomasfosterau/effect-biz/inventory/Carriers";
@@ -41,6 +43,7 @@ import * as WaitingPostings from "@thomasfosterau/effect-biz/ledger/WaitingPosti
 import * as AccountMappings from "@thomasfosterau/effect-biz-orm/ledger/AccountMappings";
 import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
+import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
@@ -65,13 +68,14 @@ import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
 import * as SalesTax from "@thomasfosterau/effect-biz/tax/SalesTax";
 import * as TaxAccounts from "@thomasfosterau/effect-biz/tax/TaxAccounts";
 import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
+import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
+import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
 import * as Bills from "@thomasfosterau/effect-biz-orm/bills/Bills";
 import * as Payables from "@thomasfosterau/effect-biz-orm/payables/Payables";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
-import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as WorkflowSql from "@thomasfosterau/effect-biz/workflow/Sql";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -102,13 +106,19 @@ const answers = Layer.mergeAll(
   // Rates are entered by hand: give it a source to import them from.
   RateSource.layerNone,
   LeadScoring.layer([]),
-  OrgChart.layerEmpty,
   // Tracking numbers are written down: give it your carriers to ask them for rates and labels.
   Carriers.layerNone,
   // No module keeps what customers owe yet.
   CreditExposure.layerNone,
   // What the modules that post to the ledger need accounts for.
-  PostingNeeds.layer(Array.flatten([LedgerLink.needs, InvoiceLedgerLink.needs, TaxAccounts.needs])),
+  PostingNeeds.layer(
+    Array.flatten([
+      LedgerLink.needs,
+      InvoiceLedgerLink.needs,
+      BillLedgerLink.needs,
+      TaxAccounts.needs,
+    ]),
+  ),
   Layer.effect(
     SalesSettings.SalesSettings,
     Effect.map(SalesSettings.SalesSettings, (settings) => ({
@@ -131,8 +141,11 @@ const foundation = Layer.mergeAll(
   CustomerOrders.layerLastOrders,
   // No period closes on what the subscribers that post to the ledger have not posted yet.
   Layer.unwrap(
-    Effect.map(LedgerLink.poster, (poster) =>
-      WaitingPostings.layer([poster, InvoiceLedgerLink.poster]),
+    Effect.map(
+      Effect.all([LedgerLink.poster, BillsInventoryLink.poster, BillLedgerLink.poster], {
+        concurrency: 1,
+      }),
+      (posters) => WaitingPostings.layer([...posters, InvoiceLedgerLink.poster]),
     ),
   ),
 ).pipe(
@@ -155,7 +168,8 @@ const shared = Layer.mergeAll(
   Kits.layer,
   Pricing.layer({ rounding: "half-from-zero" }),
   SupplierProducts.layer,
-  Approvals.layer,
+  // Approvals ask the chart of employees who somebody's manager is.
+  Approvals.layer.pipe(Layer.provide(OrgChart.layer)),
 );
 
 /** Every service, over a `SqlClient`, a `Dialect` and a `Directory`. */
@@ -183,8 +197,13 @@ export const layer = Layer.mergeAll(
   ).pipe(Layer.provideMerge(Purchasing.layer)),
   StockReports.layer.pipe(Layer.provideMerge(SqlStockReports.layer)),
   Payables.layer,
-  Inventory.layer,
+  // Slips do not say which order they are for: look up its number here.
+  PackingSlipDocuments.layer.pipe(
+    Layer.provide(PackingSlipDocuments.layerNoOrders),
+    Layer.provideMerge(Inventory.layer),
+  ),
   Manufacturing.layer,
+  Hr.layer,
   // No invoice is issued that the ledger would not take.
   Invoicing.layer.pipe(
     Layer.provide(InvoiceLedgerLink.layerPostings),

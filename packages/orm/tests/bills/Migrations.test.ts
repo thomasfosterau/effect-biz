@@ -80,6 +80,19 @@ layer(writing("sqlite"))("the migrations of bills on SQLite and D1", (it) => {
         )",
             "CREATE UNIQUE INDEX "effect_biz_bill_settings_company_key" ON "effect_biz_bill_settings" ("tenant_id", "company_id")",
           ],
+          [
+            "CREATE TABLE "effect_biz_order_clearings" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "lines" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+          ],
         ]
       `);
     }),
@@ -160,6 +173,19 @@ layer(writing("postgres"))("the migrations of bills on Postgres", (it) => {
           "archived_at" timestamptz
         )",
             "CREATE UNIQUE INDEX "effect_biz_bill_settings_company_key" ON "effect_biz_bill_settings" ("tenant_id", "company_id")",
+          ],
+          [
+            "CREATE TABLE "effect_biz_order_clearings" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "lines" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
           ],
         ]
       `);

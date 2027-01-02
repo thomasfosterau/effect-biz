@@ -406,6 +406,14 @@
       "types": "./dist/bills/BillSettings.d.ts",
       "default": "./dist/bills/BillSettings.js"
     },
+    "./bills/ClearingEvent": {
+      "types": "./dist/bills/ClearingEvent.d.ts",
+      "default": "./dist/bills/ClearingEvent.js"
+    },
+    "./bills/LedgerLink": {
+      "types": "./dist/bills/LedgerLink.d.ts",
+      "default": "./dist/bills/LedgerLink.js"
+    },
     "./bills/Matching": {
       "types": "./dist/bills/Matching.d.ts",
       "default": "./dist/bills/Matching.js"
@@ -446,6 +454,10 @@
       "types": "./dist/hr/Employees.d.ts",
       "default": "./dist/hr/Employees.js"
     },
+    "./hr/HttpApi": {
+      "types": "./dist/hr/HttpApi.d.ts",
+      "default": "./dist/hr/HttpApi.js"
+    },
     "./hr/Position": {
       "types": "./dist/hr/Position.d.ts",
       "default": "./dist/hr/Position.js"
@@ -461,6 +473,10 @@
     "./hr/Reporting": {
       "types": "./dist/hr/Reporting.d.ts",
       "default": "./dist/hr/Reporting.js"
+    },
+    "./hr/Rpc": {
+      "types": "./dist/hr/Rpc.d.ts",
+      "default": "./dist/hr/Rpc.js"
     },
     "./tax": {
       "types": "./dist/tax/index.d.ts",
@@ -641,6 +657,14 @@
     "./inventory/Lots": {
       "types": "./dist/inventory/Lots.d.ts",
       "default": "./dist/inventory/Lots.js"
+    },
+    "./inventory/PackingSlipDocument": {
+      "types": "./dist/inventory/PackingSlipDocument.d.ts",
+      "default": "./dist/inventory/PackingSlipDocument.js"
+    },
+    "./inventory/PackingSlipDocuments": {
+      "types": "./dist/inventory/PackingSlipDocuments.d.ts",
+      "default": "./dist/inventory/PackingSlipDocuments.js"
     },
     "./inventory/ProviderInternal": {
       "types": "./dist/inventory/ProviderInternal.d.ts",

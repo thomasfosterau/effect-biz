@@ -15497,6 +15497,870 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/shipments/{id}/packing-slip": {
+      "post": {
+        "operationId": "packing-slips.shipment.packing-slip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "locale": {
+                        "minLength": 1,
+                        "type": "string",
+                      },
+                    },
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "carriage": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "carrier": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                "service": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "trackingNumber": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                              },
+                              "required": [
+                                "carrier",
+                                "service",
+                                "trackingNumber",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "issuer": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "addressLines": {
+                              "items": {
+                                "type": "string",
+                              },
+                              "type": "array",
+                            },
+                            "colour": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "email": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "footer": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "legalName": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "logo": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "phone": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "registrations": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "label": {
+                                    "type": "string",
+                                  },
+                                  "scheme": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "minLength": 1,
+                                    "type": "string",
+                                  },
+                                },
+                                "required": [
+                                  "scheme",
+                                  "label",
+                                  "value",
+                                ],
+                                "type": "object",
+                              },
+                              "type": "array",
+                            },
+                            "website": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "legalName",
+                            "registrations",
+                            "addressLines",
+                            "email",
+                            "phone",
+                            "website",
+                            "logo",
+                            "colour",
+                            "footer",
+                          ],
+                          "type": "object",
+                        },
+                        "labels": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "cancelled": {
+                              "type": "string",
+                            },
+                            "carrier": {
+                              "type": "string",
+                            },
+                            "contents": {
+                              "type": "string",
+                            },
+                            "customerReference": {
+                              "type": "string",
+                            },
+                            "draft": {
+                              "type": "string",
+                            },
+                            "lots": {
+                              "type": "string",
+                            },
+                            "name": {
+                              "type": "string",
+                            },
+                            "number": {
+                              "type": "string",
+                            },
+                            "order": {
+                              "type": "string",
+                            },
+                            "outstanding": {
+                              "type": "string",
+                            },
+                            "package": {
+                              "type": "string",
+                            },
+                            "plannedOn": {
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "type": "string",
+                            },
+                            "service": {
+                              "type": "string",
+                            },
+                            "shipFrom": {
+                              "type": "string",
+                            },
+                            "shipTo": {
+                              "type": "string",
+                            },
+                            "shippedOn": {
+                              "type": "string",
+                            },
+                            "sku": {
+                              "type": "string",
+                            },
+                            "title": {
+                              "type": "string",
+                            },
+                            "trackingNumber": {
+                              "type": "string",
+                            },
+                            "weight": {
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "title",
+                            "draft",
+                            "cancelled",
+                            "number",
+                            "shipTo",
+                            "shipFrom",
+                            "shippedOn",
+                            "plannedOn",
+                            "order",
+                            "customerReference",
+                            "carrier",
+                            "service",
+                            "trackingNumber",
+                            "sku",
+                            "name",
+                            "quantity",
+                            "outstanding",
+                            "lots",
+                            "package",
+                            "weight",
+                            "contents",
+                          ],
+                          "type": "object",
+                        },
+                        "lines": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "lots": {
+                                "items": {
+                                  "maxLength": 100,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                "type": "array",
+                              },
+                              "name": {
+                                "type": "string",
+                              },
+                              "orderNumber": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "outstanding": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                      "text",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "position": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "quantity": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                  },
+                                  "value": {
+                                    "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                  },
+                                },
+                                "required": [
+                                  "value",
+                                  "text",
+                                ],
+                                "type": "object",
+                              },
+                              "sku": {
+                                "anyOf": [
+                                  {
+                                    "maxLength": 100,
+                                    "minLength": 1,
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                            },
+                            "required": [
+                              "position",
+                              "orderNumber",
+                              "sku",
+                              "name",
+                              "quantity",
+                              "outstanding",
+                              "lots",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "locale": {
+                          "minLength": 1,
+                          "type": "string",
+                        },
+                        "notice": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "number": {
+                          "anyOf": [
+                            {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "orders": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "customerReference": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "number": {
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "number",
+                              "customerReference",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "packages": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "contents": {
+                                "items": {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "line": {
+                                      "maximum": 9007199254740991,
+                                      "minimum": -9007199254740991,
+                                      "type": "integer",
+                                    },
+                                    "quantity": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "text": {
+                                          "type": "string",
+                                        },
+                                        "value": {
+                                          "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                        },
+                                      },
+                                      "required": [
+                                        "value",
+                                        "text",
+                                      ],
+                                      "type": "object",
+                                    },
+                                  },
+                                  "required": [
+                                    "line",
+                                    "quantity",
+                                  ],
+                                  "type": "object",
+                                },
+                                "type": "array",
+                              },
+                              "position": {
+                                "maximum": 9007199254740991,
+                                "minimum": -9007199254740991,
+                                "type": "integer",
+                              },
+                              "reference": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "trackingNumber": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "weight": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                      },
+                                    },
+                                    "required": [
+                                      "value",
+                                      "text",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                            },
+                            "required": [
+                              "position",
+                              "reference",
+                              "weight",
+                              "trackingNumber",
+                              "contents",
+                            ],
+                            "type": "object",
+                          },
+                          "type": "array",
+                        },
+                        "plannedOn": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                },
+                                "value": {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                              },
+                              "required": [
+                                "value",
+                                "text",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "recipient": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "addressLines": {
+                                  "items": {
+                                    "type": "string",
+                                  },
+                                  "type": "array",
+                                },
+                                "email": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "legalName": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "name": {
+                                  "minLength": 1,
+                                  "type": "string",
+                                },
+                                "phone": {
+                                  "anyOf": [
+                                    {
+                                      "minLength": 1,
+                                      "type": "string",
+                                    },
+                                    {
+                                      "type": "null",
+                                    },
+                                  ],
+                                },
+                                "registrations": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "label": {
+                                        "type": "string",
+                                      },
+                                      "scheme": {
+                                        "minLength": 1,
+                                        "type": "string",
+                                      },
+                                      "value": {
+                                        "minLength": 1,
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "scheme",
+                                      "label",
+                                      "value",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  "type": "array",
+                                },
+                              },
+                              "required": [
+                                "name",
+                                "legalName",
+                                "registrations",
+                                "addressLines",
+                                "email",
+                                "phone",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "shipFrom": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "addressLines": {
+                              "items": {
+                                "type": "string",
+                              },
+                              "type": "array",
+                            },
+                            "name": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "name",
+                            "addressLines",
+                          ],
+                          "type": "object",
+                        },
+                        "shippedOn": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                },
+                                "value": {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                              },
+                              "required": [
+                                "value",
+                                "text",
+                              ],
+                              "type": "object",
+                            },
+                            {
+                              "type": "null",
+                            },
+                          ],
+                        },
+                        "source": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "entityId": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "entityKind": {
+                              "minLength": 1,
+                              "type": "string",
+                            },
+                            "version": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer",
+                            },
+                          },
+                          "required": [
+                            "entityKind",
+                            "entityId",
+                            "version",
+                          ],
+                          "type": "object",
+                        },
+                        "title": {
+                          "type": "string",
+                        },
+                        "type": {
+                          "enum": [
+                            "packing-slip",
+                          ],
+                          "type": "string",
+                        },
+                      },
+                      "required": [
+                        "source",
+                        "locale",
+                        "title",
+                        "number",
+                        "notice",
+                        "issuer",
+                        "recipient",
+                        "type",
+                        "labels",
+                        "shipFrom",
+                        "shippedOn",
+                        "plannedOn",
+                        "orders",
+                        "carriage",
+                        "lines",
+                        "packages",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "BusinessRuleViolation | ValidationError",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "packing-slips",
+        ],
+      },
+    },
     "/shipments/{id}/pick": {
       "post": {
         "operationId": "shipments.shipment.pick",
@@ -40090,6 +40954,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
     },
     {
       "name": "shipments",
+    },
+    {
+      "name": "packing-slips",
     },
     {
       "name": "replenishment",

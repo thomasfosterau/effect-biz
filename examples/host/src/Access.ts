@@ -13,6 +13,7 @@ import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as InvoiceWorkings from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
+import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
 import * as Attributes from "@thomasfosterau/effect-biz/catalogue/Attributes";
@@ -31,6 +32,9 @@ import * as Opportunities from "@thomasfosterau/effect-biz/crm/Opportunities";
 import * as Pipelines from "@thomasfosterau/effect-biz/crm/Pipelines";
 import * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Timeline from "@thomasfosterau/effect-biz/crm/Timeline";
+import * as Departments from "@thomasfosterau/effect-biz/hr/Departments";
+import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
+import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
 import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
 import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/InventorySettings";
@@ -225,6 +229,9 @@ const model = Authorization.model({
     TaxSettings.actions,
     BillSettings.actions,
     ApprovalPolicies.actions,
+    Employees.actions,
+    Departments.actions,
+    Positions.actions,
     Authorization.company,
   ],
   entities: {
@@ -241,6 +248,7 @@ const website = eq(Auth.System.ref("website"));
 const stockPoster = eq(Auth.System.ref(LedgerLink.NAME));
 const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
 const stockReporter = eq(Auth.System.ref(StockReports.NAME));
+const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
 const invoiceWorker = eq(Auth.System.ref(InvoiceWorkings.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
@@ -249,6 +257,14 @@ const taxReads = [
   TaxCodes.actions.action("read"),
   TaxCodes.actions.action("list"),
   TaxSettings.actions.action("read"),
+];
+
+/** What staff see of how the business is arranged. */
+const chartReads = [
+  Departments.actions.action("read"),
+  Departments.actions.action("list"),
+  Positions.actions.action("read"),
+  Positions.actions.action("list"),
 ];
 
 const policies = [
@@ -271,6 +287,11 @@ const policies = [
   }),
   // And how the company taxes what it sells and buys.
   ...Array.map(taxReads, (id) =>
+    permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
+  ),
+  // And its departments and positions. Who works here, since when and under whom is for admins:
+  // it is personal, and it decides who approves what somebody asks for.
+  ...Array.map(chartReads, (id) =>
     permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
   // What shows the tax on quotations and orders.
@@ -308,6 +329,17 @@ const policies = [
     principal: stockReporter,
     action: action(Stock.actions.action("read")),
   }),
+  // The one that posts bills, which reads what they are for.
+  ...Array.map(
+    [
+      Bills.actions.action("read"),
+      Receiving.actions.action("match"),
+      Products.actions.action("list"),
+      AccountMappings.actions.action("read"),
+      Journals.actions.action("record"),
+    ],
+    (id) => permit({ id: `bill-posts-${id}`, principal: billPoster, action: action(id) }),
+  ),
   // The website's forms, which anybody fills in.
   permit({
     id: "website-captures-leads",
