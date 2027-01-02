@@ -10,6 +10,7 @@
  * @module
  */
 
+import { PartyStores } from "../party/internal/stores.js";
 import { CatalogueStores } from "../catalogue/internal/stores.js";
 import { invoicing } from "./internal/invoicing.js";
 import { quotations } from "./internal/quotations.js";
@@ -27,8 +28,6 @@ import type * as Extension from "@thomasfosterau/effect-biz/Extension";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
-import type * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import type * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import type * as ApprovalGate from "@thomasfosterau/effect-biz/sales/ApprovalGate";
 import type * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
 import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
@@ -63,9 +62,7 @@ export type Dependencies =
   | Kits.Kits
   | NumberSequence.NumberSequences
   | Parties.Parties
-  | PartyRepository.PartyRepository
   | Pricing.Pricing
-  | ProfileRepository.ProfileRepository
   | TaxEstimates.TaxEstimates;
 
 /** The tables of sales, for `Migrator.run`: list it with `Foundation.module`. */
@@ -104,4 +101,4 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   Layer.effect(Quotations.Quotations, Effect.flatMap(quotations, Quotations.make)),
   Layer.effect(SalesOrders.SalesOrders, Effect.flatMap(salesOrders, SalesOrders.make)),
   Layer.effect(SalesReturns.SalesReturns, Effect.flatMap(salesReturns, SalesReturns.make)),
-).pipe(Layer.provide([SalesStores.layer, CatalogueStores.layer]));
+).pipe(Layer.provide([SalesStores.layer, CatalogueStores.layer, PartyStores.layer]));

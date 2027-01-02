@@ -30,7 +30,7 @@ import * as BillsOfMaterials from "@thomasfosterau/effect-biz/manufacturing/Bill
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
@@ -86,7 +86,12 @@ const addProduct = Effect.fnUntraced(function* (
 });
 
 const program = Effect.gen(function* () {
-  yield* Migrator.run([Foundation.module, PartySql.module, Catalogue.module, Manufacturing.module]);
+  yield* Migrator.run([
+    Foundation.module,
+    PartyDirectory.module,
+    Catalogue.module,
+    Manufacturing.module,
+  ]);
   const { id: companyId } = yield* Company.create({
     legalName: "Example Pty Ltd",
     tradingName: Option.none(),
@@ -114,7 +119,6 @@ const layer = Manufacturing.layer.pipe(
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide(PartySql.layer),
   Layer.provideMerge(SqlCompanies.layer),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead

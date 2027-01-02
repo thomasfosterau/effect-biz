@@ -1,4 +1,3 @@
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
@@ -14,12 +13,13 @@ import { ordersSuite } from "./ordersSuite.ts";
 import { quotationsSuite } from "./quotationsSuite.ts";
 import { followingSuite, returnsSuite } from "./returnsSuite.ts";
 import type { Storage } from "./suites.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
-const modules = [Foundation.module, PartySql.module, Catalogue.module, Sales.module];
+const modules = [Foundation.module, PartyDirectory.module, Catalogue.module, Sales.module];
 
 /** Everything that sales reads and writes in tables of the database, created as a host creates them. */
 export const storesIn = <E>(database: Layer.Layer<Database, E>) =>
-  Layer.mergeAll(PartySql.layer, SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
+  Layer.mergeAll(SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
     Layer.provideMerge(SqlCompanies.layer),
     Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run(modules)))),
     Layer.provideMerge(database),

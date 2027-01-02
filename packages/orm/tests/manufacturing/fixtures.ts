@@ -11,7 +11,6 @@ import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterials";
 import * as WorkCentre from "@thomasfosterau/effect-biz/manufacturing/WorkCentre";
 import * as WorkCentres from "@thomasfosterau/effect-biz/manufacturing/WorkCentres";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
@@ -27,6 +26,7 @@ import { day, decimal, money } from "../../../core/tests/catalogue/fixtures.ts";
 import { newProduct } from "../catalogue/fixtures.ts";
 import * as Catalogue from "../../src/catalogue/Catalogue.ts";
 import { inCompanyWith } from "../sales/fixtures.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 import * as Manufacturing from "../../src/manufacturing/Manufacturing.ts";
 import type { Database } from "../databases.ts";
 
@@ -78,13 +78,13 @@ export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
     Layer.provideMerge(
       Layer.mergeAll(Authorization.layerPermissive, EventRecorder.layer, SqlNumberSequences.layer),
     ),
-    Layer.provideMerge(Layer.mergeAll(SqlCompanies.layer, PartySql.layer, SqlOutbox.layer())),
+    Layer.provideMerge(Layer.merge(SqlCompanies.layer, SqlOutbox.layer())),
     Layer.provideMerge(
       Layer.effectDiscard(
         Effect.orDie(
           Migrator.run([
             Foundation.module,
-            PartySql.module,
+            PartyDirectory.module,
             Catalogue.module,
             Manufacturing.module,
           ]),

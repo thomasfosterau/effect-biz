@@ -1,5 +1,4 @@
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
@@ -25,6 +24,7 @@ import { stockSuite } from "./stockSuite.ts";
 import { valuationsSuite } from "./valuationsSuite.ts";
 import { warehousesSuite } from "./warehousesSuite.ts";
 import type { Storage } from "./suites.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
 /** A database with its unit of work. */
 type Services =
@@ -35,7 +35,7 @@ type Services =
 
 const modules = [
   Foundation.module,
-  PartySql.module,
+  PartyDirectory.module,
   Catalogue.module,
   Sales.module,
   Workflow.module,
@@ -48,7 +48,7 @@ export const storesIn = <E>(
   database: Layer.Layer<Services, E>,
   more: Parameters<typeof Migrator.run>[0] = [],
 ) =>
-  Layer.mergeAll(PartySql.layer, SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
+  Layer.mergeAll(SqlNumberSequences.layer, SqlOutbox.layer()).pipe(
     Layer.provideMerge(SqlCompanies.layer),
     Layer.provideMerge(Layer.effectDiscard(Effect.orDie(Migrator.run([...modules, ...more])))),
     Layer.provideMerge(database),

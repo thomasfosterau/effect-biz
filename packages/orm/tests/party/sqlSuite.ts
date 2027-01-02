@@ -5,8 +5,7 @@ import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
-import * as Parties from "../../src/party/Parties.ts";
-import * as PartyRepository from "../../src/party/PartyRepository.ts";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import {
   as,
   newParty,
@@ -15,7 +14,8 @@ import {
   person,
   takeEvents,
   withFields,
-} from "./fixtures.ts";
+} from "../../../core/tests/party/fixtures.ts";
+import { PartyStores } from "../../src/party/internal/stores.ts";
 import { type Store, suite } from "./stores.ts";
 
 const identifiers = [new Identifier.Identifier({ scheme: "AU.TEST", value: "123456" })];
@@ -58,7 +58,7 @@ export const uniqueSuite = (store: Store): void =>
 
     it.effect("refuses a write that takes another party's identifier, and keeps none of it", () =>
       Effect.gen(function* () {
-        const repository = yield* PartyRepository.PartyRepository;
+        const repository = yield* PartyStores.from("parties");
         const holder = yield* newParty();
         yield* repository.insert(withFields(holder, { identifiers }));
         const other = yield* newParty();
@@ -74,7 +74,7 @@ export const uniqueSuite = (store: Store): void =>
 
     it.effect("stores a party with more to look up than D1 binds in one statement", () =>
       Effect.gen(function* () {
-        const repository = yield* PartyRepository.PartyRepository;
+        const repository = yield* PartyStores.from("parties");
         const party = withFields(yield* newParty(), {
           tags: Array.makeBy(150, (index) => `tag ${index}`),
         });

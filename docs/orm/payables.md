@@ -21,8 +21,7 @@ import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Payables from "@thomasfosterau/effect-biz/payables/Payables";
-import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
@@ -53,7 +52,7 @@ const program = Effect.gen(function* () {
 });
 
 const layer = Storage.layer.pipe(
-  Layer.provide(Parties.layer.pipe(Layer.provide(PartySql.layer))), // whose accounts they are
+  Layer.provide(PartyDirectory.layer), // whose accounts they are
   Layer.provide([
     Extension.layerEmpty,
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),

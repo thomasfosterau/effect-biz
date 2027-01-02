@@ -10,8 +10,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import * as Parties from "../../src/party/Parties.ts";
-import * as Party from "../../src/party/Party.ts";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import {
   Birthday,
   Loyalty,
@@ -21,7 +21,7 @@ import {
   otherTenant,
   person,
   takeEvents,
-} from "./fixtures.ts";
+} from "../../../core/tests/party/fixtures.ts";
 import { type Store, suite } from "./stores.ts";
 
 const taxNumber = (value: string) => new Identifier.Identifier({ scheme: "AU.TEST", value });

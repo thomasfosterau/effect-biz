@@ -11,6 +11,7 @@
  * @module
  */
 
+import { PartyStores } from "../party/internal/stores.js";
 import { attributes } from "./internal/attributes.js";
 import { categories } from "./internal/categories.js";
 import { discountRules } from "./internal/discountRules.js";
@@ -40,8 +41,6 @@ import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import type * as Extension from "@thomasfosterau/effect-biz/Extension";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
-import type * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import type * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
@@ -70,9 +69,7 @@ export type Dependencies =
   | Extension.ExtensionRegistry
   | Id.IdGenerator
   | InventoryUsage.InventoryUsage
-  | PartyRepository.PartyRepository
-  | ProductCosts.ProductCosts
-  | ProfileRepository.ProfileRepository;
+  | ProductCosts.ProductCosts;
 
 /** The tables of the catalogue, for `Migrator.run`: list it with `Foundation.module`. */
 export const module: Migrator.Module = Internal.module;
@@ -127,4 +124,4 @@ export const layer = (settings: Pricing.Settings): Layer.Layer<Services, never, 
       Effect.flatMap(supplierProducts, SupplierProducts.make),
     ),
     Layer.effect(Units.Units, Effect.flatMap(units, Units.make)),
-  ).pipe(Layer.provide(CatalogueStores.layer));
+  ).pipe(Layer.provide([CatalogueStores.layer, PartyStores.layer]));

@@ -15,7 +15,6 @@ import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
@@ -29,19 +28,20 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import { inCompanyWith } from "../sales/fixtures.ts";
 import * as Hr from "../../src/hr/Hr.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 import * as OrgChart from "../../src/hr/OrgChart.ts";
 import type { Database } from "../databases.ts";
 
 /** HR and the chart it gives approvals, over the parties and companies of a database. */
 export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
   Layer.merge(Hr.layer, OrgChart.layer).pipe(
-    Layer.provideMerge(Parties.layer),
+    Layer.provideMerge(PartyDirectory.layer),
     Layer.provideMerge(EventRecorder.layer),
-    Layer.provideMerge(Layer.mergeAll(PartySql.layer, SqlNumberSequences.layer, SqlOutbox.layer())),
+    Layer.provideMerge(Layer.merge(SqlNumberSequences.layer, SqlOutbox.layer())),
     Layer.provideMerge(SqlCompanies.layer),
     Layer.provideMerge(
       Layer.effectDiscard(
-        Effect.orDie(Migrator.run([Foundation.module, PartySql.module, Hr.module])),
+        Effect.orDie(Migrator.run([Foundation.module, PartyDirectory.module, Hr.module])),
       ),
     ),
     Layer.provideMerge(

@@ -10,7 +10,8 @@
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import { survivorOf } from "../party/internal/reads.js";
+import { PartyStores } from "../party/internal/stores.js";
 import { CrmStores, type WithoutCrm } from "./internal/stores.js";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -21,9 +22,7 @@ import type * as Activity from "@thomasfosterau/effect-biz/crm/Activity";
 import * as Lead from "@thomasfosterau/effect-biz/crm/Lead";
 import * as LeadEvent from "@thomasfosterau/effect-biz/crm/LeadEvent";
 
-type Requirements = Subscriber.Requirements<
-  WithoutCrm<never> | PartyRepository.PartyRepository | EventRecorder.EventRecorder
->;
+type Requirements = Subscriber.Requirements<WithoutCrm<never> | EventRecorder.EventRecorder>;
 
 /** Changes the parties of every activity that matches. */
 const reassociate = Effect.fnUntraced(function* (
@@ -56,15 +55,15 @@ const reassociate = Effect.fnUntraced(function* (
 export const repointMerged: Effect.Effect<Subscriber.Subscriber, never, Requirements> =
   Subscriber.make("crm.repoint-merged-activities", [PartyEvent.Merged], ({ payload }) =>
     Effect.gen(function* () {
-      const parties = yield* PartyRepository.PartyRepository;
+      const parties = yield* PartyStores.from("parties");
       const { mergedIds } = payload;
-      const { id } = yield* PartyRepository.survivorOf(parties, payload.partyId);
+      const { id } = yield* survivorOf(parties, payload.partyId);
       yield* reassociate(
         { partyIds: mergedIds },
         new Commands.Reassociate({ remove: mergedIds, add: [id] }),
       );
     }),
-  ).pipe(CrmStores.provide);
+  ).pipe(CrmStores.provide, PartyStores.provide);
 
 /**
  * Adds the parties a lead became (`crm.lead.converted`) to the activities
@@ -73,11 +72,11 @@ export const repointMerged: Effect.Effect<Subscriber.Subscriber, never, Requirem
 export const followConverted: Effect.Effect<Subscriber.Subscriber, never, Requirements> =
   Subscriber.make("crm.follow-converted-leads", [LeadEvent.Converted], ({ payload }) =>
     Effect.gen(function* () {
-      const parties = yield* PartyRepository.PartyRepository;
+      const parties = yield* PartyStores.from("parties");
       const { leadId, partyId, contactId } = payload;
       const add = yield* Effect.forEach(
         Array.prepend(Option.toArray(contactId), partyId),
-        (id) => Effect.map(PartyRepository.survivorOf(parties, id), (party) => party.id),
+        (id) => Effect.map(survivorOf(parties, id), (party) => party.id),
         { concurrency: 1 },
       );
       yield* reassociate(
@@ -85,4 +84,4 @@ export const followConverted: Effect.Effect<Subscriber.Subscriber, never, Requir
         new Commands.Reassociate({ remove: [], add }),
       );
     }),
-  ).pipe(CrmStores.provide);
+  ).pipe(CrmStores.provide, PartyStores.provide);

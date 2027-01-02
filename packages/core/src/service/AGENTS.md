@@ -15,7 +15,7 @@ Imports only core, the party module, effect-jsonapi (an optional peer, from `./H
 - **`openAsGuest` never looks at the parties**, so its answer, its event and its work are the same for any address. A matching address is only ever a suggestion to staff (`suggestRequesters`); only `linkRequester` or `linkVerifiedGuest` gives access.
 - **The timeline shows no message**: a provider's source makes entries of a ticket's opening and its `milestones` alone. `lastMilestoneAt` is the time of the last of them, or of the opening, which its paging relies on.
 - **An event carries ids**, never a subject, a message, a name or an address.
-- **A ticket names no merged party**: a command that stores a party id stores its survivor's (`PartyRepository.survivorOf`), and the `Repoint` command moves those stored before the merge. A new party field on `Ticket` joins it.
+- **A ticket names no merged party**: a command that stores a party id stores its survivor's, and the `Repoint` command moves those stored before the merge. A new party field on `Ticket` joins it.
 - **A message never changes.**
 - **`make` authorises, then the provider acts.** A ticket is opened on `Ticket::"*"`, as its id is the provider's to give.
 - **What a ticket's own commands decide is in `internal/commands.ts`**, whoever keeps the ticket.

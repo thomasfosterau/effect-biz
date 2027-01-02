@@ -23,7 +23,6 @@ import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as Tickets from "@thomasfosterau/effect-biz/service/Tickets";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
@@ -35,6 +34,7 @@ import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
 import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 
 const answer = Effect.gen(function* () {
   const tickets = yield* Tickets.Tickets;
@@ -53,7 +53,7 @@ const answer = Effect.gen(function* () {
 });
 // The tables, a company, and how it numbers its tickets.
 const setUp = Effect.gen(function* () {
-  yield* Migrator.run([Foundation.module, PartySql.module, Service.module]);
+  yield* Migrator.run([Foundation.module, PartyDirectory.module, Service.module]);
   const { id } = yield* Company.create({
     legalName: "Acme Pty Ltd",
     tradingName: Option.none(),
@@ -81,7 +81,6 @@ const layer = Service.layer().pipe(
     Attachments.layer().pipe(
       Layer.provide([SqlAttachments.layer, BlobStore.layerMemory]), // your own store of files
     ),
-    PartySql.layer,
   ]),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer()))),
@@ -100,7 +99,7 @@ Effect.runPromise(
 ).then(console.log); // ["T-0001", "open"]
 ```
 
-Run the migrations with those of the host's other modules, before anything uses tickets ([Migrations](../sql/migrations.md)). It reads parties from their module's repository.
+Run the migrations with those of the host's other modules, before anything uses tickets ([Migrations](../sql/migrations.md)). It reads parties from [their tables](party.md).
 
 ## A help centre
 
@@ -124,7 +123,6 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
 import * as TicketAccess from "@thomasfosterau/effect-biz/service/TicketAccess";
@@ -138,6 +136,7 @@ import * as SqlOutbox from "@thomasfosterau/effect-biz/sql/SqlOutbox";
 import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 
 const ana = Auth.Entity.ref("User", "ana"); // on the staff
 const sam = Auth.Entity.ref("User", "sam"); // a customer
@@ -189,14 +188,14 @@ const model = Authorization.model({
 // What the policies read: the party behind an account, and a ticket's requester and organisation.
 const resolvers = Layer.unwrap(
   Effect.map(
-    Effect.all({ User: PartyAccess.resolver(), Ticket: Service.resolver }),
+    Effect.all({ User: PartyDirectory.resolver(), Ticket: Service.resolver }),
     Authorization.layerResolvers,
   ),
 );
 
 // The tables, a company, and how it numbers its tickets.
 const setUp = Effect.gen(function* () {
-  yield* Migrator.run([Foundation.module, PartySql.module, Service.module]);
+  yield* Migrator.run([Foundation.module, PartyDirectory.module, Service.module]);
   const { id } = yield* Company.create({
     legalName: "Acme Pty Ltd",
     tradingName: Option.none(),
@@ -216,7 +215,7 @@ const setUp = Effect.gen(function* () {
   return id;
 });
 
-const layer = Layer.merge(Service.layer(), Parties.layer).pipe(
+const layer = Layer.merge(Service.layer(), PartyDirectory.layer).pipe(
   Layer.provide(Auth.Authorizer.Authorizer.layer({ policies, model })),
   Layer.provide(resolvers),
   Layer.provide([
@@ -225,7 +224,6 @@ const layer = Layer.merge(Service.layer(), Parties.layer).pipe(
       Layer.provide([SqlAttachments.layer, BlobStore.layerMemory]), // your own store of files
     ),
   ]),
-  Layer.provideMerge(PartySql.layer),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer()))),
   Layer.provideMerge(SqlUnitOfWork.layer()),

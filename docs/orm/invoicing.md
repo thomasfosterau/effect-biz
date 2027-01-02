@@ -29,7 +29,6 @@ import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
@@ -45,6 +44,7 @@ import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Invoicing from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
 
@@ -91,7 +91,7 @@ const setUp = Effect.gen(function* () {
 const program = Effect.gen(function* () {
   yield* Migrator.run([
     Foundation.module,
-    PartySql.module,
+    PartyDirectory.module,
     Catalogue.module,
     PaymentTerms.module,
     Tax.module,
@@ -119,7 +119,7 @@ const program = Effect.gen(function* () {
 
 const layer = Invoicing.layer.pipe(
   Layer.provideMerge(Taxes.layer),
-  Layer.provideMerge(Layer.mergeAll(Tax.layer, PaymentTerms.layer, Parties.layer)),
+  Layer.provideMerge(Layer.mergeAll(Tax.layer, PaymentTerms.layer, PartyDirectory.layer)),
   Layer.provide([
     InvoicePostings.layerNone, // posts nothing: give `LedgerLink.layerPostings`, over a ledger
     ExchangeRate.layer([]), // the rates that other currencies are converted at
@@ -127,7 +127,6 @@ const layer = Invoicing.layer.pipe(
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide(PartySql.layer),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead

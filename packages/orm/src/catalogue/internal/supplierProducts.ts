@@ -2,7 +2,6 @@
 
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -19,6 +18,8 @@ import {
   everyPage,
 } from "@thomasfosterau/effect-biz/ProviderInternal";
 import { violation } from "@thomasfosterau/effect-biz/catalogue/ProviderInternal";
+import { survivorOf } from "../../party/internal/reads.js";
+import { PartyStores } from "../../party/internal/stores.js";
 import { productsOf, unitsIn } from "./reads.js";
 import { CatalogueStores } from "./stores.js";
 
@@ -26,7 +27,7 @@ const dependencies = Effect.all(
   {
     terms: CatalogueStores.from("supplierProducts"),
     products: CatalogueStores.from("products"),
-    parties: Effect.service(PartyRepository.PartyRepository),
+    parties: PartyStores.from("parties"),
     units: CatalogueStores.from("units"),
     tools: lifecycleTools,
   },
@@ -92,7 +93,7 @@ const serviceOf = ({
       return yield* transact(
         Effect.gen(function* () {
           const product = yield* productOf(input.variantId);
-          const supplier = yield* PartyRepository.survivorOf(parties, input.supplierId);
+          const supplier = yield* survivorOf(parties, input.supplierId);
           const next = new SupplierProduct.SupplierProduct({
             id,
             supplierId: supplier.id,

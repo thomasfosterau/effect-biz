@@ -19,7 +19,7 @@ import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as Tax from "@thomasfosterau/effect-biz-orm/tax/Tax";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
@@ -76,7 +76,7 @@ export const layer = Dialect.layer.pipe(Layer.provideMerge(client));
 /** The tables of each module the host uses. Order is no matter: each names those it needs. */
 const modules = [
   Foundation.module,
-  PartySql.module,
+  PartyDirectory.module,
   Catalogue.module,
   Crm.module,
   Service.module,

@@ -23,8 +23,6 @@ import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import { identity } from "effect/Function";
@@ -41,6 +39,7 @@ import * as Crm from "../../src/crm/Crm.ts";
 import * as Service from "../../src/service/Service.ts";
 import * as TicketTimeline from "../../src/service/TicketTimeline.ts";
 import * as TicketSubscriber from "../../src/service/TicketSubscriber.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
 /** The tenant most cases run under. */
 export const tenant = Tenancy.TenantId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
@@ -93,7 +92,7 @@ const model = Authorization.model({
 const resolvers = Layer.effect(
   Auth.Authorizer.EntityResolver,
   Effect.map(
-    Effect.all({ User: PartyAccess.resolver(), Ticket: Service.resolver }, { concurrency: 1 }),
+    Effect.all({ User: PartyDirectory.resolver(), Ticket: Service.resolver }, { concurrency: 1 }),
     Authorization.composeResolvers,
   ),
 );
@@ -103,8 +102,6 @@ export type Stores =
   | SqlClient.SqlClient
   | Dialect.Dialect
   | SqlUnitOfWork.Committer
-  | PartyRepository.PartyRepository
-  | ProfileRepository.ProfileRepository
   | Attachments.AttachmentRepository
   | NumberSequence.NumberSequences
   | NumberSequence.SequenceDefinitions
@@ -121,7 +118,7 @@ const layerCrm = Layer.merge(
 
 /** Both ticket services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =>
-  Layer.merge(Service.layer(), Parties.layer).pipe(
+  Layer.merge(Service.layer(), PartyDirectory.layer).pipe(
     Layer.provideMerge(Attachments.layer().pipe(Layer.provide(BlobStore.layerMemory))),
     Layer.provideMerge(
       Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model })).pipe(

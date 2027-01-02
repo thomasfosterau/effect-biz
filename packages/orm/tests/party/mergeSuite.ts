@@ -4,9 +4,17 @@ import * as Country from "@thomasfosterau/effect-biz/Country";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import * as Parties from "../../src/party/Parties.ts";
-import * as Profiles from "../../src/party/Profiles.ts";
-import { Loyalty, address, as, newCompany, organisation, person, takeEvents } from "./fixtures.ts";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import {
+  Loyalty,
+  address,
+  as,
+  newCompany,
+  organisation,
+  person,
+  takeEvents,
+} from "../../../core/tests/party/fixtures.ts";
 import { type Store, suite } from "./stores.ts";
 
 const taxNumber = (value: string) => new Identifier.Identifier({ scheme: "AU.TEST", value });

@@ -48,10 +48,10 @@ import * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Testing from "@thomasfosterau/effect-biz/sql/Testing";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
 import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 
 const AUD = Currency.make("AUD");
 const EACH = Quantity.UnitCode.make("EA");
@@ -101,7 +101,7 @@ const keepMugs = Effect.gen(function* () {
 const program = Effect.gen(function* () {
   yield* Migrator.run([
     Foundation.module,
-    PartySql.module,
+    PartyDirectory.module,
     Catalogue.module,
     Workflow.module,
     Inventory.module,
@@ -144,7 +144,6 @@ const layer = Layer.mergeAll(Inventory.layer, Catalogue.layer({ rounding: "half-
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide(PartySql.layer),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead
@@ -162,7 +161,7 @@ Effect.runPromise(
 ).then(console.log); // SH-0001: shipped, 6 left
 ```
 
-Run the migrations with those of the host's other modules, before anything uses inventory ([Migrations](../sql/migrations.md)). It reads products and units from the catalogue's repositories, and asks `Approvals` about corrections.
+Run the migrations with those of the host's other modules, before anything uses inventory ([Migrations](../sql/migrations.md)). It reads products and units from the catalogue's tables, and asks `Approvals` about corrections.
 
 ## Subscribers
 

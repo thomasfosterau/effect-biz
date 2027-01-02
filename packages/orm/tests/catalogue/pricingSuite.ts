@@ -5,7 +5,6 @@ import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
@@ -39,6 +38,7 @@ import {
   unit,
 } from "./fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
+import { PartyStores } from "../../src/party/internal/stores.ts";
 
 const USD = Currency.make("USD");
 const today = day("2026-07-15");
@@ -142,7 +142,7 @@ const newMug = Effect.fnUntraced(function* (input: Partial<Product.CreateInput> 
 
 /** A customer whose profile puts them in a group. */
 const customerIn = Effect.fnUntraced(function* (group: string, partyId: Party.PartyId) {
-  const { customers } = yield* ProfileRepository.ProfileRepository;
+  const { customers } = yield* PartyStores.provide(PartyStores.from("profiles"));
   yield* customers.insert(
     new Profile.CustomerProfile({
       id: Profile.profileIdOf(company, partyId),

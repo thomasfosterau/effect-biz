@@ -13,15 +13,22 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
-import * as Party from "../../src/party/Party.ts";
-import * as PartyRepository from "../../src/party/PartyRepository.ts";
-import * as Profile from "../../src/party/Profile.ts";
-import * as ProfileRepository from "../../src/party/ProfileRepository.ts";
-import { newParty, organisation, otherTenant, person, tenant, withFields } from "./fixtures.ts";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
+import {
+  newParty,
+  organisation,
+  otherTenant,
+  person,
+  tenant,
+  withFields,
+} from "../../../core/tests/party/fixtures.ts";
+import { isPartyOf } from "./matching.ts";
+import { PartyStores } from "../../src/party/internal/stores.ts";
 import { type Store, suite } from "./stores.ts";
 
 const parties = {
-  repository: Effect.service(PartyRepository.PartyRepository),
+  repository: PartyStores.from("parties"),
   make: newParty(),
   change: (party: Party.Party) => withFields(party, { displayName: "Renamed" }),
 };
@@ -43,10 +50,7 @@ const newProfile = Effect.fn("newProfile")(function* () {
 const limit = Option.some(Money.make(Decimal.make("1000.10"), Currency.make("AUD")));
 
 const customers = {
-  repository: Effect.map(
-    Effect.service(ProfileRepository.ProfileRepository),
-    (repository) => repository.customers,
-  ),
+  repository: Effect.map(PartyStores.from("profiles"), (profiles) => profiles.customers),
   make: Effect.map(
     newProfile(),
     (shared) =>
@@ -69,10 +73,7 @@ const customers = {
 };
 
 const suppliers = {
-  repository: Effect.map(
-    Effect.service(ProfileRepository.ProfileRepository),
-    (repository) => repository.suppliers,
-  ),
+  repository: Effect.map(PartyStores.from("profiles"), (profiles) => profiles.suppliers),
   make: Effect.map(
     newProfile(),
     (shared) =>
@@ -134,7 +135,7 @@ const partyWith = (fields: Parameters<typeof withFields>[1]) =>
 
 /** Parties whose values a store could confuse: by case, script, `LIKE` wildcards, or one under another kind. */
 const seed = Effect.fn("seed")(function* () {
-  const repository = yield* PartyRepository.PartyRepository;
+  const repository = yield* PartyStores.from("parties");
   const survivor = yield* partyWith({
     displayName: "ÅNGSTRÖM 100%",
     details: organisation("Ångström Pty Ltd", "Under_score", "Quote \" \\ and 'single'"),
@@ -176,9 +177,9 @@ const seed = Effect.fn("seed")(function* () {
   return { survivor, all: yield* repository.getMany(Array.map(all, ({ id }) => id)) };
 });
 
-type QueryOf = (survivorId: Party.PartyId) => PartyRepository.PartyQuery;
+type QueryOf = (survivorId: Party.PartyId) => Party.PartyQuery;
 
-/** The queries every store answers as `matches` does, and how many parties meet each. */
+/** The queries every database answers as `isPartyOf` does, and how many parties meet each. */
 const queries: ReadonlyArray<readonly [label: string, query: QueryOf, count: number]> = [
   ["every party but the merged", () => ({}), 2],
   ["archived too, by name", () => ({ archived: "include", sort: [{ field: "displayName" }] }), 3],
@@ -206,20 +207,20 @@ const queries: ReadonlyArray<readonly [label: string, query: QueryOf, count: num
   ["conditions of different parties", () => ({ role: "contact", tag: "vip" }), 0],
 ];
 
-/** `find`, on what `matches` defines. */
+/** `find`, on what `isPartyOf` defines. */
 export const findSuite = (store: Store): void =>
-  suite(store)("PartyRepository.find", (it) => {
+  suite(store)("finding parties", (it) => {
     Array.forEach(queries, ([label, queryOf, count]) =>
       it.effect(`finds by ${label}`, () =>
         Effect.gen(function* () {
-          const repository = yield* PartyRepository.PartyRepository;
+          const repository = yield* PartyStores.from("parties");
           const { survivor, all } = yield* seed();
           const query = queryOf(survivor.id);
           const { items } = yield* repository.find(query);
           expect(items).toHaveLength(count);
           const expected = yield* Effect.fromResult(
             Query.run(
-              Array.filter(all, (party) => PartyRepository.matches(party, query)),
+              Array.filter(all, (party) => isPartyOf(party, query)),
               Struct.omit(query, ["search"]),
             ),
           );
@@ -233,7 +234,7 @@ export const findSuite = (store: Store): void =>
 
     it.effect("stops finding a party by what it no longer holds", () =>
       Effect.gen(function* () {
-        const repository = yield* PartyRepository.PartyRepository;
+        const repository = yield* PartyStores.from("parties");
         const party = yield* partyWith({ tags: ["old"], identifiers: [taxNumber("123456")] });
         yield* repository.insert(party);
         yield* repository.update(withFields(party, { tags: ["new"], identifiers: [] }));

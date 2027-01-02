@@ -120,6 +120,10 @@
       "types": "./dist/hr/OrgChart.d.ts",
       "default": "./dist/hr/OrgChart.js"
     },
+    "./party/PartyDirectory": {
+      "types": "./dist/party/PartyDirectory.d.ts",
+      "default": "./dist/party/PartyDirectory.js"
+    },
     "./tax/Tax": {
       "types": "./dist/tax/Tax.d.ts",
       "default": "./dist/tax/Tax.js"

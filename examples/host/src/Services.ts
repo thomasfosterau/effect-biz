@@ -40,11 +40,9 @@ import * as Ledger from "@thomasfosterau/effect-biz-orm/ledger/Ledger";
 import * as PaymentTerms from "@thomasfosterau/effect-biz-orm/payment-terms/PaymentTerms";
 import * as PackingSlipDocuments from "@thomasfosterau/effect-biz/inventory/PackingSlipDocuments";
 import * as InvoiceDocuments from "@thomasfosterau/effect-biz/invoicing/InvoiceDocuments";
-import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
-import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
 import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
@@ -80,7 +78,6 @@ const stores = Layer.mergeAll(
   SqlAttachments.layer,
   SqlAuditTrail.layer,
   SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer)),
-  PartySql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
 /** What an application decides for the modules, or answers them with. */
@@ -145,11 +142,10 @@ const foundation = Layer.mergeAll(
 /** The services other modules' services call. */
 const shared = Layer.mergeAll(
   PaymentTerms.layer,
-  Parties.layer,
   // What tax quotations and orders show: by each company's own codes, and its customers' treatment.
   SalesTax.layer.pipe(
     Layer.provideMerge(Taxes.layer.pipe(Layer.provideMerge(Tax.layer))),
-    Layer.provideMerge(Profiles.layer),
+    Layer.provideMerge(PartyDirectory.layer),
   ),
   Catalogue.layer({ rounding: "half-from-zero" }),
   // Approvals ask the chart of employees who somebody's manager is.

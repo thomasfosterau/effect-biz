@@ -1,16 +1,16 @@
 import { expect } from "vite-plus/test";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Effect from "effect/Effect";
-import * as Parties from "../../src/party/Parties.ts";
-import * as PartyAccess from "../../src/party/PartyAccess.ts";
-import { as, organisation, otherTenant, person } from "./fixtures.ts";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
+import { as, organisation, otherTenant, person } from "../../../core/tests/party/fixtures.ts";
 import { type Store, suite } from "./stores.ts";
 
 const user = Auth.Entity.ref("User", "u1");
 const party = (id: string) => Auth.Entity.entityValue(Auth.Entity.ref("Party", id));
 
 export const accessSuite = (store: Store): void =>
-  suite(store)("PartyAccess.resolver", (it) => {
+  suite(store)("PartyDirectory.resolver", (it) => {
     it.effect(
       "adds the person and their organisations to the host's own entity, as they are now",
       () =>
@@ -20,7 +20,9 @@ export const accessSuite = (store: Store): void =>
             attributes: { plan: "pro" },
             parents: [Auth.Entity.ref("Role", "member")],
           });
-          const resolver = yield* PartyAccess.resolver(Auth.Authorizer.memoryEntityResolver([own]));
+          const resolver = yield* PartyDirectory.resolver(
+            Auth.Authorizer.memoryEntityResolver([own]),
+          );
           const resolve = resolver.resolve([user]);
           expect(yield* resolve).toEqual([own]);
 
@@ -50,7 +52,7 @@ export const accessSuite = (store: Store): void =>
 
     it.effect("fails without a tenant, so the decision is refused", () =>
       Effect.gen(function* () {
-        const resolver = yield* PartyAccess.resolver();
+        const resolver = yield* PartyDirectory.resolver();
         expect(yield* Effect.flip(resolver.resolve([user]))).toMatchObject({ _tag: "AuthError" });
       }),
     );

@@ -13,7 +13,6 @@ import { Rules } from "@thomasfosterau/effect-biz/invoicing/ProviderInternal";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import {
   changer,
   documents,
@@ -27,6 +26,8 @@ import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import { survivorOf } from "../../party/internal/reads.js";
+import { PartyStores } from "../../party/internal/stores.js";
 import { archiving } from "./archiving.js";
 import { invoiceStore } from "./stores.js";
 import { makeWorkings } from "./workings.js";
@@ -42,7 +43,7 @@ const dependencies = Effect.all(
     registry: Extension.ExtensionRegistry,
     rates: ExchangeRate.ExchangeRates,
     parties: Parties.Parties,
-    partyRows: PartyRepository.PartyRepository,
+    partyRows: PartyStores.from("parties"),
     postings: InvoicePostings.InvoicePostings,
   },
   { concurrency: 1 },
@@ -96,7 +97,7 @@ const serviceOf = ({
         unitOfWork,
         Effect.gen(function* () {
           const company = yield* companies.get(companyId);
-          const customer = yield* PartyRepository.survivorOf(partyRows, input.customerId);
+          const customer = yield* survivorOf(partyRows, input.customerId);
           if (Audit.isArchived(customer)) {
             return yield* Rules.violation("customer-archived", "Nothing new is billed to them", {
               customerId: customer.id,

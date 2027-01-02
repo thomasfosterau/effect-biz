@@ -11,6 +11,7 @@
  * @module
  */
 
+import { PartyStores } from "../party/internal/stores.js";
 import { CatalogueStores } from "../catalogue/internal/stores.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
@@ -20,8 +21,6 @@ import type * as Extension from "@thomasfosterau/effect-biz/Extension";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
-import type * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import type * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import type * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
@@ -67,8 +66,6 @@ export type Dependencies =
   | Id.IdGenerator
   | NumberSequence.NumberSequences
   | Parties.Parties
-  | PartyRepository.PartyRepository
-  | ProfileRepository.ProfileRepository
   | SupplierProducts.SupplierProducts;
 
 /**
@@ -110,4 +107,4 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
     RequestsForQuotation.RequestsForQuotation,
     Effect.flatMap(requestsForQuotation, RequestsForQuotation.make),
   ),
-).pipe(Layer.provide([PurchasingStores.layer, CatalogueStores.layer]));
+).pipe(Layer.provide([PurchasingStores.layer, CatalogueStores.layer, PartyStores.layer]));

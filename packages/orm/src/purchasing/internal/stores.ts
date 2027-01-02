@@ -1,5 +1,6 @@
 /** The repositories of purchasing: they check no policy or rule and record no event. */
 
+import type { PartyStores } from "../../party/internal/stores.js";
 import { CatalogueStores } from "../../catalogue/internal/stores.js";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
@@ -129,5 +130,5 @@ export class PurchasingStores extends Context.Service<PurchasingStores, Reposito
 
 /** What the host gives once an effect that asks for `R` has the stores. */
 export type WithoutPurchasing<R> =
-  | Exclude<R, PurchasingStores | CatalogueStores>
+  | Exclude<R, PurchasingStores | CatalogueStores | PartyStores>
   | Layer.Services<typeof PurchasingStores.layer>;

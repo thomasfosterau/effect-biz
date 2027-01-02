@@ -4,9 +4,7 @@ import * as Page from "@thomasfosterau/effect-biz/Page";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import type * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
-import type * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
@@ -17,6 +15,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Consent from "@thomasfosterau/effect-biz/crm/Consent";
 import { Membership } from "@thomasfosterau/effect-biz/crm/ProviderInternal";
+import type { PartyStores } from "../../party/internal/stores.js";
 import type { CrmRepositories } from "./stores.js";
 import * as Segment from "@thomasfosterau/effect-biz/crm/Segment";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
@@ -84,8 +83,8 @@ export const evaluator = ({
   readonly consents: CrmRepositories["consents"];
   readonly opportunities: CrmRepositories["opportunities"];
   readonly lastOrders: LastOrders.Port;
-  readonly parties: PartyRepository.Port;
-  readonly profiles: ProfileRepository.ProfileRepository["Service"];
+  readonly parties: PartyStores["Service"]["parties"];
+  readonly profiles: PartyStores["Service"]["profiles"];
 }) => {
   /** Those of the parties in one of a company's customer groups. */
   const inGroups = Effect.fnUntraced(function* (
@@ -169,7 +168,7 @@ export const evaluator = ({
       } = criteria;
       const role = only(roles);
       const tag = only(tags);
-      const query: PartyRepository.PartyQuery = {
+      const query: Party.PartyQuery = {
         ...(kind !== undefined && { kind }),
         ...(role !== undefined && { role }),
         ...(tag !== undefined && { tag }),

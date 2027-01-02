@@ -1,5 +1,6 @@
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
@@ -16,8 +17,6 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
@@ -43,6 +42,7 @@ import type * as SqlClient from "effect/sql/SqlClient";
 import * as Catalogue from "../../src/catalogue/Catalogue.ts";
 import * as SupplierCosts from "../../src/catalogue/SupplierCosts.ts";
 import { AUD, day, decimal, unit } from "../../../core/tests/catalogue/fixtures.ts";
+import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
 export {
   tenant,
@@ -126,8 +126,7 @@ const model = Authorization.model({ principals: ["User"], catalogues });
 
 /** Where a suite keeps its data. */
 export type Stores =
-  | PartyRepository.PartyRepository
-  | ProfileRepository.ProfileRepository
+  | Company.CompanyRepository
   | UnitOfWork.UnitOfWork
   | Subscriber.Inbox
   | Outbox.Outbox
@@ -139,7 +138,7 @@ export type Stores =
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
   Layer.merge(
     Catalogue.layer({ rounding: "half-from-zero", otherCurrencies: "convert" }),
-    Parties.layer,
+    PartyDirectory.layer,
   ).pipe(
     Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),
     Layer.provide(

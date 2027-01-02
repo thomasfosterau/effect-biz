@@ -10,7 +10,6 @@ import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as ApprovalGate from "@thomasfosterau/effect-biz/sales/ApprovalGate";
@@ -31,6 +30,7 @@ import {
   violation,
 } from "@thomasfosterau/effect-biz/sales/ProviderInternal";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import { PartyStores } from "../../party/internal/stores.js";
 import { creditCheck } from "./credit.js";
 import * as Writing from "./orderWriting.js";
 import { SalesStores } from "./stores.js";
@@ -45,7 +45,7 @@ const dependencies = Effect.all(
     writing: Writing.writingOrders,
     creditProblem: creditCheck,
     quotations: SalesStores.from("quotations"),
-    profiles: Effect.service(ProfileRepository.ProfileRepository),
+    profiles: PartyStores.from("profiles"),
     gate: Effect.service(ApprovalGate.ApprovalGate),
     recorder: Effect.service(EventRecorder.EventRecorder),
   },

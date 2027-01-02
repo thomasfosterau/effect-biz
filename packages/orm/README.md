@@ -61,6 +61,7 @@ Effect.runPromise(tables.pipe(Effect.map(Table.getName), Effect.provide(Testing.
 | `./catalogue/Catalogue` | [The catalogue](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/catalogue.md): its services, and the migrations of its tables |
 | `./catalogue/SupplierCosts` | What a product costs, by its suppliers' terms |
 | `./catalogue/AudienceSubscriber`, `./catalogue/SupplierProductSubscriber` | What keeps price lists, rules and suppliers' terms to parties and products as they are |
+| `./party/PartyDirectory` | [Parties](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/party.md): their services, what policies read of them, and the migrations of their tables |
 | `./workflow/Workflow` | [Approvals](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/orm/workflow.md): their services, and the migrations of their tables |
 | `./workflow/ApprovalWorkflow` | The workflow and subscribers that escalate an approval that waits too long |
 | `./workflow/Engine` | The durable workflow engine, on Postgres and SQLite |

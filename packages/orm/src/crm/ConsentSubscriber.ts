@@ -12,7 +12,8 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import { survivorOf } from "../party/internal/reads.js";
+import { PartyStores } from "../party/internal/stores.js";
 import { CrmStores, type WithoutCrm } from "./internal/stores.js";
 import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
@@ -44,15 +45,13 @@ import { ConsentCommands as Commands } from "@thomasfosterau/effect-biz/crm/Prov
 export const absorbMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<
-    WithoutCrm<never> | PartyRepository.PartyRepository | EventRecorder.EventRecorder
-  >
+  Subscriber.Requirements<WithoutCrm<never> | EventRecorder.EventRecorder>
 > = Subscriber.make("crm.absorb-merged-consents", [PartyEvent.Merged], ({ payload }) =>
   Effect.gen(function* () {
     const consents = yield* CrmStores.from("consents");
-    const parties = yield* PartyRepository.PartyRepository;
+    const parties = yield* PartyStores.from("parties");
     const recorder = yield* EventRecorder.EventRecorder;
-    const { id: partyId } = yield* PartyRepository.survivorOf(parties, payload.partyId);
+    const { id: partyId } = yield* survivorOf(parties, payload.partyId);
 
     /** Settles one channel of every party in the merge. */
     const settle = Effect.fnUntraced(function* (channel: Consent.Channel) {
@@ -89,4 +88,4 @@ export const absorbMerged: Effect.Effect<
 
     yield* Effect.forEach(Consent.Channel.literals, settle, { concurrency: 1, discard: true });
   }),
-).pipe(CrmStores.provide);
+).pipe(CrmStores.provide, PartyStores.provide);

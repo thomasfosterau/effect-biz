@@ -5,8 +5,8 @@ import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
+import { survivorOf } from "../../party/internal/reads.js";
+import { PartyStores } from "../../party/internal/stores.js";
 import { CrmStores } from "./stores.js";
 import type * as Segments from "@thomasfosterau/effect-biz/crm/Segments";
 import * as Array from "effect/Array";
@@ -23,8 +23,8 @@ const dependencies = Effect.all(
     consents: CrmStores.from("consents"),
     opportunities: CrmStores.from("opportunities"),
     lastOrders: Effect.service(LastOrders.LastOrders),
-    parties: Effect.service(PartyRepository.PartyRepository),
-    profiles: Effect.service(ProfileRepository.ProfileRepository),
+    parties: PartyStores.from("parties"),
+    profiles: PartyStores.from("profiles"),
     unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
     recorder: Effect.service(EventRecorder.EventRecorder),
     ids: Effect.service(Id.IdGenerator),
@@ -120,7 +120,7 @@ const providerOf = ({
         Effect.gen(function* () {
           const found = yield* Effect.forEach(
             Array.dedupe(partyIds),
-            (each) => PartyRepository.survivorOf(parties, each),
+            (each) => survivorOf(parties, each),
             { concurrency: 1 },
           );
           const add = Array.map(found, (party) => party.id);

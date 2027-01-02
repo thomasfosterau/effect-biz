@@ -7,9 +7,9 @@ import * as Option from "effect/Option";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
-import * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
 import { Amounts, Invoices, Orders } from "@thomasfosterau/effect-biz/sales/ProviderInternal";
+import { PartyStores } from "../../party/internal/stores.js";
 import { SalesStores } from "./stores.js";
 import type * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
@@ -17,7 +17,7 @@ import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
 const dependencies = Effect.all(
   {
     orders: SalesStores.from("orders"),
-    profiles: Effect.service(ProfileRepository.ProfileRepository),
+    profiles: PartyStores.from("profiles"),
     exposure: Effect.service(CreditExposure.CreditExposure),
     rates: Effect.service(ExchangeRate.ExchangeRates),
   },

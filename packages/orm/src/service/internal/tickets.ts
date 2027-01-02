@@ -2,7 +2,6 @@
 
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
 import { Commands } from "@thomasfosterau/effect-biz/service/ProviderInternal";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
@@ -13,6 +12,7 @@ import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
+import { survivorOf } from "../../party/internal/reads.js";
 import * as Desk from "./desk.js";
 
 /** What `Tickets` calls. */
@@ -33,7 +33,7 @@ export const tickets = Effect.map(Desk.dependencies, (dependencies): Tickets.Imp
   /** Links a ticket to a party of the tenant. */
   const link = (id: Ticket.TicketId, partyId: Party.PartyId, version?: number) =>
     desk.transact(
-      Effect.flatMap(PartyRepository.survivorOf(parties, partyId), (party) =>
+      Effect.flatMap(survivorOf(parties, partyId), (party) =>
         desk.execute(id, new Commands.LinkRequester({ partyId: party.id }), version),
       ),
     );

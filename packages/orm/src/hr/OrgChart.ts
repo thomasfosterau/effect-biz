@@ -10,7 +10,6 @@
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import { everyPage } from "@thomasfosterau/effect-biz/ProviderInternal";
 import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
@@ -23,6 +22,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import type * as SqlClient from "effect/sql/SqlClient";
+import { survivorOf } from "../party/internal/reads.js";
+import { PartyStores } from "../party/internal/stores.js";
 import { reporting } from "./internal/reporting.js";
 import { HrStores } from "./internal/stores.js";
 
@@ -31,8 +32,7 @@ export type Dependencies =
   | SqlClient.SqlClient
   | Dialect.Dialect
   | SqlUnitOfWork.Committer
-  | Company.CompanyRepository
-  | PartyRepository.PartyRepository;
+  | Company.CompanyRepository;
 
 /** The one thing they all are, when there is one. */
 const agreed = <A>(all: ReadonlyArray<A>): Option.Option<A> => {
@@ -62,7 +62,7 @@ const orOutage = <A, R>(
 
 const chart = Effect.map(
   Effect.all(
-    { stores: HrStores, parties: PartyRepository.PartyRepository, chart: reporting },
+    { stores: HrStores, parties: PartyStores.from("parties"), chart: reporting },
     { concurrency: 1 },
   ),
   ({ stores: { departments, employees }, parties, chart: { workingNow, managerOf, headOf } }) => {
@@ -77,10 +77,8 @@ const chart = Effect.map(
       Option.match(employee, {
         onNone: () => Effect.succeedNone,
         onSome: ({ partyId }) =>
-          Effect.map(
-            PartyRepository.survivorOf(parties, partyId),
-            (party): Option.Option<Account.Account> =>
-              Audit.isArchived(party) ? Option.none() : Array.head(party.accounts),
+          Effect.map(survivorOf(parties, partyId), (party): Option.Option<Account.Account> =>
+            Audit.isArchived(party) ? Option.none() : Array.head(party.accounts),
           ),
       });
 
@@ -155,4 +153,4 @@ const chart = Effect.map(
 export const layer: Layer.Layer<OrgChart.OrgChart, never, Dependencies> = Layer.effect(
   OrgChart.OrgChart,
   chart,
-).pipe(Layer.provide(HrStores.layer));
+).pipe(Layer.provide([HrStores.layer, PartyStores.layer]));

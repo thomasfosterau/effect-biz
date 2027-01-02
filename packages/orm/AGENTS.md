@@ -1,6 +1,6 @@
 # @thomasfosterau/effect-biz-orm
 
-Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, the catalogue and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
+Stores effect-biz's records in the host's database, on [effect-orm](https://github.com/thomasfosterau/effect-orm). Core defines the services; this package is one provider of them. It holds the base each module's storage is built on, and the storage of the ledger, inventory, purchasing, support tickets, the CRM, HR, sales, the catalogue, parties and approvals, with the durable workflow engine. Guide: [`docs/orm/`](../../docs/orm/README.md).
 
 ## Boundary
 
@@ -93,6 +93,15 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 - **A price list, a rule and a supplier's terms name no merged party** once the subscribers have run. A new party field joins them.
 - **`internal/stores.ts` is not provided to the host**: `Catalogue.layer`, `SupplierCosts.layer`, the subscribers, and the other modules that read products build it for themselves, over the same database.
 
+### Parties (`src/party/`)
+
+- **`internal/lookups.ts` defines `find`**: a party's lookups are stored in the batch that writes it, and a query's are looked up. A new condition goes there, with a case in `tests/party/repositorySuite.ts`. A lookup whose value changes for the same party needs a migration that rewrites the stored ones.
+- **`party_lookups` is derived**, and never read back into a party.
+- **One party holds an identifier, and one an account.** The service checks it, and a unique index holds it, since two concurrent commands can both pass the check.
+- **A merge stages the tombstone's write first**, so that the unique index sees an identifier given up before it is taken. All of it commits as one.
+- **An archived person's account resolves to nobody.**
+- **`internal/stores.ts` is not provided to the host**: `PartyDirectory.layer`, `PartyDirectory.resolver`, and the other modules that read parties build it for themselves, over the same database.
+
 ### Approvals and the workflow engine (`src/workflow/`)
 
 - **Only `Engine` knows which engine it is.** Everything else needs the `WorkflowEngine` service, and core's `engineSuite.ts` runs on each engine.
@@ -127,7 +136,7 @@ Imports core's foundation and its `./sql` modules, `./sql/StorageInternal` and `
 
 ## Tests
 
-`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/`, `tests/hr/`, `tests/sales/`, `tests/catalogue/` and `tests/workflow/` for those modules, over the fixtures of core's tests for the modules beneath it.
+`tests/vouchers.ts` is a sample module with what a ledger asks of storage. `tests/suite.ts` runs it on SQLite, on D1's batch commit (simulated on SQLite) and, with `EFFECT_BIZ_PG_URL`, on Postgres. `tests/ledger/` does the same for the ledger, core's contract for it included, and `tests/inventory/`, `tests/purchasing/`, `tests/service/`, `tests/crm/`, `tests/hr/`, `tests/sales/`, `tests/catalogue/`, `tests/party/` and `tests/workflow/` for those modules, over the fixtures of core's tests for the modules beneath it.
 
 Every suite takes its database from `tests/databases.ts`, whose guard (`tests/tenancy.ts`) reads each statement that runs, and fails the case unless:
 

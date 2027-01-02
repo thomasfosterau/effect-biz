@@ -1,16 +1,18 @@
-import * as Audit from "../../Audit.js";
-import * as EventRecorder from "../../EventRecorder.js";
+/** What becomes of the profiles of parties that are merged. */
+
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import type * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
+import * as ProfileEvent from "@thomasfosterau/effect-biz/party/ProfileEvent";
+import { ProfileCommands as Commands } from "@thomasfosterau/effect-biz/party/ProviderInternal";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Struct from "effect/Struct";
-import type * as Party from "../Party.js";
-import * as Profile from "../Profile.js";
-import * as ProfileEvent from "../ProfileEvent.js";
-import type * as ProfileRepository from "../ProfileRepository.js";
-import * as Commands from "./profileCommands.js";
+import type { PartyStores } from "./stores.js";
 
-type Repositories = ProfileRepository.ProfileRepository["Service"];
+type Repositories = PartyStores["Service"]["profiles"];
 type Recorder = EventRecorder.EventRecorder["Service"];
 
 /** Which of a merge's addresses stands for each. */

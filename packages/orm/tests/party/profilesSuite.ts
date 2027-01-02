@@ -11,10 +11,10 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
-import * as Parties from "../../src/party/Parties.ts";
-import * as Party from "../../src/party/Party.ts";
-import * as Profile from "../../src/party/Profile.ts";
-import * as Profiles from "../../src/party/Profiles.ts";
+import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as Profile from "@thomasfosterau/effect-biz/party/Profile";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import {
   address,
   as,
@@ -23,7 +23,7 @@ import {
   otherTenant,
   person,
   takeEvents,
-} from "./fixtures.ts";
+} from "../../../core/tests/party/fixtures.ts";
 import { type Store, suite } from "./stores.ts";
 
 const aud = Currency.make("AUD");

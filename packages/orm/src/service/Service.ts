@@ -12,6 +12,7 @@
  * @module
  */
 
+import { PartyStores } from "../party/internal/stores.js";
 import { TicketStores, type WithoutTickets } from "./internal/stores.js";
 import * as Internal from "./internal/tables.js";
 import { customerTickets } from "./internal/customerTickets.js";
@@ -23,7 +24,6 @@ import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import type * as Extension from "@thomasfosterau/effect-biz/Extension";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
-import type * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
 import * as CustomerTickets from "@thomasfosterau/effect-biz/service/CustomerTickets";
 import { entityOf } from "@thomasfosterau/effect-biz/service/ProviderInternal";
 import * as Ticket from "@thomasfosterau/effect-biz/service/Ticket";
@@ -50,8 +50,7 @@ export type Dependencies =
   | EventRecorder.EventRecorder
   | Extension.ExtensionRegistry
   | Id.IdGenerator
-  | NumberSequence.NumberSequences
-  | PartyRepository.PartyRepository;
+  | NumberSequence.NumberSequences;
 
 /**
  * The tables of tickets, for `Migrator.run`: list it with
@@ -127,4 +126,4 @@ export const layer = (
       CustomerTickets.CustomerTickets,
       Effect.flatMap(customerTickets, (provider) => CustomerTickets.make(provider, options)),
     ),
-  ).pipe(Layer.provide(TicketStores.layer));
+  ).pipe(Layer.provide([TicketStores.layer, PartyStores.layer]));

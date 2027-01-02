@@ -29,7 +29,6 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Catalogue from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartySql from "@thomasfosterau/effect-biz/party/Sql";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
@@ -49,6 +48,7 @@ import * as InventoryUsage from "@thomasfosterau/effect-biz/catalogue/InventoryU
 import * as ProductCosts from "@thomasfosterau/effect-biz/catalogue/ProductCosts";
 import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
 import * as Workflow from "@thomasfosterau/effect-biz-orm/workflow/Workflow";
+import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 
 const AUD = Currency.make("AUD");
 const one = new Quantity.Quantity({
@@ -95,7 +95,7 @@ const buy = Effect.gen(function* () {
 const program = Effect.gen(function* () {
   yield* Migrator.run([
     Foundation.module,
-    PartySql.module,
+    PartyDirectory.module,
     Catalogue.module,
     Workflow.module,
     Purchasing.module,
@@ -132,7 +132,11 @@ const program = Effect.gen(function* () {
 
 const layer = Purchasing.layer.pipe(
   Layer.provideMerge(
-    Layer.mergeAll(Parties.layer, Catalogue.layer({ rounding: "half-from-zero" }), Workflow.layer),
+    Layer.mergeAll(
+      PartyDirectory.layer,
+      Catalogue.layer({ rounding: "half-from-zero" }),
+      Workflow.layer,
+    ),
   ),
   Layer.provide([
     InventoryUsage.layerNone, // `CatalogueLink.layerUsage`, of inventory
@@ -143,7 +147,6 @@ const layer = Purchasing.layer.pipe(
     EventRecorder.layer.pipe(Layer.provide(SqlOutbox.layer())),
     Authorization.layerPermissive, // allows everything: give your own policies instead
   ]),
-  Layer.provide(PartySql.layer),
   Layer.provideMerge(SqlNumberSequences.layer.pipe(Layer.provideMerge(SqlCompanies.layer))),
   Layer.provideMerge(SqlUnitOfWork.layer()),
   Layer.provideMerge(Testing.layerSqlite), // your own database instead
@@ -161,7 +164,7 @@ Effect.runPromise(
 ).then(console.log); // PO-0001: received, 1 to bill
 ```
 
-Run the migrations with those of the host's other modules, before anything uses purchasing ([Migrations](../sql/migrations.md)). It reads parties, products and units from their modules' repositories, and asks `Approvals` and `SupplierProducts` as the caller.
+Run the migrations with those of the host's other modules, before anything uses purchasing ([Migrations](../sql/migrations.md)). It reads parties, products and units from their modules' tables, and asks `Approvals` and `SupplierProducts` as the caller.
 
 ## Subscribers
 

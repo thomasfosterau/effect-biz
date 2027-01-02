@@ -10,8 +10,6 @@ import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import { expect } from "vite-plus/test";
-import * as Actor from "../../src/Actor.ts";
-import * as Audit from "../../src/Audit.ts";
 import * as Authorization from "../../src/Authorization.ts";
 import type * as BizError from "../../src/BizError.ts";
 import * as CalendarDate from "../../src/CalendarDate.ts";
@@ -25,14 +23,12 @@ import * as Opportunities from "../../src/crm/Opportunities.ts";
 import * as Pipelines from "../../src/crm/Pipelines.ts";
 import * as Segments from "../../src/crm/Segments.ts";
 import * as Timeline from "../../src/crm/Timeline.ts";
-import { fieldsOf } from "../../src/internal/copying.ts";
 import * as Page from "../../src/Page.ts";
 import * as Parties from "../../src/party/Parties.ts";
 import * as Party from "../../src/party/Party.ts";
-import * as PartyRepository from "../../src/party/PartyRepository.ts";
 import * as TimelineSource from "../../src/party/TimelineSource.ts";
 import * as Tenancy from "../../src/Tenancy.ts";
-import { callEverything, implementationOf, sampleOf, StandIn } from "../provider.fixtures.ts";
+import { callEverything, implementationOf, StandIn } from "../provider.fixtures.ts";
 import { clients, HostApi, hostOver, rpcs, signIn, tenant, user } from "./Api.fixtures.ts";
 
 /** Ana does everything; Lee does nothing. */
@@ -289,31 +285,20 @@ const entry = (id: string, hours: number) =>
     record: Option.none(),
   });
 
-/** A stored party, merged into another when one is given. */
-const newParty = Effect.fnUntraced(function* (id: Party.PartyId, mergedInto?: Party.PartyId) {
-  const parties = yield* PartyRepository.PartyRepository;
-  const row = new Party.Party({
-    ...fieldsOf(yield* sampleOf(Party.Party)),
-    id,
-    mergedInto: Option.fromUndefinedOr(mergedInto),
-    audit: yield* Audit.created,
-  });
-  yield* parties.insert(row);
-});
-
 const asAna = <A, E, R>(self: Effect.Effect<A, E, R>) =>
-  self.pipe(Auth.Authorizer.CurrentPrincipal.provide(user("ana")), inCompany);
+  self.pipe(
+    Authorization.withActor(),
+    Auth.Authorizer.CurrentPrincipal.provide(user("ana")),
+    inCompany,
+  );
 
-layer(Layer.merge(PartyRepository.layerMemory, authorizer), { buildPerTest: true })(
-  "a timeline over any sources",
-  (it) => {
-    it.effect("puts them in one order, and a page starts where the last one ended", () =>
-      Effect.gen(function* () {
-        yield* newParty(partyId(1));
-        yield* newParty(partyId(2), partyId(1));
-        yield* newParty(partyId(3), partyId(2));
-        const asked = yield* Ref.make(HashSet.empty<Party.PartyId>());
-        const { forParty } = yield* Timeline.make([
+layer(authorizer, { buildPerTest: true })("a timeline over any sources", (it) => {
+  it.effect("puts them in one order, and a page starts where the last one ended", () =>
+    Effect.gen(function* () {
+      const everyone = Array.make(partyId(1), partyId(2), partyId(3));
+      const asked = yield* Ref.make(HashSet.empty<Party.PartyId>());
+      const { forParty } = yield* Timeline.make(
+        [
           TimelineSource.fromEntries("sales", (id) =>
             Effect.as(
               Ref.update(asked, HashSet.add(id)),
@@ -325,52 +310,51 @@ layer(Layer.merge(PartyRepository.layerMemory, authorizer), { buildPerTest: true
               id === partyId(1) ? [entry("i2", 5), entry("i1", 3), entry("p1", 3)] : [],
             ),
           ),
-        ]);
-        const from = (
-          limit: number,
-          cursor?: Page.Cursor,
-        ): Effect.Effect<ReadonlyArray<string>, BizError.BizError, Parties.CallContext> =>
-          Effect.gen(function* () {
-            const { items, nextCursor } = yield* forParty(
-              partyId(3),
-              {},
-              { limit, ...(cursor !== undefined && { cursor }) },
-            );
-            const later = yield* Option.match(nextCursor, {
-              onNone: () => Effect.succeed([]),
-              onSome: (next) => from(limit, next),
-            });
-
-            return Array.appendAll(
-              Array.map(items, ({ id }) => id),
-              later,
-            );
+        ],
+        () => Effect.succeed(everyone),
+      );
+      const from = (
+        limit: number,
+        cursor?: Page.Cursor,
+      ): Effect.Effect<ReadonlyArray<string>, BizError.BizError, Parties.CallContext> =>
+        Effect.gen(function* () {
+          const { items, nextCursor } = yield* forParty(
+            partyId(3),
+            {},
+            { limit, ...(cursor !== undefined && { cursor }) },
+          );
+          const later = yield* Option.match(nextCursor, {
+            onNone: () => Effect.succeed([]),
+            onSome: (next) => from(limit, next),
           });
-        const inOrder = ["i2", "i1", "p1", "o1", "o2", "q1"];
-        expect(yield* from(10)).toEqual(inOrder);
-        expect(
-          yield* Effect.forEach([1, 2, 3, 4, 5], (limit) => from(limit), { concurrency: 1 }),
-        ).toEqual(Array.makeBy(5, () => inOrder));
-        // Whoever was merged into the party counts, however many merges ago.
-        expect(globalThis.Array.from(yield* Ref.get(asked)).toSorted()).toEqual([
-          partyId(1),
-          partyId(2),
-          partyId(3),
-        ]);
-        const invalid = yield* Effect.flip(
-          forParty(partyId(1), {}, { cursor: Page.Cursor.make("nonsense") }),
-        );
-        expect(invalid._tag).toBe("ValidationError");
-      }).pipe(asAna, Actor.withActor(Actor.system("test"))),
-    );
 
-    it.effect("dies when two sources share a name", () =>
-      Effect.gen(function* () {
-        const source = TimelineSource.fromEntries("sales", () => Effect.succeed([]));
-        const exit = yield* Effect.exit(Timeline.make([source, source]));
-        expect(exit).toMatchObject({ _tag: "Failure" });
-        expect(String(exit)).toContain("share a name: sales, sales");
-      }),
-    );
-  },
-);
+          return Array.appendAll(
+            Array.map(items, ({ id }) => id),
+            later,
+          );
+        });
+      const inOrder = ["i2", "i1", "p1", "o1", "o2", "q1"];
+      expect(yield* from(10)).toEqual(inOrder);
+      expect(
+        yield* Effect.forEach([1, 2, 3, 4, 5], (limit) => from(limit), { concurrency: 1 }),
+      ).toEqual(Array.makeBy(5, () => inOrder));
+      // Whoever was merged into the party counts.
+      expect(globalThis.Array.from(yield* Ref.get(asked)).toSorted()).toEqual(everyone);
+      const invalid = yield* Effect.flip(
+        forParty(partyId(1), {}, { cursor: Page.Cursor.make("nonsense") }),
+      );
+      expect(invalid._tag).toBe("ValidationError");
+    }).pipe(asAna),
+  );
+
+  it.effect("dies when two sources share a name", () =>
+    Effect.gen(function* () {
+      const source = TimelineSource.fromEntries("sales", () => Effect.succeed([]));
+      const exit = yield* Effect.exit(
+        Timeline.make([source, source], (id) => Effect.succeed(Array.make(id))),
+      );
+      expect(exit).toMatchObject({ _tag: "Failure" });
+      expect(String(exit)).toContain("share a name: sales, sales");
+    }),
+  );
+});

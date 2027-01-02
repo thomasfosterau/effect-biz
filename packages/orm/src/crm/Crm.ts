@@ -11,6 +11,8 @@
  * @module
  */
 
+import { mergedWith } from "../party/internal/reads.js";
+import { PartyStores } from "../party/internal/stores.js";
 import { activities } from "./internal/activities.js";
 import { activitySource } from "./internal/activitySource.js";
 import { consents } from "./internal/consents.js";
@@ -34,8 +36,6 @@ import type * as Extension from "@thomasfosterau/effect-biz/Extension";
 import type * as Id from "@thomasfosterau/effect-biz/Id";
 import type * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
 import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
-import type * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
-import type * as ProfileRepository from "@thomasfosterau/effect-biz/party/ProfileRepository";
 import type * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
 import type * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import type * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
@@ -62,9 +62,7 @@ export type Dependencies =
   | Id.IdGenerator
   | LastOrders.LastOrders
   | LeadScoring.LeadScoring
-  | Parties.Parties
-  | PartyRepository.PartyRepository
-  | ProfileRepository.ProfileRepository;
+  | Parties.Parties;
 
 /** The tables of the CRM, for `Migrator.run`: list it with `Foundation.module`. */
 export const module: Migrator.Module = Internal.module;
@@ -105,7 +103,7 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   Layer.effect(Segments.Segments, Effect.flatMap(segments, Segments.make)),
 ).pipe(
   Layer.provideMerge(Layer.effect(Leads.Leads, Effect.flatMap(leads, Leads.make))),
-  Layer.provide(CrmStores.layer),
+  Layer.provide([CrmStores.layer, PartyStores.layer]),
 );
 
 /**
@@ -126,15 +124,15 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
  */
 export const layerTimeline = <E, R>(
   sources: Effect.Effect<ReadonlyArray<TimelineSource.TimelineSource>, E, R>,
-): Layer.Layer<
-  Timeline.Timeline,
-  E,
-  R | WithoutCrm<never> | Auth.Authorizer.Authorizer | PartyRepository.PartyRepository
-> =>
+): Layer.Layer<Timeline.Timeline, E, R | WithoutCrm<never> | Auth.Authorizer.Authorizer> =>
   Layer.effect(
     Timeline.Timeline,
     Effect.gen(function* () {
       const own = yield* CrmStores.from("activities").pipe(CrmStores.provide);
-      return yield* Timeline.make(Array.prepend(yield* sources, activitySource(own)));
+      const parties = yield* PartyStores.from("parties").pipe(PartyStores.provide);
+      return yield* Timeline.make(
+        Array.prepend(yield* sources, activitySource(own)),
+        mergedWith(parties),
+      );
     }),
   );

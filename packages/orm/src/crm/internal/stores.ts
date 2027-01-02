@@ -12,8 +12,7 @@ import {
   SegmentCommands,
 } from "@thomasfosterau/effect-biz/crm/ProviderInternal";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
-import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
+import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import type * as TimelineSource from "@thomasfosterau/effect-biz/party/TimelineSource";
 import * as Column from "@thomasfosterau/effect-biz/sql/Column";
 import * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
@@ -71,9 +70,7 @@ const lookupsOfLead = (lead: Lead.Lead): ReadonlyArray<Lookup> => [
   ...Array.map(Option.toArray(lead.email), (email) =>
     lookup("lead-email", LeadCommands.emailKey(email)),
   ),
-  ...Array.map(Option.toArray(lead.phone), (phone) =>
-    lookup("lead-phone", PartyRepository.phoneKey(phone)),
-  ),
+  ...Array.map(Option.toArray(lead.phone), (phone) => lookup("lead-phone", Party.phoneKey(phone))),
   ...Array.flatMap(Option.toArray(lead.conversion), ({ partyId, contactId }) =>
     Array.map([partyId, ...Option.toArray(contactId)], (id) => lookup("lead-party", id)),
   ),
@@ -213,9 +210,7 @@ const leadConditions = (
     Option.map(given(email), (value) =>
       withAny([lookup("lead-email", LeadCommands.emailKey(value))]),
     ),
-    Option.map(given(phone), (value) =>
-      withAny([lookup("lead-phone", PartyRepository.phoneKey(value))]),
-    ),
+    Option.map(given(phone), (value) => withAny([lookup("lead-phone", Party.phoneKey(value))])),
     Option.map(given(party), (id) => withAny([lookup("lead-party", id)])),
     Option.map(given(owner), (account) => Effect.succeed(heldBy("owner", [account]))),
     Option.map(given(isOpen), (open) =>

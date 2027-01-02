@@ -1,61 +1,44 @@
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Api from "@thomasfosterau/effect-biz/Api";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as JsonApi from "@thomasfosterau/effect-biz/JsonApi";
-import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as PartiesHttpApi from "@thomasfosterau/effect-biz/party/HttpApi";
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import type * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as PartiesRpc from "@thomasfosterau/effect-biz/party/Rpc";
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
-import * as Idempotency from "@thomasfosterau/effect-jsonapi/Idempotency";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as Layer from "effect/Layer";
-import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcTest from "effect/rpc/RpcTest";
-import * as PartiesHttpApi from "../../src/party/HttpApi.ts";
-import * as PartiesRpc from "../../src/party/Rpc.ts";
-import { layerWith, tenant } from "./fixtures.ts";
-import { memory } from "./stores.ts";
+import { sendRpcTo, signInTo, surfaces } from "../host.fixtures.ts";
+import { tenant } from "./fixtures.ts";
 
 /** A host that serves the parties. */
 export const HostApi = HttpApi.make("host").add(PartiesHttpApi.PartyGroup);
 
-const ana = Auth.Entity.ref("User", "ana");
+/** Makes the requests that follow come from a principal of the current company. */
+export const signIn = signInTo(tenant);
 
-/** Who every request is from. */
-const caller: Api.Caller = {
-  tenantId: tenant,
-  companyId: Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000c1"),
-  actor: Authorization.toActor(ana),
-  principal: ana,
-};
+/** A user of the host's. */
+export const user = (id: string) => Auth.Entity.ref("User", id);
 
-/** The party services over both surfaces, in memory, for a caller whom the authoriser decides on. */
-export const hostWith = (authorizer: Layer.Layer<Auth.Authorizer.Authorizer>) => {
-  const services = layerWith(authorizer).pipe(Layer.provideMerge(memory.layer));
-  return Layer.merge(
+/** The services of parties over both surfaces. */
+export const hostOver = <A, E>(services: Layer.Layer<Parties.Parties | Profiles.Profiles | A, E>) =>
+  Layer.merge(
     HttpApiBuilder.group(HostApi, "parties", (handlers) =>
       handlers.handleAll(PartiesHttpApi.partyHandlers),
     ).pipe(HttpRouter.provideRequest(services)),
     PartiesRpc.layer,
-  ).pipe(
-    Layer.provideMerge(
-      Layer.mergeAll(
-        JsonApi.layer,
-        Api.layerRpc,
-        RpcSerialization.layerJson,
-        JsonApi.layerIdempotency(Idempotency.memoryStore()),
-      ),
-    ),
-    Layer.provideMerge(Layer.merge(Api.layerCaller(caller), services)),
-  );
-};
+  ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
+
+/** Every RPC of parties. */
+export const rpcs = PartiesRpc.PartyRpcs;
 
 /** A typed client of each surface. */
 export const clients = Effect.all(
-  {
-    http: Effect.map(Testing.httpClient(HostApi, ["parties"]), ({ parties }) => parties),
-    rpc: RpcTest.makeClient(PartiesRpc.PartyRpcs),
-  },
+  { http: Testing.httpClient(HostApi, ["parties"]), rpc: RpcTest.makeClient(rpcs) },
   { concurrency: 1 },
 );
+
+/** Sends an RPC as JSON over HTTP, as a client that no type holds. */
+export const sendRpc = sendRpcTo(rpcs);

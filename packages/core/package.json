@@ -1422,10 +1422,6 @@
       "types": "./dist/party/PartyEvent.d.ts",
       "default": "./dist/party/PartyEvent.js"
     },
-    "./party/PartyRepository": {
-      "types": "./dist/party/PartyRepository.d.ts",
-      "default": "./dist/party/PartyRepository.js"
-    },
     "./party/PartySnapshot": {
       "types": "./dist/party/PartySnapshot.d.ts",
       "default": "./dist/party/PartySnapshot.js"
@@ -1438,21 +1434,17 @@
       "types": "./dist/party/ProfileEvent.d.ts",
       "default": "./dist/party/ProfileEvent.js"
     },
-    "./party/ProfileRepository": {
-      "types": "./dist/party/ProfileRepository.d.ts",
-      "default": "./dist/party/ProfileRepository.js"
-    },
     "./party/Profiles": {
       "types": "./dist/party/Profiles.d.ts",
       "default": "./dist/party/Profiles.js"
     },
+    "./party/ProviderInternal": {
+      "types": "./dist/party/ProviderInternal.d.ts",
+      "default": "./dist/party/ProviderInternal.js"
+    },
     "./party/Rpc": {
       "types": "./dist/party/Rpc.d.ts",
       "default": "./dist/party/Rpc.js"
-    },
-    "./party/Sql": {
-      "types": "./dist/party/Sql.d.ts",
-      "default": "./dist/party/Sql.js"
     },
     "./party/TimelineSource": {
       "types": "./dist/party/TimelineSource.d.ts",
