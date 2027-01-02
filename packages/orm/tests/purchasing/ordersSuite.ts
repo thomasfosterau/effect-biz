@@ -492,7 +492,13 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
         });
         const sold = yield* sales.create({
           customerId,
-          lines: [{ ...lineFor(mug, "2", "DZN"), isDropship: true }],
+          lines: [
+            {
+              ...lineFor(mug, "2", "DZN"),
+              isDropship: true,
+              dimensions: { project: tower },
+            },
+          ],
         });
         yield* sales.confirm(sold.id);
         yield* handleAll(yield* DropshipSubscriber.requestDropships);
@@ -506,6 +512,7 @@ export const ordersSuite = <Failure>(storage: Storage<Failure>): void =>
           "dropship",
           "24 EA",
         ]);
+        expect(at(order, 0).dimensions).toEqual({ project: tower });
         expect(Option.map(order.shipTo, ({ partyId }) => partyId)).toEqual(Option.some(customerId));
         expect((yield* orders.find({ salesOrderIds: [sold.id] })).items).toHaveLength(1);
         expect((yield* orders.find({ customerIds: [customerId] })).items).toHaveLength(1);

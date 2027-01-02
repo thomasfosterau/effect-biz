@@ -6,6 +6,7 @@ import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import {
@@ -97,7 +98,7 @@ const serviceOf = ({
     );
     return yield* Effect.forEach(
       inputs,
-      ({ variantId, description = "", quantity, deliverTo }) =>
+      ({ variantId, description = "", quantity, deliverTo, dimensions = DimensionSet.empty }) =>
         Effect.gen(function* () {
           const name =
             variantId === undefined
@@ -114,6 +115,7 @@ const serviceOf = ({
             ),
             requisition: Option.none(),
             sales: Option.none(),
+            dimensions,
             award: Option.none(),
           } satisfies RequestForQuotation.RfqLine;
         }),
@@ -147,6 +149,7 @@ const serviceOf = ({
             deliverTo: Option.orElse(line.deliverTo, () => requisition.deliverTo),
             requisition: Option.some({ requisitionId: id, lineId: line.id }),
             sales: line.sales,
+            dimensions: line.dimensions,
             award: Option.none(),
           }),
         ),

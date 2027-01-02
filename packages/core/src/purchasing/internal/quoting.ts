@@ -252,5 +252,6 @@ export const wantedOfQuote = (
   ...(Option.isSome(quote.note) && { note: quote.note.value }),
   ...(Option.isSome(expectedOn) && { expectedOn: expectedOn.value }),
   ...(Option.isSome(line.sales) && { sales: line.sales.value }),
+  dimensions: line.dimensions,
   ...(Option.isSome(line.requisition) && { requisition: line.requisition.value }),
 });

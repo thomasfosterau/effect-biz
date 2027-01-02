@@ -875,7 +875,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
             "type": "string",
           },
           "dimensions": {
-            "$ref": "#/components/schemas/DimensionSet_1",
+            "$ref": "#/components/schemas/DimensionSet",
           },
           "discount": {
             "$ref": "#/components/schemas/FractionEncoded",
@@ -1526,7 +1526,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "additionalProperties": false,
                               "properties": {
                                 "dimensions": {
-                                  "$ref": "#/components/schemas/DimensionSet_1",
+                                  "$ref": "#/components/schemas/DimensionSet",
                                 },
                                 "discount": {
                                   "anyOf": [
@@ -2653,7 +2653,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "additionalProperties": false,
                                 "properties": {
                                   "dimensions": {
-                                    "$ref": "#/components/schemas/DimensionSet_1",
+                                    "$ref": "#/components/schemas/DimensionSet",
                                   },
                                   "discount": {
                                     "anyOf": [
@@ -3521,6 +3521,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "minLength": 1,
                           "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                           "type": "string",
+                        },
+                        "dimensions": {
+                          "$ref": "#/components/schemas/DimensionSet_1",
                         },
                         "estimatedPrice": {
                           "anyOf": [
@@ -4604,6 +4607,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                           "type": "string",
                         },
+                        "dimensions": {
+                          "$ref": "#/components/schemas/DimensionSet_1",
+                        },
                         "id": {
                           "allOf": [
                             {
@@ -5138,6 +5144,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
             "type": "string",
           },
+          "dimensions": {
+            "$ref": "#/components/schemas/DimensionSet",
+          },
           "estimatedPrice": {
             "$ref": "#/components/schemas/PriceEncoded",
           },
@@ -5289,6 +5298,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
             "minLength": 1,
             "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
             "type": "string",
+          },
+          "dimensions": {
+            "$ref": "#/components/schemas/DimensionSet",
           },
           "quantity": {
             "$ref": "#/components/schemas/PurchasedQuantityEncoded",
@@ -5927,7 +5939,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
             "type": "string",
           },
           "dimensions": {
-            "$ref": "#/components/schemas/DimensionSet",
+            "$ref": "#/components/schemas/DimensionSet_1",
           },
           "discount": {
             "anyOf": [
@@ -7115,7 +7127,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                           "additionalProperties": false,
                                           "properties": {
                                             "dimensions": {
-                                              "$ref": "#/components/schemas/DimensionSet_1",
+                                              "$ref": "#/components/schemas/DimensionSet",
                                             },
                                             "discount": {
                                               "anyOf": [
@@ -8506,7 +8518,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                         "additionalProperties": false,
                                         "properties": {
                                           "dimensions": {
-                                            "$ref": "#/components/schemas/DimensionSet_1",
+                                            "$ref": "#/components/schemas/DimensionSet",
                                           },
                                           "discount": {
                                             "anyOf": [
@@ -9777,7 +9789,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                         "additionalProperties": false,
                                         "properties": {
                                           "dimensions": {
-                                            "$ref": "#/components/schemas/DimensionSet_1",
+                                            "$ref": "#/components/schemas/DimensionSet",
                                           },
                                           "discount": {
                                             "anyOf": [
@@ -11224,7 +11236,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                         "additionalProperties": false,
                                         "properties": {
                                           "dimensions": {
-                                            "$ref": "#/components/schemas/DimensionSet_1",
+                                            "$ref": "#/components/schemas/DimensionSet",
                                           },
                                           "discount": {
                                             "anyOf": [
@@ -11922,7 +11934,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "type": "string",
                       },
                       "dimensions": {
-                        "$ref": "#/components/schemas/DimensionSet_1",
+                        "$ref": "#/components/schemas/DimensionSet",
                       },
                       "discount": {
                         "$ref": "#/components/schemas/FractionEncoded",
@@ -12184,7 +12196,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "additionalProperties": false,
                           "properties": {
                             "dimensions": {
-                              "$ref": "#/components/schemas/DimensionSet_1",
+                              "$ref": "#/components/schemas/DimensionSet",
                             },
                             "discount": {
                               "anyOf": [
@@ -14315,7 +14327,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "type": "string",
                               },
                               "dimensions": {
-                                "$ref": "#/components/schemas/DimensionSet",
+                                "$ref": "#/components/schemas/DimensionSet_1",
                               },
                               "discount": {
                                 "anyOf": [
@@ -16050,7 +16062,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     "additionalProperties": false,
                     "properties": {
                       "dimensions": {
-                        "$ref": "#/components/schemas/DimensionSet_1",
+                        "$ref": "#/components/schemas/DimensionSet",
                       },
                       "discount": {
                         "anyOf": [
@@ -16670,6 +16682,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                       "minLength": 1,
                                       "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                       "type": "string",
+                                    },
+                                    "dimensions": {
+                                      "$ref": "#/components/schemas/DimensionSet_1",
                                     },
                                     "estimatedPrice": {
                                       "anyOf": [
@@ -17694,6 +17709,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                     "type": "string",
                                   },
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
+                                  },
                                   "estimatedPrice": {
                                     "anyOf": [
                                       {
@@ -18601,6 +18619,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "minLength": 1,
                                     "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                     "type": "string",
+                                  },
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
                                   },
                                   "estimatedPrice": {
                                     "anyOf": [
@@ -19678,6 +19699,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                     "type": "string",
                                   },
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
+                                  },
                                   "estimatedPrice": {
                                     "anyOf": [
                                       {
@@ -20347,6 +20371,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
+                      },
+                      "dimensions": {
+                        "$ref": "#/components/schemas/DimensionSet",
                       },
                       "estimatedPrice": {
                         "$ref": "#/components/schemas/PriceEncoded",
@@ -21921,6 +21948,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
+                      },
+                      "dimensions": {
+                        "$ref": "#/components/schemas/DimensionSet",
                       },
                       "estimatedPrice": {
                         "anyOf": [
@@ -23703,6 +23733,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                       "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                       "type": "string",
                                     },
+                                    "dimensions": {
+                                      "$ref": "#/components/schemas/DimensionSet_1",
+                                    },
                                     "id": {
                                       "allOf": [
                                         {
@@ -24563,6 +24596,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                     "type": "string",
                                   },
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
+                                  },
                                   "id": {
                                     "allOf": [
                                       {
@@ -25364,6 +25400,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "minLength": 1,
                                     "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                     "type": "string",
+                                  },
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
                                   },
                                   "id": {
                                     "allOf": [
@@ -26227,6 +26266,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                     "type": "string",
                                   },
+                                  "dimensions": {
+                                    "$ref": "#/components/schemas/DimensionSet_1",
+                                  },
                                   "id": {
                                     "allOf": [
                                       {
@@ -26901,6 +26943,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
+                      },
+                      "dimensions": {
+                        "$ref": "#/components/schemas/DimensionSet",
                       },
                       "quantity": {
                         "$ref": "#/components/schemas/PurchasedQuantityEncoded",

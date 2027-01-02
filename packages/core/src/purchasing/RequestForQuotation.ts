@@ -17,6 +17,7 @@ import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
 import * as Currency from "../Currency.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Extension from "../Extension.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
@@ -88,6 +89,8 @@ export const RfqLine = Schema.Struct({
   requisition: Schema.OptionFromNullOr(Document.RequisitionLink),
   /** The sales order's line it is for. */
   sales: Schema.OptionFromNullOr(Document.SalesLink),
+  /** What its figures are told apart by, such as its cost centre: the lines of its order have them too. */
+  dimensions: DimensionSet.Field,
   /** Who won it. */
   award: Schema.OptionFromNullOr(Award),
 });
@@ -180,6 +183,8 @@ export const LineInput = Schema.Struct({
   quantity: Document.PositiveQuantity,
   /** Where it goes. */
   deliverTo: Schema.optionalKey(Document.Destination),
+  /** What its figures are told apart by, such as its cost centre: the lines of its order have them too. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
 }).check(
   Schema.makeFilter(
     ({ variantId, description }) =>

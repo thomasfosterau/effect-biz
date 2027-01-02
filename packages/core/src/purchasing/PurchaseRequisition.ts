@@ -24,6 +24,7 @@ import * as Category from "../catalogue/Category.js";
 import * as Product from "../catalogue/Product.js";
 import * as Currency from "../Currency.js";
 import * as DomainEvent from "../DomainEvent.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Extension from "../Extension.js";
 import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
@@ -101,6 +102,8 @@ export const RequisitionLine = Schema.Struct({
   note: Schema.OptionFromNullOr(Document.Text),
   /** The sales order's line it is for. */
   sales: Schema.OptionFromNullOr(Document.SalesLink),
+  /** What its figures are told apart by, such as its cost centre: the lines of its order have them too. */
+  dimensions: DimensionSet.Field,
   /** The request for quotation it is in. */
   rfqId: Schema.OptionFromNullOr(Document.RequestForQuotationId),
   /** The purchase order it is on. */
@@ -211,6 +214,8 @@ export const LineInput = Schema.Struct({
   note: Schema.optionalKey(Document.Text),
   /** The sales order's line it is for. */
   sales: Schema.optionalKey(Document.SalesLink),
+  /** What its figures are told apart by, such as its cost centre: the lines of its order have them too. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
 }).check(
   Schema.makeFilter(
     ({ variantId, description }) =>
@@ -242,6 +247,8 @@ export const LineUpdate = Schema.Struct({
   deliverTo: Schema.optionalKey(Schema.OptionFromNullOr(Document.Destination)),
   /** A remark on it. */
   note: Schema.optionalKey(Schema.OptionFromNullOr(Document.Text)),
+  /** Its dimensions, in place of those it has. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
 });
 
 /** What to change of a line. */

@@ -1,6 +1,7 @@
 /** What requests for quotation do, whatever stores their data. */
 import { expect } from "vite-plus/test";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as SupplierProducts from "@thomasfosterau/effect-biz/catalogue/SupplierProducts";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Array from "effect/Array";
@@ -28,6 +29,8 @@ import {
 } from "./fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 
+const tower = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-000000000001");
+
 const usd = Currency.make("USD");
 
 /** Mugs, nibs and a kiln that a requisition asks for, out to Clay, Kiln and one other. */
@@ -40,7 +43,7 @@ const asked = Effect.fnUntraced(function* () {
     department: "studio",
     deliverTo: sydney,
     lines: [
-      lineFor(range.mug, "10"),
+      { ...lineFor(range.mug, "10"), dimensions: { project: tower } },
       lineFor(range.nib, "12"),
       { description: "Small kiln", quantity: quantity("1"), estimatedPrice: money("900") },
     ],
@@ -179,6 +182,9 @@ export const quotationsSuite = <Failure>(storage: Storage<Failure>): void =>
           ],
           ["draft", "kiln", "studio", [["20 EA", "2 AUD"]], "40 AUD"],
         ]);
+        expect(
+          Array.map(made, ({ lines }) => Array.map(lines, ({ dimensions }) => dimensions)),
+        ).toEqual([[{ project: tower }, {}], [{}]]);
         expect(Option.getOrNull(at(first(made), 0).expectedOn)).toBe("1970-01-05");
         const over = yield* requests.get(id);
         expect(over.status).toBe("closed");

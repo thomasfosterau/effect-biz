@@ -40,6 +40,7 @@ const Work = Schema.Struct({
   lineId: Line.LineId,
   kind: Line.Kind,
   requestedOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
+  dimensions: DimensionSet.Field,
   /** What to ship or do, in base units, what has shipped included. */
   parts: Schema.Array(
     Schema.Struct({
@@ -98,9 +99,10 @@ export const fulfilmentOf = (
   shippingMethod: order.shippingMethod,
   requestedOn: order.requestedOn,
   shouldShipComplete: order.shouldShipComplete,
-  lines: Array.map(lines, ({ id, kind, requestedOn, parts }) => ({
+  lines: Array.map(lines, ({ id, kind, requestedOn, dimensions, parts }) => ({
     lineId: id,
     kind,
+    dimensions,
     requestedOn: Option.orElse(requestedOn, () => order.requestedOn),
     parts: Array.map(parts, ({ variantId, productId, quantity }) => ({
       variantId,
