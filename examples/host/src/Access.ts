@@ -72,6 +72,8 @@ import * as Checklists from "@thomasfosterau/effect-biz/hr/Checklists";
 import * as ChecklistTemplates from "@thomasfosterau/effect-biz/hr/ChecklistTemplates";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
+import * as LeaveLedger from "@thomasfosterau/effect-biz/hr/LeaveLedger";
+import * as LeaveTypes from "@thomasfosterau/effect-biz/hr/LeaveTypes";
 import * as PersonalRecords from "@thomasfosterau/effect-biz/hr/PersonalRecords";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import * as Adjustments from "@thomasfosterau/effect-biz/inventory/Adjustments";
@@ -292,6 +294,8 @@ const model = Authorization.model({
     EmploymentContracts.actions,
     Checklists.actions,
     ChecklistTemplates.actions,
+    LeaveLedger.actions,
+    LeaveTypes.actions,
     PersonalRecords.actions,
     Departments.actions,
     Positions.actions,

@@ -201,7 +201,7 @@ layer(host)("importers of people", (it) => {
       payPer: "hour",
       currency: "AUD",
     };
-    const terms: EmploymentContract.Terms = {
+    const terms: Omit<EmploymentContract.Terms, "region"> = {
       employmentType: "part-time",
       hours: {
         perWeek: decimal("15"),
@@ -229,7 +229,7 @@ layer(host)("importers of people", (it) => {
             ...fieldsOf(sample),
             startsOn: day("2026-01-05"),
             endsOn,
-            terms,
+            terms: { ...terms, region: Option.none() },
             variations: [],
           }),
       );

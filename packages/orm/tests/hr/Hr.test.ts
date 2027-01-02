@@ -2,6 +2,7 @@
 import { batch, sqlite } from "../databases.ts";
 import { checklistSuite } from "./checklistSuite.ts";
 import { contractSuite } from "./contractSuite.ts";
+import { leaveSuite } from "./leaveSuite.ts";
 import { hrSuite } from "./suite.ts";
 
 hrSuite(sqlite);
@@ -10,3 +11,5 @@ contractSuite(sqlite);
 contractSuite(batch);
 checklistSuite(sqlite);
 checklistSuite(batch);
+leaveSuite(sqlite);
+leaveSuite(batch);

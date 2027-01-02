@@ -10,12 +10,15 @@ import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as Employees from "@thomasfosterau/effect-biz/hr/Employees";
 import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
 import * as EmploymentContracts from "@thomasfosterau/effect-biz/hr/EmploymentContracts";
+import * as LeaveEntry from "@thomasfosterau/effect-biz/hr/LeaveEntry";
+import * as LeaveRules from "@thomasfosterau/effect-biz/hr/LeaveRules";
 import * as Positions from "@thomasfosterau/effect-biz/hr/Positions";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
+import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
 import * as SecretStore from "@thomasfosterau/effect-biz/SecretStore";
 import * as Foundation from "../../src/sql/Foundation.ts";
 import * as Migrator from "../../src/sql/Migrator.ts";
@@ -25,6 +28,7 @@ import * as SqlOutbox from "../../src/sql/SqlOutbox.ts";
 import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as ChartPort from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as Array from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -76,9 +80,41 @@ const layerVault = Layer.effect(
   ),
 );
 
+/** Five days on the first of each year, when what is left of the last year's is lost. */
+const yearly: LeaveRules.Rule = ({ days, opening, entries }) =>
+  Effect.sync(() => {
+    const on = day(`${CalendarDate.year(days.to)}-01-01`);
+    if (on < days.from) return [];
+    const left = BigDecimal.sum(
+      opening,
+      LeaveEntry.totalOf(Array.filter(entries, (each) => each.on < on)),
+    );
+    return [
+      { kind: "forfeiture", on, amount: left },
+      { kind: "accrual", on, amount: Decimal.make("5"), note: "Five days a year" },
+    ];
+  });
+
+/** The leave rules of the host: no country's. */
+const rules = LeaveRules.layer({
+  "test.annual": LeaveRules.proportional({
+    leave: Decimal.make("4"),
+    per: Decimal.make("52"),
+    rounding: new Rounding.RoundingPolicy({ mode: "half-even", scale: 4 }),
+  }),
+  "test.yearly": yearly,
+  "test.broken": ({ days: { to } }) =>
+    Effect.succeed([{ kind: "accrual", on: CalendarDate.addDays(to, 1), amount: Decimal.one }]),
+});
+
 /** HR and the chart it gives approvals, over the parties and companies of a database. */
 export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
-  Layer.mergeAll(Hr.layer, Hr.layerTaxNumbers, OrgChart.layer).pipe(
+  Layer.mergeAll(
+    Hr.layer,
+    Hr.layerTaxNumbers,
+    Hr.layerLeave.pipe(Layer.provide(rules)),
+    OrgChart.layer,
+  ).pipe(
     Layer.provideMerge(layerVault),
     Layer.provideMerge(PartyDirectory.layer),
     Layer.provideMerge(EventRecorder.layer),

@@ -15,6 +15,7 @@
 
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
+import * as Country from "../Country.js";
 import * as Decimal from "../Decimal.js";
 import * as Id from "../Id.js";
 import { fieldsOf } from "../internal/copying.js";
@@ -25,6 +26,7 @@ import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as O from "effect/Order";
@@ -209,6 +211,43 @@ export const hoursOn = (
   );
 };
 
+/** A fifth. */
+const PER_WEEKDAY = Decimal.make("0.2");
+
+/**
+ * The hours that somebody ordinarily works on a day: by their pattern, or
+ * without one a fifth of the week's on each day from Monday to Friday. It
+ * knows of no public holiday.
+ *
+ * @example
+ * ```ts
+ * import { Option } from "effect";
+ * import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+ * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+ * import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
+ *
+ * const hours = { perWeek: Decimal.make("38"), pattern: Option.none() };
+ * const on = (day: string) =>
+ *   Decimal.format(
+ *     EmploymentContract.ordinaryHoursOn(hours, CalendarDate.CalendarDate.make(day)),
+ *     1,
+ *   );
+ *
+ * console.log(on("2026-02-02"), on("2026-02-07")); // Some("7.6") Some("0.0")
+ * ```
+ */
+export const ordinaryHoursOn = (
+  { perWeek, pattern }: WorkingHours,
+  day: CalendarDate.CalendarDate,
+): Hours =>
+  Option.match(pattern, {
+    onNone: () =>
+      CalendarDate.weekday(day) % 6 === 0
+        ? Decimal.zero
+        : BigDecimal.multiply(perWeek, PER_WEEKDAY),
+    onSome: (weeks) => hoursOn(weeks, day),
+  });
+
 const Text = Schema.Trimmed.check(Schema.isNonEmpty());
 
 /** Something that is kept elsewhere, by the name it has there. */
@@ -256,6 +295,19 @@ export const Notice = Schema.Struct({
 /** How long before the end either side is to say so. */
 export type Notice = typeof Notice.Type;
 
+/** Where somebody works, as far as its public holidays and its laws on leave go. */
+export const Region = Schema.Struct({
+  /** The country. */
+  country: Country.CountryCode,
+  /** The state or the province: its ISO 3166-2 code without the country, such as `"NSW"`. */
+  subdivision: Schema.optionalKey(Text),
+});
+
+/** Where somebody works. */
+export type Region = typeof Region.Type;
+
+const WorkRegion = Schema.OptionFromNullOr(Region);
+
 /** What somebody is employed on. */
 export const Terms = Schema.Struct({
   /** What kind of employment it is. */
@@ -274,6 +326,8 @@ export const Terms = Schema.Struct({
   probationEndsOn: Schema.OptionFromNullOr(CalendarDate.CalendarDate),
   /** The notice that either side gives. */
   notice: Schema.OptionFromNullOr(Notice),
+  /** Where they work, or `None` for the company's country. */
+  region: WorkRegion.pipe(Schema.withDecodingDefaultKey(Effect.succeed(null))),
 });
 
 /** What somebody is employed on. */
@@ -297,6 +351,8 @@ export const Changes = Schema.Struct({
   probationEndsOn: Schema.optionalKey(Terms.fields.probationEndsOn),
   /** The notice, or `None`. */
   notice: Schema.optionalKey(Terms.fields.notice),
+  /** Where they work, or `None` for the company's country. */
+  region: Schema.optionalKey(WorkRegion),
 });
 
 /** What a variation changes. */
@@ -312,6 +368,7 @@ export const Term = Schema.Literals([
   "retirementFund",
   "probationEndsOn",
   "notice",
+  "region",
 ]);
 
 /** The name of a term. */
@@ -462,6 +519,7 @@ const during = (days: Days, { startsOn, endsOn }: Lasting): Option.Option<Days> 
  *       retirementFund: Option.none(),
  *       probationEndsOn: Option.none(),
  *       notice: Option.none(),
+ *       region: Option.none(),
  *     },
  *     variations: [
  *       {

@@ -1,6 +1,6 @@
 # `@thomasfosterau/effect-biz/hr`
 
-Human resources: a company's employees, its departments and positions, who reports to whom, the terms people are employed on, and what is done when they start or leave. Guide: [`docs/hr/`](../../../../docs/hr/).
+Human resources: a company's employees, its departments and positions, who reports to whom, the terms people are employed on, the leave they have, and what is done when they start or leave. Guide: [`docs/hr/`](../../../../docs/hr/).
 
 ## Boundary
 
@@ -23,11 +23,15 @@ Imports core's foundation (`packages/core/src/*.ts`), the party module, the impo
 - **Every event of a contract says whether it is back-dated**, which back pay starts from.
 - **What a kind of employment, an award or a fund means is not decided here**: each is a name that payroll and the leave rules know.
 - **Why somebody left is no field of `Employee`**, which many may read, and is in no event: only `Employees.finalPay` gives it.
+- **A leave balance is what the entries come to**, never stored. An entry is never changed or removed: what was recorded is reversed, and what a rule made is put right by accruing the same days again (`LeaveRules.correctionsOf`).
+- **No rule of how much leave builds up is here**: each is asked of the `LeaveRules` port by name, and answers for all of the days, as if nothing had been accrued for them. `LeaveRules.proportional` is arithmetic, not law.
+- **Leave is a service and an API group of its own** (`LeaveTypes`, `LeaveLedger`, `LeaveHttpApi`, `LeaveRpc`), which no host gets unasked, as it must give the rules.
+- **A new term of a contract has a default when it is decoded**, as stored contracts lack it.
 - **A checklist keeps its tasks** as the template had them when it started. `nextDueOn` is always `Checklist.nextDue`, and its status is worked out from it.
 - **Checklists go by what the employee is, not by what an event says**, so that events which come late or twice do no harm.
 - **Nothing runs on the day that a task is due**: the host asks for what is overdue.
 - **A personal detail is never in an employee**: it is in `PersonalRecord`, under permissions of its own. A tax number is in the host's `SecretStore` alone, through `TaxNumbers`, which only `TaxNumberImporter` needs and no host gets unasked. Neither is in an event, a log line or an error; `tests/hr/` and `packages/orm/tests/hr/` check it.
-- **Both surfaces call `internal/api.ts`**, and a service's new method goes on each, under one name (`hr.employee.hire`). `tests/hr/Provider.test.ts` checks that they ask the same of a provider.
+- **Both surfaces call `internal/api.ts`**, or `internal/leaveApi.ts`, and a service's new method goes on each, under one name (`hr.employee.hire`). `tests/hr/Provider.test.ts` checks that they ask the same of a provider.
 - **An event carries ids, a department's code, the names of fields and whether the past changed**, never a date, a name or other personal data. `tests/hr/services.test.ts` checks every payload.
 
 ## Terms
@@ -40,6 +44,8 @@ Imports core's foundation (`packages/core/src/*.ts`), the party module, the impo
 - **Contract**: the terms an employee is employed on, from its first day to its last.
 - **Variation**: a change of some terms from a day on, past or to come.
 - **Segment**: days on end on which one employee's terms were the same.
+- **Leave type**: a kind of leave a company gives, and what taking it means.
+- **Leave entry**: one change of how much leave of a type somebody has. **Accruing** records what built up over some days.
 - **Template**: what is to be done for those who start, or leave.
 - **Checklist**: the same for one employee, with what came of each **task**.
 - **Personal record**: an employee's date of birth and emergency contacts.

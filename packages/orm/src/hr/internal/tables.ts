@@ -7,8 +7,11 @@ import * as ChecklistTemplate from "@thomasfosterau/effect-biz/hr/ChecklistTempl
 import * as Department from "@thomasfosterau/effect-biz/hr/Department";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
 import * as EmploymentContract from "@thomasfosterau/effect-biz/hr/EmploymentContract";
+import * as LeaveEntry from "@thomasfosterau/effect-biz/hr/LeaveEntry";
+import * as LeaveType from "@thomasfosterau/effect-biz/hr/LeaveType";
 import * as PersonalRecord from "@thomasfosterau/effect-biz/hr/PersonalRecord";
 import * as Position from "@thomasfosterau/effect-biz/hr/Position";
+import * as EntityRef from "@thomasfosterau/effect-biz/EntityRef";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as TaxNumber from "@thomasfosterau/effect-biz/hr/TaxNumber";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
@@ -16,8 +19,11 @@ import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { isNotNull } from "@thomasfosterau/effect-orm/Expr";
 import { lower } from "@thomasfosterau/effect-orm/Functions";
+import * as OrmColumn from "@thomasfosterau/effect-orm/Column";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
+import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as Migrations from "../../Migrations.js";
 import * as Tables from "../../Tables.js";
 
@@ -187,6 +193,75 @@ const declarePersonal = (declare: Tables.Declare) => ({
   }),
 });
 
+/** An amount of leave as a whole number of its smallest part, which every dialect adds up exactly. */
+const LeaveAmount = Schema.Union([Schema.String, Schema.BigInt, Schema.Int]).pipe(
+  Schema.decodeTo(
+    Schema.toType(LeaveEntry.Amount),
+    SchemaTransformation.transform({
+      decode: (stored) => BigDecimal.make(BigInt(stored), LeaveEntry.scale),
+      encode: (amount) => BigDecimal.scale(amount, LeaveEntry.scale).value.toString(),
+    }),
+  ),
+);
+
+const declareLeave = (declare: Tables.Declare) => {
+  const { fields } = LeaveType.LeaveType;
+  const leaveTypes = declare.entity("hr_leave_types", LeaveType.LeaveTypeId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    code: declare.text(LeaveType.Code),
+    name: declare.text(fields.name),
+    unit: declare.text(LeaveType.Unit),
+    rule: declare.text(LeaveType.RuleName).named("accrual_rule").nullable(),
+    isPaid: declare.boolean(),
+    countsAsService: declare.boolean(),
+    countsForRetirement: declare.boolean(),
+    isPaidOut: declare.boolean(),
+    whenShort: declare.text(LeaveType.WhenShort),
+  });
+  const leaveEntries = declare.entity("hr_leave_entries", LeaveEntry.LeaveEntryId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    employeeId: declare.id(Employee.EmployeeId),
+    leaveTypeId: declare.id(LeaveType.LeaveTypeId),
+    kind: declare.text(LeaveEntry.Kind),
+    on: declare.text(CalendarDate.CalendarDate).named("counts_from"),
+    amount: OrmColumn.custom("bigint", LeaveAmount, { readAs: "text" }),
+    accruedFrom: declare.text(CalendarDate.CalendarDate).nullable(),
+    accruedTo: declare.text(CalendarDate.CalendarDate).nullable(),
+    reverses: declare.id(LeaveEntry.LeaveEntryId).nullable(),
+    source: declare.json(EntityRef.EntityRef).nullable(),
+    note: declare.text(Schema.String).nullable(),
+  });
+  return {
+    leaveTypes,
+    leaveEntries,
+    leaveIndexes: [
+      ...declare.findIndexes(leaveTypes, { name: "text" }),
+      declare.index(
+        leaveTypes,
+        "code_key",
+        [leaveTypes.tenantId, leaveTypes.companyId, lower(leaveTypes.code)],
+        { unique: true },
+      ),
+      ...declare.findIndexes(leaveEntries, { on: "text" }),
+      declare.index(leaveEntries, "account_idx", [
+        leaveEntries.tenantId,
+        leaveEntries.employeeId,
+        leaveEntries.leaveTypeId,
+        leaveEntries.on,
+      ]),
+      declare.index(leaveEntries, "company_idx", [
+        leaveEntries.tenantId,
+        leaveEntries.companyId,
+        leaveEntries.on,
+      ]),
+      declare.index(leaveEntries, "reverses_key", [leaveEntries.tenantId, leaveEntries.reverses], {
+        unique: true,
+        where: isNotNull(leaveEntries.reverses),
+      }),
+    ],
+  };
+};
+
 /** The tables as they are now, for the repositories. */
 export const tables = Tables.make((declare) => {
   const parts = {
@@ -208,6 +283,7 @@ export const tables = Tables.make((declare) => {
     departures: departures.departures,
     departureIndexes: departures.indexes,
     ...declareChecklists(declare),
+    ...declareLeave(declare),
   };
 });
 
@@ -234,6 +310,20 @@ const third = Effect.zipWith(second, tables, (before, { personalRecords, taxNumb
   taxNumbers,
 ]);
 
+/** What the fourth version declares, which never changes. */
+const fourth = Effect.zipWith(
+  third,
+  tables,
+  (before, { departures, departureIndexes, checklistTemplates, checklists, checklistIndexes }) => [
+    ...before,
+    departures,
+    ...departureIndexes,
+    checklistTemplates,
+    checklists,
+    ...checklistIndexes,
+  ],
+);
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "hr",
@@ -242,21 +332,17 @@ export const module = Migrations.make({
     { id: "0001_create_hr", declared: first },
     { id: "0002_create_hr_contracts", declared: second },
     { id: "0003_create_hr_personal_records", declared: third },
+    { id: "0004_create_hr_checklists", declared: fourth },
     {
-      id: "0004_create_hr_checklists",
+      id: "0005_create_hr_leave",
       declared: Effect.zipWith(
-        third,
+        fourth,
         tables,
-        (
-          before,
-          { departures, departureIndexes, checklistTemplates, checklists, checklistIndexes },
-        ) => [
+        (before, { leaveTypes, leaveEntries, leaveIndexes }) => [
           ...before,
-          departures,
-          ...departureIndexes,
-          checklistTemplates,
-          checklists,
-          ...checklistIndexes,
+          leaveTypes,
+          leaveEntries,
+          ...leaveIndexes,
         ],
       ),
     },

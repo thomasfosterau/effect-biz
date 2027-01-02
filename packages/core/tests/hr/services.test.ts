@@ -25,6 +25,10 @@ import * as Currency from "../../src/Currency.ts";
 import * as Decimal from "../../src/Decimal.ts";
 import * as EmploymentContract from "../../src/hr/EmploymentContract.ts";
 import * as EmploymentContracts from "../../src/hr/EmploymentContracts.ts";
+import * as LeaveEntry from "../../src/hr/LeaveEntry.ts";
+import * as LeaveLedger from "../../src/hr/LeaveLedger.ts";
+import * as LeaveType from "../../src/hr/LeaveType.ts";
+import * as LeaveTypes from "../../src/hr/LeaveTypes.ts";
 import * as Money from "../../src/Money.ts";
 import * as Position from "../../src/hr/Position.ts";
 import * as Positions from "../../src/hr/Positions.ts";
@@ -84,6 +88,11 @@ const callsOf = Effect.fnUntraced(function* () {
   const checklists = yield* Checklists.Checklists;
   const checklist = Checklist.ChecklistId.make(uuid);
   const task = Checklist.ChecklistTaskId.make(uuid);
+
+  const types = yield* LeaveTypes.LeaveTypes;
+  const leaveType = LeaveType.LeaveTypeId.make(uuid);
+  const ledger = yield* LeaveLedger.LeaveLedger;
+  const days = { from: day, to: day };
 
   return {
     "ChecklistTemplates.create": templates.create({
@@ -150,6 +159,30 @@ const callsOf = Effect.fnUntraced(function* () {
       employeeIds: [employee],
       days: { from: day, to: day },
     }),
+    "LeaveLedger.accrue": ledger.accrue({ days }),
+    "LeaveLedger.record": ledger.record({
+      employeeId: employee,
+      leaveTypeId: leaveType,
+      kind: "taking",
+      on: day,
+      amount: Decimal.one,
+    }),
+    "LeaveLedger.reverse": ledger.reverse(LeaveEntry.LeaveEntryId.make(uuid)),
+    "LeaveLedger.balances": ledger.balances(employee),
+    "LeaveLedger.statement": ledger.statement(employee, { leaveTypeId: leaveType, days }),
+    "LeaveLedger.find": ledger.find({}),
+    "LeaveLedger.liability": ledger.liability(),
+    "LeaveTypes.create": types.create({
+      code: "annual",
+      name: "Annual leave",
+      unit: "hour",
+      isPaid: true,
+    }),
+    "LeaveTypes.update": types.update(leaveType, { name: "Holidays" }),
+    "LeaveTypes.archive": types.archive(leaveType),
+    "LeaveTypes.restore": types.restore(leaveType),
+    "LeaveTypes.get": types.get(leaveType),
+    "LeaveTypes.find": types.find({}),
     "PersonalRecords.get": records.get(employee),
     "PersonalRecords.set": records.set(employee, { emergencyContacts: [] }),
     "TaxNumbers.get": numbers.get(employee),
@@ -200,6 +233,8 @@ layer(services, { buildPerTest: true })("the services of hr over any provider", 
         HrEvents.DepartmentEvent,
         HrEvents.EmployeeEvent,
         HrEvents.EmploymentContractEvent,
+        HrEvents.LeaveEntryEvent,
+        HrEvents.LeaveTypeEvent,
         HrEvents.PersonalRecordEvent,
         HrEvents.PositionEvent,
         HrEvents.TaxNumberEvent,
@@ -210,9 +245,10 @@ layer(services, { buildPerTest: true })("the services of hr over any provider", 
         Employee.Employee.fields.startsOn,
         dateOfBirth,
         emergencyContacts,
+        LeaveEntry.LeaveEntry.fields.note,
         TaxNumber.SetInput.fields.value,
       ];
-      expect(Array.map(personal, PersonalData.isPersonal)).toEqual([true, true, true, true]);
+      expect(Array.map(personal, PersonalData.isPersonal)).toEqual([true, true, true, true, true]);
     }),
   );
 });

@@ -129,6 +129,7 @@ export const contracts = Effect.map(changing, (stores): EmploymentContracts.Impl
                 retirementFund: Option.none(),
                 probationEndsOn: Option.none(),
                 notice: Option.none(),
+                region: Option.none(),
                 ...terms,
               },
               variations: [],

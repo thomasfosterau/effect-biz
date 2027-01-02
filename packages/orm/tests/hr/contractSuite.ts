@@ -1,5 +1,6 @@
 import { layer } from "@effect/vitest";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Country from "@thomasfosterau/effect-biz/Country";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Employee from "@thomasfosterau/effect-biz/hr/Employee";
@@ -71,6 +72,7 @@ export const contractSuite = <E>({ name, database, guard }: On<E>): void =>
           retirementFund: some("fund-1"),
           probationEndsOn: some(day("1970-07-01")),
           notice: some({ count: 4, unit: "week" }),
+          region: some({ country: Country.CountryCode.make("AU"), subdivision: "NSW" }),
         };
         const started = yield* contracts.start({
           employeeId,
@@ -281,7 +283,7 @@ export const contractSuite = <E>({ name, database, guard }: On<E>): void =>
         expect(yield* refusalOf(employees.finalPay(id))).toBe("hr.not-terminated");
         const endsOn = day("1970-01-31");
         yield* employees.terminate(id, { endsOn, departure: { kind: "resignation" } });
-        const settled = { employeeId: id, companyId, endsOn };
+        const settled = { employeeId: id, companyId, endsOn, leave: [] };
         const resigned = some({ kind: "resignation", reason: Option.none() });
         expect(yield* employees.finalPay(id)).toEqual({
           ...settled,

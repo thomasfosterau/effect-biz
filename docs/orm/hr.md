@@ -149,6 +149,34 @@ console.log(Layer.isLayer(taxNumbers)); // true
 
 Each number is stored under a new reference before the database names it, so a command that fails overwrites nothing. A number that is replaced is then deleted. Where the store refuses that, the command still succeeds and logs a warning with the old `reference`: delete that one yourself. If the database's answer to the commit is lost, `set` fails with `Unavailable` and logs the new `reference`: check whether the employee's record has it, and delete it from the store if not. `remove` deletes the number first, and fails if the store does, so call it again.
 
+## Leave
+
+`Hr.layer` keeps no leave. To keep [leave](../hr/leave.md), provide `Hr.layerLeave` too, over the rules by which it builds up:
+
+```ts
+import { Layer } from "effect";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as LeaveRules from "@thomasfosterau/effect-biz/hr/LeaveRules";
+import * as Rounding from "@thomasfosterau/effect-biz/Rounding";
+import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
+
+export const leave = Hr.layerLeave.pipe(
+  Layer.provide(
+    LeaveRules.layer({
+      "acme.annual": LeaveRules.proportional({
+        leave: Decimal.make("4"),
+        per: Decimal.make("52"),
+        rounding: new Rounding.RoundingPolicy({ mode: "half-even", scale: 4 }),
+      }),
+    }),
+  ),
+);
+
+console.log(Layer.isLayer(leave)); // true
+```
+
+Each employee's accrual is one transaction, so a period of many people is many of them. It is safe to start again after a failure.
+
 ## Merged parties
 
 Give `HrSubscriber.repointMerged` to the host's `Dispatcher`. When a person's two parties are merged, it moves their employments to the one that is left. If both were employed by one company at once, end or archive the employment that isn't theirs.
@@ -157,9 +185,10 @@ Give `HrSubscriber.repointMerged` to the host's `Dispatcher`. When a person's tw
 
 - **One row for each** employee, department and position, in `effect_biz_hr_employees`, `_departments` and `_positions`.
 - **A contract is one row** in `effect_biz_hr_contracts`, with the terms it started on and its variations as JSON. The terms of a day are never stored.
+- **Each change of leave is one row** in `effect_biz_hr_leave_entries`, as a whole number of millionths of an hour or a day, which every database adds up exactly. A balance is added up when it is asked for. Leave types are in `effect_biz_hr_leave_types`.
 - **Why somebody left** is in `effect_biz_hr_departures`, apart from the employee. Its row is archived when they are reinstated.
 - **A checklist is one row** in `effect_biz_hr_checklists`, with its tasks as JSON and the day the next one is due, which is indexed. Templates are in `effect_biz_hr_checklist_templates`.
-- **Changes to the chart, and to contracts, take turns.** Each command first updates the tenant's one row in `effect_biz_hr_charts`, so that two at once can't make two people each other's manager, hire somebody twice, give them two contracts for a day, or start a checklist twice. The later one runs again.
+- **Changes to the chart, to contracts and to leave take turns.** Each command first updates the tenant's one row in `effect_biz_hr_charts`, so that two at once can't make two people each other's manager, hire somebody twice, give them two contracts for a day, take the last of their leave twice, or start a checklist twice. The later one runs again.
 - **Numbers and codes** are unique within a company, a code whatever its case, and archived records keep theirs.
 - **The status and who reports to whom** are worked out when they are asked for, and never stored.
 - **Personal details** are in `effect_biz_hr_personal_records`, as they are: encrypt the database's disk, and limit who can query it. `effect_biz_hr_tax_numbers` has where each tax number is, never the number.
