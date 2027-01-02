@@ -197,6 +197,6 @@ Events carry ids, a department's code, the names of changed fields and whether t
 | `./hr/PersonalRecords`, `./hr/PersonalRecord` | The service of personal details, and the entity. |
 | `./hr/TaxNumbers`, `./hr/TaxNumber` | The service of tax numbers, for a host that keeps them, and where one is. |
 | `./hr/Reporting` | The rule of who reports to whom. |
-| `./hr/DepartmentImporter` | Brings departments in from a file, for [imports](../imports/README.md). |
+| `./hr/DepartmentImporter`, `./hr/PositionImporter`, `./hr/EmployeeImporter`, `./hr/EmploymentContractImporter`, `./hr/PersonalRecordImporter` | Bring a company's people in from files, for [imports](../imports/README.md#a-companys-people). |
 | `./hr/EmployeeEvent`, `./hr/EmploymentContractEvent`, `./hr/DepartmentEvent`, `./hr/PositionEvent`, `./hr/PersonalRecordEvent`, `./hr/TaxNumberEvent` | The events, and their `auditTrail` lists for `AuditTrail.subscriber`. |
 | `./hr/HttpApi`, `./hr/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./hr/HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. Tax numbers are in groups of their own, `TaxNumberGroup` and `TaxNumberRpcs`: add them only if you mean to serve the numbers. |

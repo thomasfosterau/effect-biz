@@ -11,6 +11,7 @@ export * as Parties from "./Parties.js";
 export * as Party from "./Party.js";
 export * as PartyAccess from "./PartyAccess.js";
 export * as PartyEvent from "./PartyEvent.js";
+export * as PartyImporter from "./PartyImporter.js";
 export * as PartySnapshot from "./PartySnapshot.js";
 export * as Profile from "./Profile.js";
 export * as ProfileEvent from "./ProfileEvent.js";

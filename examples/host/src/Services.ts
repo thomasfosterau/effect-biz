@@ -20,6 +20,11 @@ import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
 import * as DepartmentImporter from "@thomasfosterau/effect-biz/hr/DepartmentImporter";
+import * as EmployeeImporter from "@thomasfosterau/effect-biz/hr/EmployeeImporter";
+import * as EmploymentContractImporter from "@thomasfosterau/effect-biz/hr/EmploymentContractImporter";
+import * as PersonalRecordImporter from "@thomasfosterau/effect-biz/hr/PersonalRecordImporter";
+import * as PositionImporter from "@thomasfosterau/effect-biz/hr/PositionImporter";
+import * as PartyImporter from "@thomasfosterau/effect-biz/party/PartyImporter";
 import * as Importer from "@thomasfosterau/effect-biz/imports/Importer";
 import * as Imports from "@thomasfosterau/effect-biz-orm/imports/Imports";
 import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
@@ -202,7 +207,21 @@ export const layer = Layer.mergeAll(
   // What can be brought in from files: add an importer of your own beside the modules'.
   Imports.layer.pipe(
     Layer.provide(files),
-    Layer.provide(Importer.layer(Effect.all([DepartmentImporter.departments], { concurrency: 1 }))),
+    Layer.provide(
+      Importer.layer(
+        Effect.all(
+          [
+            PartyImporter.parties,
+            DepartmentImporter.departments,
+            PositionImporter.positions,
+            EmployeeImporter.employees,
+            EmploymentContractImporter.contracts,
+            PersonalRecordImporter.personalRecords,
+          ],
+          { concurrency: 1 },
+        ),
+      ),
+    ),
     Layer.provideMerge(Hr.layer),
   ),
   Dimensions.layer,

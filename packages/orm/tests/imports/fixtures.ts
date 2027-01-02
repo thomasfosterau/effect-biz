@@ -40,8 +40,8 @@ const importers = Effect.fnUntraced(function* () {
   return [
     {
       ...departments,
-      read: (cells: Importer.Cells) =>
-        Result.map(departments.read(cells), (reading) => ({
+      read: (cells: Importer.Cells, columns: ReadonlyArray<string>) =>
+        Result.map(departments.read(cells, columns), (reading) => ({
           ...reading,
           create: (ids: Importer.Cells) =>
             Effect.tap(reading.create(ids), () =>

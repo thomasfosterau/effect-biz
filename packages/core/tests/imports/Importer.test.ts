@@ -59,7 +59,7 @@ describe("make", () => {
     Effect.gen(function* () {
       // Made for one tenant, and used by another.
       const importer = yield* Importer.make(pets).pipe(as("ana", otherTenant));
-      const reading = yield* Effect.fromResult(importer.read({ tag: "rex" }));
+      const reading = yield* Effect.fromResult(importer.read({ tag: "rex" }, ["tag"]));
       const id = yield* reading.create({ mother: "pet-molly" }).pipe(as("ana"));
       yield* reading.create({}).pipe(as("ana"));
 
@@ -74,7 +74,7 @@ describe("make", () => {
   it.effect("leaves a record as it is when it has no way to change one", () =>
     Effect.gen(function* () {
       const importer = yield* Importer.make(pets);
-      const reading = yield* Effect.fromResult(importer.read({ tag: "rex" }));
+      const reading = yield* Effect.fromResult(importer.read({ tag: "rex" }, ["tag"]));
       yield* reading.update("pet-rex", {}).pipe(as("ana"));
 
       expect(importer.canUpdate).toBe(false);
@@ -92,7 +92,7 @@ describe("make", () => {
             Option.getOrElse(mother, () => "none"),
           ),
       });
-      const reading = yield* Effect.fromResult(importer.read({ tag: "rex" }));
+      const reading = yield* Effect.fromResult(importer.read({ tag: "rex" }, ["tag"]));
       const check = yield* Effect.fromOption(reading.check);
       yield* check({ mother: "pet-molly" }).pipe(as("ana"));
 
@@ -103,7 +103,7 @@ describe("make", () => {
   it.effect("never saves with an id of another kind", () =>
     Effect.gen(function* () {
       const importer = yield* Importer.make(pets);
-      const reading = yield* Effect.fromResult(importer.read({ tag: "rex" }));
+      const reading = yield* Effect.fromResult(importer.read({ tag: "rex" }, ["tag"]));
       const reason = yield* reasonOf(reading.create({ mother: "dog-1" }).pipe(as("ana")));
 
       expect(reason).toContain("SchemaError");
@@ -184,7 +184,9 @@ describe("departments", () => {
       const importer = yield* DepartmentImporter.departments.pipe(
         Effect.provideContext(departments),
       );
-      const reading = yield* Effect.fromResult(importer.read({ code: "OPS", name: "Operations" }));
+      const reading = yield* Effect.fromResult(
+        importer.read({ code: "OPS", name: "Operations" }, ["code", "name", "parent"]),
+      );
       yield* reading.create({ parent }).pipe(as("ana"));
       yield* reading.create({}).pipe(as("ana"));
       yield* reading.update(saved.id, {}).pipe(as("ana"));
