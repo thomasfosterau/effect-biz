@@ -1,4 +1,5 @@
 export * as ApprovalGate from "./ApprovalGate.js";
+export * as Bookings from "./Bookings.js";
 export * as CreditExposure from "./CreditExposure.js";
 export * as Invoicing from "./Invoicing.js";
 export * as Line from "./Line.js";

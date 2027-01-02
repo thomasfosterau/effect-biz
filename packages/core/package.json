@@ -2102,6 +2102,14 @@
       "types": "./dist/sales/ApprovalGate.d.ts",
       "default": "./dist/sales/ApprovalGate.js"
     },
+    "./sales/Bookings": {
+      "types": "./dist/sales/Bookings.d.ts",
+      "default": "./dist/sales/Bookings.js"
+    },
+    "./sales/Client": {
+      "types": "./dist/sales/Client.d.ts",
+      "default": "./dist/sales/Client.js"
+    },
     "./sales/CreditExposure": {
       "types": "./dist/sales/CreditExposure.d.ts",
       "default": "./dist/sales/CreditExposure.js"

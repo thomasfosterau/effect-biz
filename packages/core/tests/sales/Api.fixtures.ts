@@ -7,24 +7,18 @@ import type * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders"
 import type * as SalesReports from "@thomasfosterau/effect-biz/sales/SalesReports";
 import type * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as Effect from "effect/Effect";
-import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as RpcTest from "effect/rpc/RpcTest";
+import * as SalesClient from "@thomasfosterau/effect-biz/sales/Client";
 import * as SalesHttpApi from "@thomasfosterau/effect-biz/sales/HttpApi";
 import * as SalesRpc from "@thomasfosterau/effect-biz/sales/Rpc";
 import { tenant } from "../catalogue/fixtures.ts";
 import { sendRpcTo, signInTo, surfaces } from "../host.fixtures.ts";
 
 /** A host that serves every part of sales. */
-export const HostApi = HttpApi.make("host")
-  .add(SalesHttpApi.QuotationGroup)
-  .add(SalesHttpApi.OrderGroup)
-  .add(SalesHttpApi.InvoicingGroup)
-  .add(SalesHttpApi.ReturnGroup)
-  .add(SalesHttpApi.ReportGroup)
-  .add(SalesHttpApi.SalesDocumentGroup);
+export const HostApi = SalesClient.SalesApi;
 
 /** Makes the requests that follow come from a principal of the current company. */
 export const signIn = signInTo(tenant);
@@ -73,13 +67,7 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** Every RPC of sales. */
-export const rpcs = SalesRpc.QuotationRpcs.merge(
-  SalesRpc.OrderRpcs,
-  SalesRpc.InvoicingRpcs,
-  SalesRpc.ReturnRpcs,
-  SalesRpc.ReportRpcs,
-  SalesRpc.SalesDocumentRpcs,
-);
+export const rpcs = SalesClient.SalesRpcs;
 
 /** A typed client of each surface. */
 export const clients = Effect.all(

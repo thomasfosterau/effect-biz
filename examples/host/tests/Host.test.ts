@@ -7,6 +7,7 @@ import * as PartyClient from "@thomasfosterau/effect-biz/party/Client";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PurchasingClient from "@thomasfosterau/effect-biz/purchasing/Client";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+import * as SalesClient from "@thomasfosterau/effect-biz/sales/Client";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
@@ -233,6 +234,27 @@ describe("the host on SQLite", () => {
           Effect.provide(rpc),
         );
         expect(refused).toBeInstanceOf(BizError.BusinessRuleViolation);
+      }),
+    );
+
+    it.effect("answers sales' own clients, over JSON:API and RPC", () =>
+      Effect.gen(function* () {
+        const { quotation } = yield* quote();
+        const { quotations } = yield* SalesClient.makeHttp({
+          transformClient: requestsOf(Demo.lee),
+        });
+        const send = quotations["quotation.send"]({
+          params: { id: quotation.id },
+          payload: { meta: { version: 1 } },
+        });
+        yield* send;
+        expect(yield* Effect.flip(send)).toBeInstanceOf(BizError.ConcurrencyConflict);
+
+        const stored = yield* SalesClient.makeRpc.pipe(
+          Effect.flatMap((rpcs) => rpcs["quotations.quotation.get"]({ id: quotation.id })),
+          Effect.provide(rpc),
+        );
+        expect([stored.status, stored.lines.length]).toEqual(["sent", 1]);
       }),
     );
   });
