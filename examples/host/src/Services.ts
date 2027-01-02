@@ -30,6 +30,19 @@ import * as EmployeeImporter from "@thomasfosterau/effect-biz/hr/EmployeeImporte
 import * as EmploymentContractImporter from "@thomasfosterau/effect-biz/hr/EmploymentContractImporter";
 import * as PersonalRecordImporter from "@thomasfosterau/effect-biz/hr/PersonalRecordImporter";
 import * as PositionImporter from "@thomasfosterau/effect-biz/hr/PositionImporter";
+import * as AttributeImporter from "@thomasfosterau/effect-biz/catalogue/AttributeImporter";
+import * as CategoryImporter from "@thomasfosterau/effect-biz/catalogue/CategoryImporter";
+import * as PriceListImporter from "@thomasfosterau/effect-biz/catalogue/PriceListImporter";
+import * as ProductImporter from "@thomasfosterau/effect-biz/catalogue/ProductImporter";
+import * as SupplierProductImporter from "@thomasfosterau/effect-biz/catalogue/SupplierProductImporter";
+import * as UnitImporter from "@thomasfosterau/effect-biz/catalogue/UnitImporter";
+import * as OpeningStockImporter from "@thomasfosterau/effect-biz/inventory/OpeningStockImporter";
+import * as WarehouseImporter from "@thomasfosterau/effect-biz/inventory/WarehouseImporter";
+import * as PurchaseOrderImporter from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderImporter";
+import * as SalesOrderImporter from "@thomasfosterau/effect-biz/sales/SalesOrderImporter";
+import * as ContactImporter from "@thomasfosterau/effect-biz/party/ContactImporter";
+import * as PartyAddressImporter from "@thomasfosterau/effect-biz/party/PartyAddressImporter";
+import * as ProfileImporter from "@thomasfosterau/effect-biz/party/ProfileImporter";
 import * as PartyImporter from "@thomasfosterau/effect-biz/party/PartyImporter";
 import * as Importer from "@thomasfosterau/effect-biz/imports/Importer";
 import * as Imports from "@thomasfosterau/effect-biz-orm/imports/Imports";
@@ -272,6 +285,24 @@ export const layer = Layer.mergeAll(
         Effect.all(
           [
             PartyImporter.parties,
+            PartyAddressImporter.addresses,
+            ContactImporter.contacts,
+            ProfileImporter.customerProfiles,
+            ProfileImporter.supplierProfiles,
+            ProfileImporter.creditHolds,
+            UnitImporter.units,
+            CategoryImporter.categories,
+            AttributeImporter.attributes,
+            ProductImporter.products,
+            ProductImporter.variants,
+            SupplierProductImporter.supplierProducts,
+            PriceListImporter.priceLists,
+            PriceListImporter.prices,
+            WarehouseImporter.warehouses,
+            WarehouseImporter.locations,
+            OpeningStockImporter.openingStock,
+            SalesOrderImporter.orders,
+            PurchaseOrderImporter.orders,
             DepartmentImporter.departments,
             PositionImporter.positions,
             EmployeeImporter.employees,
@@ -283,6 +314,8 @@ export const layer = Layer.mergeAll(
       ),
     ),
     Layer.provideMerge(Hr.layer),
+    // What opening stock and open orders are saved by.
+    Layer.provide([inventory, Purchasing.layer]),
   ),
   Assets.layerFiles,
   // Assets are somewhere, and somebody has them.

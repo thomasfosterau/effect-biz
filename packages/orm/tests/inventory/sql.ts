@@ -16,6 +16,7 @@ import * as Sales from "../../src/sales/Sales.ts";
 import * as Workflow from "../../src/workflow/Workflow.ts";
 import { documentsSuite } from "./documentsSuite.ts";
 import { ledgerSuite } from "./ledgerSuite.ts";
+import { openingSuite } from "./openingSuite.ts";
 import { lotsSuite } from "./lotsSuite.ts";
 import { reservationsSuite } from "./reservationsSuite.ts";
 import { replenishmentSuite } from "./replenishmentSuite.ts";
@@ -61,6 +62,7 @@ export const everySuite = <E>(storage: Storage<E>): void => {
   ledgerSuite(storage);
   reservationsSuite(storage);
   lotsSuite(storage);
+  openingSuite(storage);
   valuationsSuite(storage);
   documentsSuite(storage);
   shipmentsSuite(storage);

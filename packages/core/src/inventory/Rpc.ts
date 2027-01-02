@@ -123,6 +123,7 @@ export const WarehouseRpcs = RpcGroup.make(
 /** Every command and query of `Stock`, `Lots`, `Reservations` and `Arrivals`. */
 export const StockRpcs = RpcGroup.make(
   Rpc.make("stock.post", { payload: StockMove.PostInput, success: StockMove.Posting, error }),
+  Rpc.make("stock.open", { payload: StockMove.OpenInput, success: StockMove.Posting, error }),
   Rpc.make("stock.reverse", { payload: StockMove.ReverseInput, success: StockMove.Posting, error }),
   Rpc.make("stock.moves", {
     payload: Internal.SearchMoves,
@@ -593,6 +594,7 @@ export const layerWarehouse = WarehouseRpcs.toLayer({
 /** The handlers of {@link StockRpcs}. */
 export const layerStock = StockRpcs.toLayer({
   "inventory.stock.post": (input) => Internal.withStock((stock) => stock.post(input)),
+  "inventory.stock.open": (input) => Internal.withStock((stock) => stock.open(input)),
   "inventory.stock.reverse": (input) => Internal.withStock((stock) => stock.reverse(input)),
   "inventory.stock.moves": Internal.findMoves,
   "inventory.stock.levels": Internal.findLevels,

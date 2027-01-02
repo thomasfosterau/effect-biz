@@ -119,7 +119,7 @@
       { "from": "imports", "allow": ["foundation"] },
       {
         "from": "inventory",
-        "allow": ["catalogue", "foundation", "ledger", "party", "workflow"]
+        "allow": ["catalogue", "foundation", "imports", "ledger", "party", "workflow"]
       },
       {
         "from": "invoicing",
@@ -164,10 +164,13 @@
       { "from": "payment-terms", "allow": ["foundation"] },
       {
         "from": "purchasing",
-        "allow": ["catalogue", "foundation", "party", "payment-terms", "workflow"]
+        "allow": ["catalogue", "foundation", "imports", "party", "payment-terms", "workflow"]
       },
       { "from": "receivables", "allow": ["foundation", "invoicing", "ledger", "party"] },
-      { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms"] },
+      {
+        "from": "sales",
+        "allow": ["catalogue", "foundation", "imports", "party", "payment-terms"]
+      },
       { "from": "service", "allow": ["foundation", "party"] },
       { "from": "stripe", "allow": ["foundation"] },
       { "from": "tax", "allow": ["foundation", "ledger", "party", "sales"] },

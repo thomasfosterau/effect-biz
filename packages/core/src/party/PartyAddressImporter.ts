@@ -13,13 +13,7 @@ import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
 import * as Country from "../Country.js";
 import * as Importer from "../imports/Importer.js";
-import {
-  addressColumns,
-  AddressCells,
-  atColumns,
-  type Has,
-  toAddress,
-} from "./internal/importing.js";
+import { addressColumns, AddressCells, type Has, toAddress } from "./internal/importing.js";
 import * as Parties from "./Parties.js";
 import * as Party from "./Party.js";
 import * as PartyImporter from "./PartyImporter.js";
@@ -62,7 +56,7 @@ const inputOf = (
   };
 };
 
-const named = atColumns(addressColumns);
+const named = Importer.atColumns(addressColumns);
 
 /**
  * More addresses of the parties that `./PartyImporter` brought in, each under

@@ -7,7 +7,8 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
-import type * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as DomainEvent from "@thomasfosterau/effect-biz/DomainEvent";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -20,6 +21,7 @@ import {
   expecting,
   fieldsOf,
   happened,
+  startOf,
   todayAt,
 } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Line from "@thomasfosterau/effect-biz/sales/Line";
@@ -51,6 +53,16 @@ const dependencies = Effect.all(
   },
   { concurrency: 1 },
 );
+
+/** A line of an order that another system had, at the price agreed on there. */
+const agreedLine = ({
+  fulfilled: _,
+  invoiced: __,
+  ...line
+}: SalesOrder.CarriedLine): Line.LineInput => ({
+  ...line,
+  ...(line.variantId !== undefined && { priceReason: "Agreed on before the order was brought in" }),
+});
 
 const bookLineOf = (line: SalesOrder.OrderLine): SalesOrders.BookLine => ({
   lineId: line.id,
@@ -93,7 +105,7 @@ const checkUninvoiced = (order: SalesOrder.SalesOrder, input: SalesOrder.AmendIn
 
 const providerOf = ({
   orders: { repository, store, companies, unitOfWork, change },
-  writing: { drafts, open, orderLines, milestonesOf },
+  writing: { drafts, draft, open, orderLines, milestonesOf },
   creditProblem,
   quotations,
   profiles,
@@ -330,6 +342,45 @@ const providerOf = ({
 
             return order;
           }).pipe(Tenancy.withCompany(companyId));
+        }),
+      );
+    }),
+    carryOver: Effect.fnUntraced(function* ({ lines, formerNumber, orderedOn, ...input }) {
+      const id = yield* drafts.generate(SalesOrder.SalesOrderId);
+      const companyId = yield* Tenancy.currentCompany;
+      return yield* UnitOfWork.within(
+        unitOfWork,
+        Effect.gen(function* () {
+          const company = yield* companies.get(companyId);
+          if (orderedOn > (yield* todayAt(company))) {
+            return yield* BizError.invalid(["orderedOn"], "It is still to come");
+          }
+          const { fields, profile } = yield* drafts.opened(
+            company,
+            { ...input, lines: Array.map(lines, agreedLine) },
+            orderedOn,
+          );
+          const order = yield* draft(fields, input, profile, {
+            id,
+            formerNumber: Option.some(formerNumber),
+          });
+          return yield* store.insert(
+            yield* Effect.fromResult(
+              Orders.carriedOver(
+                order,
+                Array.map(lines, ({ fulfilled = Decimal.zero, invoiced = Decimal.zero }) => ({
+                  fulfilled,
+                  invoiced,
+                })),
+                {
+                  id: yield* drafts.generate(SalesOrder.InvoiceRequestId),
+                  requested: yield* Audit.stamp,
+                  agreedAt: yield* startOf(company, orderedOn),
+                  mode: company.rounding.mode,
+                },
+              ),
+            ),
+          );
         }),
       );
     }),

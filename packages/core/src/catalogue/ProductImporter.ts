@@ -415,3 +415,81 @@ export const variants: Effect.Effect<Importer.Importer, never, Products.Products
     changeVariant(row, product, Option.none(), (field) => row[field] !== undefined),
   update: (id, row, { product }, { has }) => changeVariant(row, product, Option.some(id), has),
 });
+
+/**
+ * The unit that a row counts something in: the one that it names, or else the
+ * one that the product is counted in, which takes `product:list`. A variant of
+ * an archived product is refused at the field `variant`. It is for the
+ * importers of whatever names a variant.
+ *
+ * @example
+ * ```ts
+ * import { Effect } from "effect";
+ * import * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
+ * import * as ProductImporter from "@thomasfosterau/effect-biz/catalogue/ProductImporter";
+ *
+ * const variant = Product.VariantId.make("01890a5d-ac96-774b-bcce-b302099a8057");
+ *
+ * // It needs `Products`.
+ * console.log(Effect.isEffect(ProductImporter.unitOf(variant))); // true
+ * ```
+ */
+export const unitOf = Effect.fnUntraced(function* (
+  variantId: Product.VariantId,
+  unit?: Quantity.UnitCode,
+  path: ReadonlyArray<string> = ["variant"],
+) {
+  if (unit !== undefined) return unit;
+  const { items } = yield* Products.Products.use((service) =>
+    service.find({ variantIds: [variantId] }),
+  );
+  return yield* Effect.fromOption(
+    Option.map(Array.head(items), ({ baseUnit }) => baseUnit),
+    () => BizError.invalid(path, "Its product is archived"),
+  );
+});
+
+/**
+ * What a line of a document is of, and how much of it: the variant that its
+ * row names, in the row's unit or else the product's own, or what the row
+ * describes, which needs a unit. It is for the `create` of an
+ * `Importer.makeDocument`, and what it refuses is told at the line's row.
+ *
+ * @example
+ * ```ts
+ * import { Effect, Option } from "effect";
+ * import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+ * import * as ProductImporter from "@thomasfosterau/effect-biz/catalogue/ProductImporter";
+ *
+ * const row = { description: "Engraving", quantity: Decimal.make("2") };
+ *
+ * // It fails, as the row has no unit, and needs `Products`.
+ * console.log(Effect.isEffect(ProductImporter.itemOf(0, row, Option.none()))); // true
+ * ```
+ */
+export const itemOf = Effect.fnUntraced(function* (
+  index: number,
+  row: {
+    readonly description?: string;
+    readonly quantity: Quantity.Quantity["amount"];
+    readonly unit?: Quantity.UnitCode;
+  },
+  variant: Option.Option<Product.VariantId>,
+) {
+  const at = (field: string) => ["lines", String(index), field];
+  const quantityIn = (unit: Quantity.UnitCode) =>
+    new Quantity.Quantity({ amount: row.quantity, unit });
+  if (Option.isSome(variant)) {
+    const unit = yield* unitOf(variant.value, row.unit, at("variant"));
+
+    return { variantId: variant.value, quantity: quantityIn(unit) };
+  }
+  if (row.description === undefined) {
+    return yield* BizError.invalid(at("variant"), "Say what it is, or describe it");
+  }
+  if (row.unit === undefined) {
+    return yield* BizError.invalid(at("unit"), "Say what it is counted in");
+  }
+
+  return { description: row.description, quantity: quantityIn(row.unit) };
+});

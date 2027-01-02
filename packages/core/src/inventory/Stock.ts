@@ -23,7 +23,7 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 
-const verbs = ["read", "post", "reverse", "withdraw"] as const;
+const verbs = ["read", "post", "open", "reverse", "withdraw"] as const;
 
 /** What a caller may do with stock. */
 export type Verb = (typeof verbs)[number];
@@ -58,6 +58,17 @@ export interface Service {
    */
   readonly post: (
     input: StockMove.PostInput,
+  ) => Effect.Effect<StockMove.Posting, ChangeError, Parties.CallContext>;
+  /**
+   * Posts what a company had when it began to keep its stock here, at the
+   * start of a day that is not to come (`inventory.opening-to-come`). It is
+   * worth what each line says, by every method: a standard cost that is unset
+   * becomes the line's, and one that says otherwise is refused
+   * (`inventory.other-standard-cost`). So is a variant that has moved
+   * (`inventory.stock-moved`), which an adjustment or a stocktake puts right.
+   */
+  readonly open: (
+    input: StockMove.OpenInput,
   ) => Effect.Effect<StockMove.Posting, ChangeError, Parties.CallContext>;
   /**
    * Takes back all the moves of a posting, once, by moves the other way. What
@@ -115,6 +126,11 @@ export const make = (
         const input = yield* validated(StockMove.PostInput, raw);
         yield* authorize("post", "*");
         return yield* provider.post(input);
+      }),
+      open: Effect.fn("Stock.open")(function* (raw) {
+        const input = yield* validated(StockMove.OpenInput, raw);
+        yield* authorize("open", "*");
+        return yield* provider.open(input);
       }),
       reverse: Effect.fn("Stock.reverse")(function* (raw) {
         const input = yield* validated(StockMove.ReverseInput, raw);

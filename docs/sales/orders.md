@@ -67,6 +67,18 @@ Several shipments can follow one order. `shouldShipComplete` asks for all of it 
 
 More than was ordered is refused (`sales.more-than-ordered`). `fulfilled` says when the last of an order was, which stays if more is ordered after.
 
+## From another system
+
+`carryOver` brings in an order that another system had, confirmed already, with how much of each line was `fulfilled` and `invoiced` there. [Files of them](../imports/README.md#stock-and-open-orders) use it.
+
+- Its prices stay as they were agreed, and neither credit nor a low price holds it.
+- It is dated by the day it was ordered on there (`orderedOn`), in the [reports](reports.md) too.
+- It gets a number of its own, and its `formerNumber` is the one that it had. `find` takes either.
+- Only the rest is reserved, shipped and invoiced. It records `sales.order.carried-over` alone, so nobody is told of what happened before.
+- One that is invoiced by milestones can't be brought in (`sales.milestones-not-carried`).
+
+It takes `sales-order:carry-over`, which passes by every check of a new order. Give it only for a move.
+
 ## Printing
 
 `SalesDocuments.order` gives the confirmation of an order, as [for a quotation](quotations.md#printing), with the customer's own reference. Its `revision` is 1, and one more for each amendment, and a line says what of it was cancelled. Its `notice` says that it is a draft, or was cancelled. It does not say that the order is on hold, so look at the order before you send one.
@@ -76,6 +88,7 @@ More than was ordered is refused (`sales.more-than-ordered`). `fulfilled` says w
 | Event | Who acts on it |
 | --- | --- |
 | `sales.order.confirmed`, `.released` | Whoever ships: it has the lines and their parts, the warehouse and the wishes. |
+| `sales.order.carried-over` | Whoever ships: an order from another system, with what is left of it. |
 | `sales.order.dropship-requested` | Purchasing: the lines a supplier is to ship. |
 | `sales.order.held` | Whoever ships, to stop. |
 | `sales.order.amended`, `.cancelled` | Whoever ships, to reserve more or less. |

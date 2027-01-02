@@ -10,6 +10,7 @@ export * as PurchaseOrder from "./PurchaseOrder.js";
 export * as PurchaseOrderDocument from "./PurchaseOrderDocument.js";
 export * as PurchaseOrderDocuments from "./PurchaseOrderDocuments.js";
 export * as PurchaseOrderEvent from "./PurchaseOrderEvent.js";
+export * as PurchaseOrderImporter from "./PurchaseOrderImporter.js";
 export * as PurchaseOrders from "./PurchaseOrders.js";
 export * as PurchaseRequisition from "./PurchaseRequisition.js";
 export * as PurchaseRequisitionEvent from "./PurchaseRequisitionEvent.js";

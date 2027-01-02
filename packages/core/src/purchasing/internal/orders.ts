@@ -2,6 +2,7 @@
 
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import type * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
@@ -14,11 +15,12 @@ import * as DimensionSet from "../../DimensionSet.js";
 import type * as DomainEvent from "../../DomainEvent.js";
 import * as Money from "../../Money.js";
 import * as Quantity from "../../Quantity.js";
-import type * as Rounding from "../../Rounding.js";
+import * as Rounding from "../../Rounding.js";
+import * as Currency from "../../Currency.js";
 import type * as Document from "../Document.js";
 import * as PurchaseOrder from "../PurchaseOrder.js";
 import * as PurchaseOrderEvent from "../PurchaseOrderEvent.js";
-import { atLeastZero, fine, lineTotal, totalOf } from "./amounts.js";
+import { atLeastZero, fine, lineTotal, netPriceOf, totalOf } from "./amounts.js";
 import { fieldsOf } from "../../internal/copying.js";
 import { type Decided, type Happened, happened } from "../../internal/service.js";
 import { violation } from "./service.js";
@@ -185,6 +187,89 @@ export const named = (
   event: DomainEvent.DomainEvent<string, ReturnType<typeof PurchaseOrderEvent.payloadOf>, unknown>,
 ): Decided<Order> =>
   decided(order, changes, (next) => [happened(event, PurchaseOrderEvent.payloadOf(next))]);
+
+/** How much of a line was done in another system, in the line's unit. */
+export type CarriedLine = PurchaseOrder.CarriedOver;
+
+/** What another system received of an order, as a receipt of each kind there is. */
+const receivedBefore = (
+  lines: ReadonlyArray<Line>,
+  done: ReadonlyArray<CarriedLine>,
+  stamp: Audit.Stamp,
+): ReadonlyArray<PurchaseOrder.Receipt> =>
+  Array.filter(
+    Array.map(["arrived", "shipped"] as const, (kind) => ({
+      kind,
+      reference: PurchaseOrder.carriedOverReference,
+      ...stamp,
+      lines: Array.getSomes(
+        Array.zipWith(lines, done, (line, { received: amount }) =>
+          (line.kind === "dropship") === (kind === "shipped") && BigDecimal.isPositive(amount)
+            ? Option.some({
+                lineId: line.id,
+                quantity: new Quantity.Quantity({ amount, unit: line.quantity.unit }),
+                outcome: "accepted" as const,
+                reason: Option.none(),
+              })
+            : Option.none(),
+        ),
+      ),
+    })),
+    (receipt) => Array.isReadonlyArrayNonEmpty(receipt.lines),
+  );
+
+/** What another system had bills for, as one; none when nothing was billed. */
+const billedBefore = (
+  lines: ReadonlyArray<Line>,
+  done: ReadonlyArray<CarriedLine>,
+  { at }: Audit.Stamp,
+  mode: Rounding.RoundingMode,
+): ReadonlyArray<PurchaseOrder.Bill> => {
+  const charged = Array.getSomes(
+    Array.zipWith(lines, done, (line, { billed: amount }) =>
+      Option.map(Option.liftPredicate(amount, BigDecimal.isPositive), () => ({
+        lineId: line.id,
+        quantity: new Quantity.Quantity({ amount, unit: line.quantity.unit }),
+        amount: Money.round(
+          Money.multiply(netPriceOf(line), amount),
+          new Rounding.RoundingPolicy({
+            mode,
+            scale: Currency.minorUnits(line.unitPrice.currency),
+          }),
+        ),
+      })),
+    ),
+  );
+  return Array.isReadonlyArrayNonEmpty(charged)
+    ? [{ kind: "bill", reference: PurchaseOrder.carriedOverReference, at, lines: charged }]
+    : [];
+};
+
+/** What an order that is brought in is made with. */
+export interface Carried {
+  /** Who brings it in, and when. */
+  readonly stamp: Audit.Stamp;
+  /** When it was agreed on with the supplier, which it is dated by here too. */
+  readonly agreedAt: DateTime.Utc;
+  readonly mode: Rounding.RoundingMode;
+}
+
+/** A draft as an order that another system had: sent, with what was done of each line. */
+export const carriedOver = (
+  order: Order,
+  done: ReadonlyArray<CarriedLine>,
+  { stamp, agreedAt, mode }: Carried,
+): Decided<Order> =>
+  decided(
+    order,
+    {
+      approved: Option.some({ ...stamp, at: agreedAt, total: order.totals.total }),
+      sent: Option.some({ ...stamp, at: agreedAt, reason: Option.none() }),
+      receipts: receivedBefore(order.lines, done, stamp),
+      bills: billedBefore(order.lines, done, stamp, mode),
+    },
+    (next) => [happened(PurchaseOrderEvent.CarriedOver, PurchaseOrderEvent.expectedOf(next))],
+  );
 
 /** A line with changes to it, at its new price. */
 export const changedLine = (

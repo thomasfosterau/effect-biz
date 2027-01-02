@@ -113,7 +113,7 @@ On a schedule, for each company: `Stocktakes.openDue` for [cycle counts](documen
 | Subpath | Purpose |
 | --- | --- |
 | `./inventory/Warehouses`, `./inventory/Locations`, `./inventory/InventorySettings` | Where stock is, and how a company keeps it. |
-| `./inventory/Stock` | The ledger: `post`, `reverse`, `moves`, `levels`, `availability` and `asOf`. |
+| `./inventory/Stock` | The ledger: `post`, `open`, `reverse`, `moves`, `levels`, `availability` and `asOf`. |
 | `./inventory/Withdrawals`, `./inventory/Withdrawal` | Takes goods out of stock for another module, such as [assets](../assets/README.md#from-stock), and says what they were worth. No web API serves it. |
 | `./inventory/Lots` | Lots and serial numbers: `register`, `update`, `trace` and the reads. |
 | `./inventory/Reservations` | What is promised: `request`, `release`, `allocate` and the reads. |
@@ -125,6 +125,7 @@ On a schedule, for each company: `Stocktakes.openDue` for [cycle counts](documen
 | `./inventory/Carriers`, `./inventory/ShippingAddresses`, `./inventory/AllocationStrategy` | The ports. |
 | `./inventory/Warehouse`, `./inventory/StockMove`, `./inventory/Shipment` and the like | The entities and the commands' inputs, each with its `…Event`. |
 | `./inventory/StockRecord` | What they have in common: amounts, places, sources and marks. |
+| `./inventory/WarehouseImporter`, `./inventory/OpeningStockImporter` | Warehouses, locations and opening stock [from files](../imports/README.md#stock-and-open-orders). |
 | `./inventory/LedgerLink` | What stock is worth, posted to the [ledger](ledger.md) and compared with it. |
 | `./inventory/StockReports` | What [moved into and out of each warehouse](reports.md), added up by day, product and the like. |
 | `./inventory/HttpApi`, `./inventory/Rpc` | The services over [JSON:API and RPC](apis.md). |

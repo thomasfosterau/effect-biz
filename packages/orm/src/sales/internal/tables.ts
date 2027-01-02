@@ -182,8 +182,34 @@ const second = Tables.make((declare) => ({
   }),
 }));
 
+const upToSecond = Effect.zipWith(first, second, (before, now) => ({ ...before, ...now }));
+
+const third = Tables.make((declare) => {
+  const orders = declare.entity("sales_orders", SalesOrder.SalesOrderId, {
+    ...orderColumns(declare),
+    fulfilled: mark(declare),
+    formerNumber: said(declare),
+  });
+  return {
+    orders,
+    added: [
+      declare.index(orders, "former_number_idx", [orders.tenantId, orders.formerNumber], {
+        where: isNotNull(orders.formerNumber),
+      }),
+    ],
+  };
+});
+
 /** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(first, second, (before, now) => ({ ...before, ...now }));
+export const tables = Effect.zipWith(
+  upToSecond,
+  third,
+  ({ indexes, ...before }, { added, orders }) => ({
+    ...before,
+    orders,
+    indexes: [...indexes, ...added],
+  }),
+);
 
 /** All that a version declares. */
 const everything = ({
@@ -204,6 +230,7 @@ export const module = Migrations.make({
   dependsOn: ["core"],
   versions: [
     { id: "0001_create_sales", declared: Effect.map(first, everything) },
-    { id: "0002_add_order_fulfilled", declared: Effect.map(tables, everything) },
+    { id: "0002_add_order_fulfilled", declared: Effect.map(upToSecond, everything) },
+    { id: "0003_add_former_numbers", declared: Effect.map(tables, everything) },
   ],
 });

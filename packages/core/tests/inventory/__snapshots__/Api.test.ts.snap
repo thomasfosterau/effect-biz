@@ -1709,6 +1709,85 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "OpeningLine": {
+        "additionalProperties": false,
+        "properties": {
+          "locationId": {
+            "allOf": [
+              {
+                "pattern": "^[^A-Z]*$",
+              },
+            ],
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string",
+          },
+          "lot": {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "maxLength": 100,
+                "minLength": 1,
+                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                "type": "string",
+              },
+              "expiresOn": {
+                "$ref": "#/components/schemas/CalendarDate",
+              },
+              "manufacturedOn": {
+                "$ref": "#/components/schemas/CalendarDate",
+              },
+              "supplierReference": {
+                "minLength": 1,
+                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                "type": "string",
+              },
+            },
+            "required": [
+              "code",
+            ],
+            "type": "object",
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/StockQuantityEncoded",
+          },
+          "receivedOn": {
+            "$ref": "#/components/schemas/CalendarDate",
+          },
+          "unitCost": {
+            "$ref": "#/components/schemas/StockCostAmountEncoded",
+          },
+          "value": {
+            "$ref": "#/components/schemas/StockCostAmountEncoded",
+          },
+          "variantId": {
+            "allOf": [
+              {
+                "pattern": "^[^A-Z]*$",
+              },
+            ],
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string",
+          },
+          "warehouseId": {
+            "allOf": [
+              {
+                "pattern": "^[^A-Z]*$",
+              },
+            ],
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string",
+          },
+        },
+        "required": [
+          "variantId",
+          "quantity",
+          "warehouseId",
+        ],
+        "type": "object",
+      },
       "PositiveStockAmountEncoded": {
         "type": "string",
       },
@@ -5916,6 +5995,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "production-output",
                             "return",
                             "scrap",
+                            "opening",
                           ],
                           "type": "string",
                         },
@@ -6795,6 +6875,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
               "production-output",
               "return",
               "scrap",
+              "opening",
             ],
             "type": "string",
           },
@@ -26200,6 +26281,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "production-output",
                                   "return",
                                   "scrap",
+                                  "opening",
                                 ],
                                 "type": "string",
                               },
@@ -26648,6 +26730,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "production-output",
                                 "return",
                                 "scrap",
+                                "opening",
                               ],
                               "type": "string",
                             },
@@ -26749,6 +26832,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "production-output",
                                   "return",
                                   "scrap",
+                                  "opening",
                                 ],
                                 "type": "string",
                               },
@@ -26762,6 +26846,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "production-output",
                                   "return",
                                   "scrap",
+                                  "opening",
                                 ],
                                 "type": "string",
                               },
@@ -26775,6 +26860,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "production-output",
                                   "return",
                                   "scrap",
+                                  "opening",
                                 ],
                                 "type": "string",
                               },
@@ -26788,6 +26874,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "production-output",
                                   "return",
                                   "scrap",
+                                  "opening",
                                 ],
                                 "type": "string",
                               },
@@ -26958,6 +27045,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "production-output",
                                   "return",
                                   "scrap",
+                                  "opening",
                                 ],
                                 "type": "string",
                               },
@@ -27090,6 +27178,227 @@ exports[`the contract > is this OpenAPI document 1`] = `
         "security": [],
         "tags": [
           "stock-reports",
+        ],
+      },
+    },
+    "/stock-moves/open": {
+      "post": {
+        "operationId": "inventory.stock.open",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": false,
+            "schema": {
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "companyId": {
+                        "allOf": [
+                          {
+                            "pattern": "^[^A-Z]*$",
+                          },
+                        ],
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "type": "string",
+                      },
+                      "lines": {
+                        "items": {
+                          "$ref": "#/components/schemas/OpeningLine",
+                        },
+                        "maxItems": 500,
+                        "minItems": 1,
+                        "type": "array",
+                      },
+                      "on": {
+                        "$ref": "#/components/schemas/CalendarDate",
+                      },
+                    },
+                    "required": [
+                      "companyId",
+                      "on",
+                      "lines",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json;profile="https://thomasfosterau.github.io/effect-jsonapi/profiles/idempotency/v1"": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "meta": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "allOf": [
+                            {
+                              "pattern": "^[^A-Z]*$",
+                            },
+                          ],
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "type": "string",
+                        },
+                        "moves": {
+                          "items": {
+                            "$ref": "#/components/schemas/_effect-biz_inventory_StockMove_StockMoveEncoded",
+                          },
+                          "type": "array",
+                        },
+                      },
+                      "required": [
+                        "id",
+                        "moves",
+                      ],
+                      "type": "object",
+                    },
+                  },
+                  "required": [
+                    "meta",
+                  ],
+                  "type": "object",
+                },
+              },
+            },
+            "description": "Success",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyInProgressEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition | KeyInProgress",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/KeyMismatchEncoded",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation | KeyMismatch",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "inventory",
         ],
       },
     },
@@ -38585,6 +38894,7 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                       "production-output",
                                       "return",
                                       "scrap",
+                                      "opening",
                                     ],
                                     "type": "string",
                                   },

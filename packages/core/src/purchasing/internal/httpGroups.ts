@@ -162,6 +162,7 @@ export const ordersQuery = JsonApiQuery.schema(OrderResource, {
     requisitionId: Schema.optionalKey(Document.PurchaseRequisitionId),
     salesOrderId: Schema.optionalKey(Document.SalesLink.fields.orderId),
     customerId: party,
+    formerNumber: Schema.optionalKey(Document.Text),
   },
 });
 
@@ -370,6 +371,13 @@ export const OrderGroup = Group.make("purchase-orders")
       payload: JsonApi.actionPayload(PurchaseOrder.FromRequisitionInput.fields),
       idempotency: true,
       success: OrderList,
+      error: ruleErrors,
+    }),
+    Endpoint.collectionAction(OrderResource, "purchase-order.carry-over", {
+      path: "/purchase-orders/carry-over",
+      payload: JsonApi.actionPayload(PurchaseOrder.CarryOverInput.fields),
+      idempotency: true,
+      success: OrderDocument,
       error: ruleErrors,
     }),
     Endpoint.get(OrderResource, { identifier: "purchase-order.get", error: JsonApi.NotFound }),

@@ -16,6 +16,7 @@ import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
+import { identity } from "effect/Function";
 import * as Layer from "effect/Layer";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -31,6 +32,7 @@ import type * as Actor from "../Actor.js";
 import * as BizError from "../BizError.js";
 import type * as Encryption from "../Encryption.js";
 import type * as Tenancy from "../Tenancy.js";
+import { atLine, countLines, slotOf } from "./internal/slots.js";
 
 /** What an importer is known by, in a job and in the references it leaves: `"hr.departments"`. */
 export const Name = Schema.Trimmed.check(Schema.isNonEmpty(), Schema.isMaxLength(100));
@@ -58,6 +60,8 @@ export interface Fault {
   readonly message: string;
   /** Our ids of the records that the row may be, the likeliest first, if that is what is wrong. */
   readonly matches?: Array.NonEmptyReadonlyArray<string>;
+  /** The line of the file that it is on, where the record takes several. */
+  readonly line?: number;
 }
 
 /** A row that was read, and the calls that save it. Each takes the ids its references came to, by field. */
@@ -82,6 +86,8 @@ export const Field = Schema.Struct({
   refersTo: Schema.OptionFromNullOr(Name),
   /** Whether it is a secret, such as a tax number. */
   isSecret: Schema.Boolean,
+  /** Whether each row of a record has its own, as each line of an order does. */
+  isOfLine: Schema.Boolean,
 });
 
 /** A field of an importer's row. */
@@ -135,6 +141,8 @@ export interface Importer extends Description {
   readonly ownCommits: Option.Option<OwnCommits>;
   /** The secrets in its rows, if there are any. */
   readonly secrets: Option.Option<Secrets>;
+  /** The importers that it refers to and a host may be without. */
+  readonly optional: ReadonlyArray<Name>;
   /** Reads a row, or says all that is wrong with it. `columns` are the fields that the file has a column for. */
   readonly read: (
     cells: Cells,
@@ -143,6 +151,8 @@ export interface Importer extends Description {
 }
 
 const REFERENCE = "@effect-biz/imports/Importer/reference";
+
+const OPTIONAL = "@effect-biz/imports/Importer/isOptional";
 
 /**
  * A reference to a record that another importer brings in, or this one:
@@ -157,6 +167,15 @@ export const requiredReference = <const K extends string>(
   importer: Name,
   id: Schema.Codec<K, string>,
 ) => id.annotate({ [REFERENCE]: importer });
+
+/**
+ * A {@link reference} to a record of a module that the host may not have:
+ * where its importer is not there, a row that names one fails.
+ */
+export const optionalReference = <const K extends string>(
+  importer: Name,
+  id: Schema.Codec<K, string>,
+) => Schema.OptionFromOptionalKey(id).annotate({ [REFERENCE]: importer, [OPTIONAL]: true });
 
 /** A cell that says yes or no: `yes`, `y`, `true` or `1`, or `no`, `n`, `false` or `0`, in any case. */
 export const YesOrNo: Schema.Codec<boolean, string> = Schema.String.check(
@@ -195,6 +214,14 @@ export const several = <A>(item: Schema.Codec<A, string>): Schema.Codec<Readonly
 /** The importer that a field's record is brought in by. */
 const referred = (schema: Schema.Top): Option.Option<Name> =>
   Option.liftPredicate(SchemaAST.resolve(schema.ast)?.[REFERENCE], Predicate.isString);
+
+/** The importers that some references may do without. */
+const optionalOf = (references: Fields): ReadonlyArray<Name> =>
+  Array.getSomes(
+    Array.map(Record.values(references.fields), (schema) =>
+      SchemaAST.resolve(schema.ast)?.[OPTIONAL] === true ? referred(schema) : Option.none(),
+    ),
+  );
 
 /** A struct's fields. */
 interface Fields {
@@ -312,8 +339,93 @@ export const faultsOf = (error: BizError.BizError): ReadonlyArray<Fault> => {
   });
 };
 
+/** The column of what is wrong: that of the last part of its path which has one. */
+const columnAt = (
+  columns: Readonly<Record<string, string>>,
+  path: BizError.Issue["path"],
+): Option.Option<string> =>
+  Array.last(
+    Array.getSomes(
+      Array.map(Array.filter(path, Predicate.isString), (part) => Record.get(columns, part)),
+    ),
+  );
+
+const withPaths =
+  (pathOf: (path: BizError.Issue["path"]) => BizError.Issue["path"]) =>
+  <A, E extends BizError.BizError, R>(effect: Effect.Effect<A, E, R>) =>
+    Effect.mapError(effect, (error): E | BizError.ValidationError =>
+      Predicate.isTagged(error, "ValidationError")
+        ? new BizError.ValidationError({
+            issues: Array.map(
+              error.issues,
+              ({ path, message }) => new BizError.Issue({ path: pathOf(path), message }),
+            ),
+          })
+        : error,
+    );
+
+/**
+ * Names what a service found wrong by the column that it came from: that of
+ * the last part of its path which has one in `columns`, which are by the
+ * names of the service's own input.
+ *
+ * @example
+ * ```ts
+ * import { Effect } from "effect";
+ * import * as BizError from "@thomasfosterau/effect-biz/BizError";
+ * import * as Importer from "@thomasfosterau/effect-biz/imports/Importer";
+ *
+ * const refused = BizError.invalid(["lines", "0", "warehouseId"], "It is closed");
+ * const named = Importer.atColumns({ warehouseId: "warehouse" })(Effect.fail(refused));
+ *
+ * const { issues } = Effect.runSync(Effect.flip(named));
+ * console.log(issues[0]?.path); // ["warehouse"]
+ * ```
+ */
+export const atColumns = (columns: Readonly<Record<string, string>>) =>
+  withPaths((path) =>
+    Option.match(columnAt(columns, path), { onNone: () => path, onSome: (column) => [column] }),
+  );
+
 const isRequired = (field: Schema.Top): boolean =>
   !SchemaAST.isOptional(SchemaAST.toEncoded(field.ast));
+
+/** What is wrong with cells by their schema, one thing for each. */
+const cellFaults = (cells: Cells, error: Schema.SchemaError): ReadonlyArray<Fault> =>
+  Array.map(
+    // A cell may break several checks of one schema; the first says enough.
+    Array.dedupeWith(invalid(BizError.fromSchemaError(error)), (one, other) =>
+      Equal.equals(one.field, other.field),
+    ),
+    (fault) =>
+      Option.exists(fault.field, (field) => !Record.has(cells, field))
+        ? { ...fault, message: "There is nothing here, and it is needed" }
+        : fault,
+  );
+
+/** The fields of a struct, as an importer describes them. */
+const fieldsOf = (
+  { fields }: Fields,
+  references: Fields,
+  more: Pick<Field, "isOfLine"> & { readonly secrets?: ReadonlyArray<string> },
+): ReadonlyArray<Field> =>
+  Array.map(Record.toEntries(fields), ([name, schema]) => ({
+    name,
+    isRequired: isRequired(schema),
+    refersTo: Option.flatMap(Record.get(references.fields, name), referred),
+    isSecret: Array.contains(more.secrets ?? [], name),
+    isOfLine: more.isOfLine,
+  }));
+
+/** Runs an importer's calls with what it was made with, and under whoever asks. */
+const providedWith =
+  <R>(services: Context.Context<R>) =>
+  <A>(
+    effect: Effect.Effect<A, BizError.BizError, R | PerRow>,
+  ): Effect.Effect<A, BizError.BizError, PerRow> =>
+    Effect.updateContext(effect, (caller: Context.Context<PerRow>) =>
+      Context.merge(services, caller),
+    );
 
 /**
  * An importer. The effect takes the services that its calls need, so make it
@@ -373,13 +485,7 @@ export const make = <
       check,
       match,
     } = options;
-    /** What a row is saved under is the caller's, and everything else what the importer was made with. */
-    const provided = <A>(
-      effect: Effect.Effect<A, BizError.BizError, R | PerRow>,
-    ): Effect.Effect<A, BizError.BizError, PerRow> =>
-      Effect.updateContext(effect, (caller: Context.Context<PerRow>) =>
-        Context.merge(services, caller),
-      );
+    const provided = providedWith(services);
     /** What is kept of a reference was an id of its kind, or the importers do not fit together. */
     const withIds = <A>(
       ids: Cells,
@@ -392,31 +498,20 @@ export const make = <
       name,
       entity,
       scope,
-      fields: Record.toEntries(row.fields).map(([field, schema]) => ({
-        name: field,
-        isRequired: isRequired(schema),
-        refersTo: Option.flatMap(Record.get(references.fields, field), referred),
-        isSecret: secrets !== undefined && Array.contains<string>(secrets.fields, field),
-      })),
+      fields: fieldsOf(row, references, {
+        isOfLine: false,
+        ...(secrets !== undefined && { secrets: secrets.fields }),
+      }),
       key,
       unique,
       ownCommits: Option.fromUndefinedOr(ownCommits),
       secrets: Option.fromUndefinedOr(secrets),
+      optional: optionalOf(references),
       canUpdate: update !== undefined,
       canMatch: match !== undefined,
       read: (cells, columns) =>
         Result.mapBoth(decodeRow(cells), {
-          onFailure: (error) =>
-            Array.map(
-              // A cell may break several checks of one schema; the first says enough.
-              Array.dedupeWith(invalid(BizError.fromSchemaError(error)), (one, other) =>
-                Equal.equals(one.field, other.field),
-              ),
-              (fault) =>
-                Option.exists(fault.field, (field) => !Record.has(cells, field))
-                  ? { ...fault, message: "There is nothing here, and it is needed" }
-                  : fault,
-            ),
+          onFailure: (error) => cellFaults(cells, error),
           onSuccess: (decoded): Reading => ({
             create: (ids) => withIds(ids, (given) => create(decoded, given)),
             update: (id, ids) =>
@@ -444,6 +539,184 @@ export const make = <
     };
   });
 
+/** One line of a record, and the ids that its references came to. */
+export interface DocumentLine<Line, Ids> {
+  /** What its row says. */
+  readonly row: Line;
+  /** The records that it names. */
+  readonly ids: Ids;
+}
+
+/** What {@link makeDocument} takes. */
+export interface DocumentOptions<
+  Row,
+  Encoded extends { readonly [K in keyof Encoded]?: string },
+  Ids,
+  Line,
+  LineEncoded extends { readonly [K in keyof LineEncoded]?: string },
+  LineIds,
+  Id extends string,
+  E extends BizError.BizError,
+  R,
+> extends Pick<
+  Options<Row, Encoded, Ids, Id, E, R>,
+  "name" | "entity" | "id" | "scope" | "row" | "key" | "references"
+> {
+  /** What each row says of its line: a field for each column, none of them with the name of one of `row`'s. */
+  readonly line: Schema.Codec<Line, LineEncoded> & Fields;
+  /** Those of a line's fields that name another record. */
+  readonly lineReferences: Schema.Codec<LineIds, { readonly [K in keyof LineEncoded]?: string }> &
+    Fields;
+  /**
+   * The column of each field of the service's own input which has another name
+   * there, so that what it refuses is told at the column. What it says of
+   * `["lines", 1, "variantId"]` is told at the row of the second line.
+   */
+  readonly columns?: Readonly<Record<string, string>>;
+  /** Saves it as a new record, and gives its id. All it stores is stored in the current unit of work. */
+  readonly create: (
+    row: Row,
+    ids: Ids,
+    lines: Array.NonEmptyReadonlyArray<DocumentLine<Line, LineIds>>,
+  ) => Effect.Effect<Id, E, R | PerRow>;
+}
+
+/**
+ * An importer of records that take a row for each of their lines, as an order
+ * does. The rows of one record have the same key. What they say of the record
+ * itself, the fields of `row`, is the same in each, or is in one of them and
+ * empty in the others.
+ *
+ * A record is brought in whole or not at all, and is not changed by a later
+ * file.
+ *
+ * @example
+ * ```ts
+ * import { Effect, Schema } from "effect";
+ * import * as Importer from "@thomasfosterau/effect-biz/imports/Importer";
+ *
+ * const recipes = Importer.makeDocument({
+ *   name: "example.recipes",
+ *   entity: "Recipe",
+ *   id: Schema.NonEmptyString,
+ *   scope: "tenant",
+ *   row: Schema.Struct({ recipe: Schema.NonEmptyString }),
+ *   key: ["recipe"],
+ *   references: Schema.Struct({}),
+ *   line: Schema.Struct({ ingredient: Schema.NonEmptyString }),
+ *   lineReferences: Schema.Struct({}),
+ *   create: ({ recipe }, _, lines) => Effect.succeed(`${recipe}-${lines.length}`), // call your own service
+ * });
+ *
+ * console.log(Effect.runSync(recipes).fields.map(({ name }) => name)); // ["recipe", "ingredient"]
+ * ```
+ */
+export const makeDocument = <
+  Row,
+  Encoded extends { readonly [K in keyof Encoded]?: string },
+  Ids,
+  Line,
+  LineEncoded extends { readonly [K in keyof LineEncoded]?: string },
+  LineIds,
+  Id extends string,
+  E extends BizError.BizError,
+  R = never,
+>(
+  options: DocumentOptions<Row, Encoded, Ids, Line, LineEncoded, LineIds, Id, E, R>,
+): Effect.Effect<Importer, never, R> =>
+  Effect.map(Effect.context<R>(), (services) => {
+    const { name, entity, scope, key, row, references, line, lineReferences, create } = options;
+    const provided = providedWith(services);
+    const decodeRow = Schema.decodeUnknownResult(row, { errors: "all" });
+    const decodeLine = Schema.decodeUnknownResult(line, { errors: "all" });
+    const decodeIds = Schema.decodeUnknownEffect(references);
+    const decodeLineIds = Schema.decodeUnknownEffect(lineReferences);
+    const fields = [
+      ...fieldsOf(row, references, { isOfLine: false }),
+      ...fieldsOf(line, lineReferences, { isOfLine: true }),
+    ];
+    // A column that has the name of the input's own field needs no mention.
+    const columns = {
+      ...Record.fromEntries(Array.map(fields, (field) => [field.name, field.name] as const)),
+      ...options.columns,
+    };
+    const atRows = withPaths((path) => {
+      const [first, index, ...rest] = path;
+      return first === "lines" && index !== undefined
+        ? [
+            slotOf(
+              Number(index),
+              Option.getOrElse(columnAt(columns, rest), () => ""),
+            ),
+          ]
+        : Option.toArray(columnAt(columns, path));
+    });
+    return {
+      name,
+      entity,
+      scope,
+      fields,
+      key,
+      unique: [],
+      ownCommits: Option.none(),
+      secrets: Option.none(),
+      optional: [...optionalOf(references), ...optionalOf(lineReferences)],
+      canUpdate: false,
+      canMatch: false,
+      read: (cells) => {
+        const record = Record.filter(cells, (_, slot) => !/^\d+\./.test(slot));
+        const given = Array.map(Array.range(0, countLines(cells) - 1), (index) =>
+          atLine(cells, index),
+        );
+        const [lines, wrong] = Array.partition(
+          Array.map(given, (each, index) =>
+            Result.mapError(decodeLine(each), (error) =>
+              Array.map(cellFaults(each, error), (fault) => ({
+                ...fault,
+                field: Option.some(
+                  slotOf(
+                    index,
+                    Option.getOrElse(fault.field, () => ""),
+                  ),
+                ),
+              })),
+            ),
+          ),
+          identity,
+        );
+        const decoded = Result.mapError(decodeRow(record), (error) => cellFaults(record, error));
+        const faults = [
+          ...Result.match(decoded, { onFailure: identity, onSuccess: () => [] }),
+          ...Array.flatten(wrong),
+        ];
+        return Array.isReadonlyArrayNonEmpty(faults)
+          ? Result.fail(faults)
+          : Result.map(decoded, (said): Reading => ({
+              create: (ids) =>
+                Effect.gen(function* () {
+                  const named = yield* Effect.orDie(decodeIds(ids));
+                  const each = yield* Effect.forEach(
+                    lines,
+                    (own, index) =>
+                      Effect.map(
+                        Effect.orDie(decodeLineIds(atLine(ids, index))),
+                        (found): DocumentLine<Line, LineIds> => ({ row: own, ids: found }),
+                      ),
+                    { concurrency: 1 },
+                  );
+
+                  return Array.isReadonlyArrayNonEmpty(each)
+                    ? yield* create(said, named, each)
+                    : yield* BizError.invalid(["lines"], "It has no lines");
+                }).pipe(atRows, provided),
+              update: () => Effect.void,
+              check: Option.none(),
+              match: () => Effect.succeed([]),
+            }));
+      },
+    };
+  });
+
 /** The importers that a host has. */
 export class Importers extends Context.Service<
   Importers,
@@ -463,8 +736,8 @@ const unfit = (reason: string) =>
 const misfitOf = (all: ReadonlyArray<Importer>): Option.Option<string> => {
   const names = Array.map(all, ({ name }) => name);
   const missing = Array.findFirst(
-    Array.flatMap(all, ({ fields }) =>
-      Array.getSomes(Array.map(fields, ({ refersTo }) => refersTo)),
+    Array.flatMap(all, ({ fields, optional }) =>
+      Array.difference(Array.getSomes(Array.map(fields, ({ refersTo }) => refersTo)), optional),
     ),
     (name) => !Array.contains(names, name),
   );
@@ -473,7 +746,12 @@ const misfitOf = (all: ReadonlyArray<Importer>): Option.Option<string> => {
       Array.isReadonlyArrayNonEmpty(Array.intersection(key, fields)),
     ),
   );
+  const ambiguous = Array.findFirst(
+    all,
+    ({ fields }) => Array.dedupe(Array.map(fields, ({ name }) => name)).length < fields.length,
+  );
   return Option.firstSomeOf([
+    Option.map(ambiguous, ({ name }) => `${name} has two fields of one name`),
     Array.dedupe(names).length < names.length
       ? Option.some("Two importers have one name")
       : Option.none(),
@@ -486,7 +764,7 @@ const misfitOf = (all: ReadonlyArray<Importer>): Option.Option<string> => {
  * The importers that a host's jobs may use, each as {@link make} gives it.
  * Importers that do not fit together are defects when the layer is built: two
  * of one name, one that refers to an importer that is not there, or one with a
- * secret in its key.
+ * secret in its key or two fields of one name.
  *
  * @example
  * ```ts

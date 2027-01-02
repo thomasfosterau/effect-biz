@@ -2,6 +2,7 @@
 import { expect } from "vite-plus/test";
 import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Report from "@thomasfosterau/effect-biz/Report";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
@@ -184,6 +185,39 @@ export const salesReportsSuite = <E>({ name, database, guard }: On<E>): void =>
         const fed = yield* everything;
         expect(yield* rebuild).toBe(3);
         expect(yield* everything).toEqual(fed);
+      }).pipe(inCompany),
+    );
+
+    it.effect("have an order from another system on the day it was ordered on there", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const { customerId, mug } = yield* newShop();
+        yield* TestClock.adjust("40 days");
+        yield* SalesOrders.SalesOrders.use((orders) =>
+          orders.carryOver({
+            customerId,
+            formerNumber: "OLD-7",
+            orderedOn: CalendarDate.CalendarDate.make("1970-01-20"),
+            lines: [
+              {
+                variantId: mug.variantId,
+                quantity: lineFor(mug, "3").quantity,
+                unitPrice: money("8"),
+                fulfilled: decimal("2"),
+              },
+            ],
+          }),
+        );
+        yield* deliver;
+        const byDay = shown({
+          dimensions: ["day", "currency", "prices"],
+          measures: ["amount", "quantity"],
+          in: { variantId: [Option.some(mug.variantId)], unit: [lineFor(mug, "3").quantity.unit] },
+        });
+        const fed = yield* byDay;
+        expect(fed).toEqual(["1970-01-20 AUD tax-exclusive 24 3"]);
+        expect(yield* rebuild).toBe(1);
+        expect(yield* byDay).toEqual(fed);
       }).pipe(inCompany),
     );
 

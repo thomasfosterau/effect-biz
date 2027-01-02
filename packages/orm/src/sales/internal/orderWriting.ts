@@ -68,8 +68,8 @@ export const asDocument = <D extends { readonly lines: ReadonlyArray<SalesOrder.
 });
 
 /** What only an order has, for one that is new. */
-export type Origin = Pick<SalesOrder.SalesOrder, "id"> &
-  Partial<Pick<SalesOrder.SalesOrder, "quotationId" | "returnId">>;
+type Origin = Pick<SalesOrder.SalesOrder, "id"> &
+  Partial<Pick<SalesOrder.SalesOrder, "quotationId" | "returnId" | "formerNumber">>;
 
 const notStarted = {
   reserved: Decimal.zero,
@@ -141,62 +141,74 @@ export const writingOrders = Effect.map(
         { concurrency: 1 },
       );
 
+    /** A new draft under the next number, which is not stored yet. */
+    const draft = Effect.fnUntraced(function* (
+      drafted: Document,
+      input: SalesOrder.FromQuotationInput,
+      profile: Option.Option<Profile.CustomerProfile>,
+      {
+        id,
+        quotationId = Option.none(),
+        returnId = Option.none(),
+        formerNumber = Option.none(),
+      }: Origin,
+    ) {
+      return new SalesOrder.SalesOrder({
+        ...drafted,
+        id,
+        number: yield* numbers.next(drafted.companyId, SalesOrder.documentType),
+        formerNumber,
+        customerReference: Option.fromUndefinedOr(input.customerReference),
+        requestedOn: Option.fromUndefinedOr(input.requestedOn),
+        warehouseId: Option.fromUndefinedOr(input.warehouseId),
+        shippingMethod: Option.orElse(Option.fromUndefinedOr(input.shippingMethod), () =>
+          Option.flatMap(profile, ({ shippingMethod }) => shippingMethod),
+        ),
+        shouldShipComplete:
+          input.shouldShipComplete ??
+          Option.getOrElse(
+            Option.flatMap(profile, ({ shouldShipComplete }) => shouldShipComplete),
+            () => false,
+          ),
+        quotationId,
+        returnId,
+        lines: yield* orderLines(drafted.lines),
+        status: "draft",
+        confirmed: Option.none(),
+        isReleased: false,
+        fulfilled: Option.none(),
+        cancelled: Option.none(),
+        closed: Option.none(),
+        holds: [],
+        amendments: [],
+        invoicing:
+          input.invoicing ??
+          Option.getOrElse(
+            Option.flatMap(profile, ({ invoicing }) => invoicing),
+            () => "on-shipment" as const,
+          ),
+        milestones: yield* milestonesOf(input.milestones),
+        invoiceRequests: [],
+        credits: [],
+        paymentStatus: Option.none(),
+        audit: yield* Audit.created,
+      });
+    });
+
     return {
       drafts,
       orderLines,
       milestonesOf,
+      draft,
       /** Stores a new draft; the caller opens the transaction. */
-      open: Effect.fnUntraced(function* (
-        drafted: Document,
-        input: SalesOrder.FromQuotationInput,
-        profile: Option.Option<Profile.CustomerProfile>,
-        { id, quotationId = Option.none(), returnId = Option.none() }: Origin,
-      ) {
-        const next = new SalesOrder.SalesOrder({
-          ...drafted,
-          id,
-          number: yield* numbers.next(drafted.companyId, SalesOrder.documentType),
-          customerReference: Option.fromUndefinedOr(input.customerReference),
-          requestedOn: Option.fromUndefinedOr(input.requestedOn),
-          warehouseId: Option.fromUndefinedOr(input.warehouseId),
-          shippingMethod: Option.orElse(Option.fromUndefinedOr(input.shippingMethod), () =>
-            Option.flatMap(profile, ({ shippingMethod }) => shippingMethod),
-          ),
-          shouldShipComplete:
-            input.shouldShipComplete ??
-            Option.getOrElse(
-              Option.flatMap(profile, ({ shouldShipComplete }) => shouldShipComplete),
-              () => false,
-            ),
-          quotationId,
-          returnId,
-          lines: yield* orderLines(drafted.lines),
-          status: "draft",
-          confirmed: Option.none(),
-          isReleased: false,
-          fulfilled: Option.none(),
-          cancelled: Option.none(),
-          closed: Option.none(),
-          holds: [],
-          amendments: [],
-          invoicing:
-            input.invoicing ??
-            Option.getOrElse(
-              Option.flatMap(profile, ({ invoicing }) => invoicing),
-              () => "on-shipment" as const,
-            ),
-          milestones: yield* milestonesOf(input.milestones),
-          invoiceRequests: [],
-          credits: [],
-          paymentStatus: Option.none(),
-          audit: yield* Audit.created,
-        });
+      open: Effect.fnUntraced(function* (...args: Parameters<typeof draft>) {
+        const next = yield* draft(...args);
         return yield* store.insert({
           next,
           events: [
             happened(SalesOrderEvent.Created, {
               ...SalesOrderEvent.payloadOf(next),
-              quotationId,
+              quotationId: next.quotationId,
             }),
           ],
         });

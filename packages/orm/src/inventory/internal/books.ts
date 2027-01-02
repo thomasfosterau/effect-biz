@@ -62,17 +62,25 @@ import * as O from "effect/Order";
 import * as Ref from "effect/Ref";
 
 /** Something to move, as the module's own documents ask for it. */
-export interface Line extends StockMove.Line {
+export interface Line extends Omit<StockMove.Line, "kind"> {
+  /** Why it moves, where the lines of a posting differ. */
+  readonly kind?: StockMove.Kind;
   /** How much of it was set aside where it is, in the base unit. */
   readonly reserved?: BigDecimal.BigDecimal;
   /** The move it takes back. */
   readonly reversesId?: StockMove.MoveId;
   /** What one of the base unit is worth, in the base currency, in place of `unitCost`. */
   readonly baseCost?: BigDecimal.BigDecimal;
+  /** What it is worth in all, and when it came in, for stock that was there from the start. */
+  readonly opening?: Pick<Costing.Opening, "value" | "receivedAt">;
 }
 
 /** Moves to post together. */
-type Post = Omit<StockMove.PostInput, "companyId" | "lines"> & {
+type Post = Omit<StockMove.PostInput, "companyId" | "lines" | "kind"> & {
+  /** Why they move. */
+  readonly kind: StockMove.Kind;
+  /** When they moved: now unless given. */
+  readonly postedAt?: DateTime.Utc;
   /** What moves. */
   readonly lines: ReadonlyArray<Line>;
 };
@@ -84,7 +92,7 @@ export interface CommitOptions {
 }
 
 /** A command's input that does not say what it must. */
-const invalid = (path: ReadonlyArray<string>, message: string) =>
+export const invalid = (path: ReadonlyArray<string>, message: string) =>
   new BizError.ValidationError({ issues: [new BizError.Issue({ path, message })] });
 
 /** Every row that a query matches, as one the module itself wrote. */
@@ -587,6 +595,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     move: StockMove.StockMove,
     product: Product.Product,
     unitCost: Option.Option<BigDecimal.BigDecimal>,
+    opening: Line["opening"],
   ) {
     const isArriving = !StockRecord.isLocation(move.from);
     if (isArriving !== StockRecord.isLocation(move.to)) return [];
@@ -610,17 +619,11 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
         }),
       ];
     }
+    const arrival = { moveId: Option.some(move.id), quantity: amount };
     const received = yield* Effect.fromResult(
-      Costing.receive(
-        cost,
-        {
-          moveId: Option.some(move.id),
-          receivedAt: move.postedAt,
-          quantity: amount,
-          unitCost,
-        },
-        round,
-      ),
+      opening === undefined
+        ? Costing.receive(cost, { ...arrival, receivedAt: move.postedAt, unitCost }, round)
+        : Costing.open(cost, { ...arrival, ...opening }, round),
     );
     yield* costs.put(new StockCost.StockCost({ ...fieldsOf(cost), ...received.state }));
     const arrived = yield* enter(cost, product, move.postedAt, {
@@ -645,7 +648,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
   });
 
   /** Posts moves, and gives what they did to what stock is worth too. */
-  const postValued = Effect.fnUntraced(function* ({ kind, source, reason, lines }: Post) {
+  const postValued = Effect.fnUntraced(function* ({ kind, source, reason, lines, ...at }: Post) {
     const variantIds = Array.dedupe(Array.map(lines, ({ variantId }) => variantId));
     yield* productsFor(variantIds);
     const inside = Array.dedupe(
@@ -693,7 +696,7 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
     );
     yield* takeCosts(variantIds);
     const postingId = yield* generate(StockMove.PostingId);
-    const postedAt = yield* DateTime.now;
+    const postedAt = at.postedAt ?? (yield* DateTime.now);
     const posted = yield* Effect.forEach(
       resolved,
       Effect.fnUntraced(function* ({ line, product, lot, quantity }) {
@@ -735,7 +738,12 @@ const makeBook = Effect.fnUntraced(function* (deps: Dependencies, companyId: Ten
           audit: yield* Audit.created,
         });
         yield* deps.moves.insert(move).pipe(Effect.catchTag("AlreadyExists", Effect.die));
-        const entries = yield* value(move, product, yield* costOf(line, quantity.amount));
+        const entries = yield* value(
+          move,
+          product,
+          yield* costOf(line, quantity.amount),
+          line.opening,
+        );
 
         return { move, entries };
       }),

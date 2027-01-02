@@ -126,6 +126,7 @@ export const inventory = Module.make({
     { code: "1400", name: "Equipment", kind: "asset", isControl: true, cashFlow: "investing" },
     { code: "2100", name: "Goods received, not billed", kind: "liability", isControl: true },
     { code: "2200", name: "Freight and duty, not billed", kind: "liability", isControl: true },
+    { code: "3900", name: "Opening balances", kind: "equity" },
     { code: "5000", name: "Cost of sales", kind: "expense" },
     { code: "5100", name: "Stock adjustments", kind: "expense" },
     { code: "5200", name: "Cost variances", kind: "expense" },
@@ -141,5 +142,6 @@ export const inventory = Module.make({
     [LedgerLink.purposes.scrap, "5100"],
     [LedgerLink.purposes.revaluation, "5100"],
     [LedgerLink.purposes.variance, "5200"],
+    [LedgerLink.purposes.opening, "3900"],
   ],
 });

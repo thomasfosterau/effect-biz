@@ -37,6 +37,7 @@ import { InventoryStores, type InventoryNeeds } from "./internal/stores.js";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -52,10 +53,11 @@ const coming: ReadonlyArray<PurchaseOrder.Status> = ["sent", "partially-received
 
 /** What a line brings to a warehouse, in base units; nothing when it goes elsewhere. */
 const supplyOf = (
-  { deliverTo, expectedOn }: PurchaseOrder.PurchaseOrder,
+  order: PurchaseOrder.PurchaseOrder,
   line: PurchaseOrder.OrderLine,
 ): Option.Option<IncomingStock.SupplyLine> =>
   Option.gen(function* () {
+    const { deliverTo, expectedOn } = order;
     const variantId = yield* line.variantId;
     const warehouseId = yield* Option.flatMap(deliverTo, (to) =>
       Match.value(to).pipe(
@@ -64,13 +66,23 @@ const supplyOf = (
       ),
     );
 
-    const { quantity } = PurchaseOrderEvent.movedOf(line, line.quantity);
+    const { received } = PurchaseOrder.carriedOverOf(order, line.id);
+    const left = yield* Option.liftPredicate(
+      BigDecimal.subtract(line.quantity.amount, received),
+      // All of it may have arrived in the system that the order was brought in from.
+      (amount) => BigDecimal.isZero(received) || BigDecimal.isPositive(amount),
+    );
+    const { quantity } = PurchaseOrderEvent.movedOf(
+      line,
+      new Quantity.Quantity({ amount: left, unit: line.quantity.unit }),
+    );
     const price = netPriceOf(line);
     const each = Option.match(line.contents, {
       onNone: () => Option.some(price.amount),
       onSome: ({ amount }) => Decimal.divide(price.amount, amount, Costing.unitCostRounding),
     });
     const on = Option.orElse(line.expectedOn, () => expectedOn);
+
     return {
       lineId: line.id,
       variantId,
@@ -93,7 +105,8 @@ const expecting = Effect.all(
 /**
  * Counts what purchase orders are to bring to a warehouse as incoming stock,
  * at what they pay for it. It makes that so by the order as it is now, after
- * each event: an order that was cancelled or closed brings nothing more.
+ * each event: an order that was cancelled or closed brings nothing more. What
+ * another system received of an order that was brought in is not to come.
  *
  * @example
  * ```ts
@@ -116,6 +129,7 @@ export const expectOrders: Effect.Effect<
   "inventory.expect-orders",
   [
     PurchaseOrderEvent.Sent,
+    PurchaseOrderEvent.CarriedOver,
     PurchaseOrderEvent.Amended,
     PurchaseOrderEvent.Cancelled,
     PurchaseOrderEvent.Closed,

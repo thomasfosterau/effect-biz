@@ -4,7 +4,7 @@ Sales: quotations, sales orders, what of them is fulfilled and invoiced, and ret
 
 ## Boundary
 
-Imports only core, the party, catalogue and payment terms modules (the last for the code that a document names terms by), effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). It keeps nothing: a provider does, over each service's `make` (`packages/orm/src/sales` is one), and shares the rules in `./ProviderInternal`. Never inventory, purchasing, finance, the CRM or workflow: what sales needs of them is a port the host fills (`ApprovalGate`, `CreditExposure`, `TaxEstimates`), and what it learns of them comes through a provider's subscribers. It raises no invoice and works out no tax.
+Imports only core, the party, catalogue and payment terms modules (the last for the code that a document names terms by), the imports module's `Importer` (in `./SalesOrderImporter` alone), effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). It keeps nothing: a provider does, over each service's `make` (`packages/orm/src/sales` is one), and shares the rules in `./ProviderInternal`. Never inventory, purchasing, finance, the CRM or workflow: what sales needs of them is a port the host fills (`ApprovalGate`, `CreditExposure`, `TaxEstimates`), and what it learns of them comes through a provider's subscribers. It raises no invoice and works out no tax.
 
 ## Invariants
 
@@ -18,6 +18,7 @@ Imports only core, the party, catalogue and payment terms modules (the last for 
 - **An agreed price is not priced again.** A line from a quotation is `isFixed`; an amendment prices only what it adds or changes.
 - **Setting a price or a discount needs `override-price`** too, on every command that can (`internal/documents.ts`).
 - **A kit's components are the order's `parts`**, exploded when the line is written and not again.
+- **An order that is carried over says so, and nothing else**: `sales.order.carried-over` has what was fulfilled and invoiced before, and no other event, request or movement comes of it. Whoever acts on a confirmed order acts on that event too, for the rest.
 - **An order says that it is confirmed only once nothing holds it** (`isReleased`).
 - **A report's facts are made from the order itself**, in `SalesReports`, never from an event's amounts, so that `rebuildBookings` writes what the subscriber did. An event that changes what an order comes to, or whose it is, joins the ones it listens to. A change to `factsOf` needs every host to rebuild: say so in its changeset.
 - **A printed quotation or order says nothing of the company's own business** (`QuotationDocument`, `SalesOrderDocument`): no step, approval, hold, sales rep, opportunity, or what was fulfilled, invoiced and paid.

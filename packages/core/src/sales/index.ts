@@ -10,6 +10,7 @@ export * as SalesDocuments from "./SalesDocuments.js";
 export * as SalesOrder from "./SalesOrder.js";
 export * as SalesOrderDocument from "./SalesOrderDocument.js";
 export * as SalesOrderEvent from "./SalesOrderEvent.js";
+export * as SalesOrderImporter from "./SalesOrderImporter.js";
 export * as SalesOrders from "./SalesOrders.js";
 export * as SalesReports from "./SalesReports.js";
 export * as SalesReturn from "./SalesReturn.js";

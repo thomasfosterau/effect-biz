@@ -212,6 +212,38 @@ layer(host, { buildPerTest: true })("inventory and sales", (it) => {
     }).pipe(inCompany),
   );
 
+  it.effect("an order brought in half shipped sets aside and ships only the rest", () =>
+    Effect.gen(function* () {
+      const { sydney, customerId, mug } = yield* opened();
+      const orders = yield* SalesOrders.SalesOrders;
+      yield* receive(sydney, mug, "20");
+      const line = { variantId: mug.variantId, unitPrice: Sales.money("8") };
+      const { id } = yield* orders.carryOver({
+        customerId,
+        formerNumber: "OLD-7",
+        orderedOn: day("1970-01-01"),
+        lines: [
+          { ...line, quantity: quantity("6"), fulfilled: decimal("2") },
+          { ...line, quantity: quantity("5"), fulfilled: decimal("5") },
+        ],
+      });
+      yield* settle;
+      expect(yield* levelsOf(mug)).toEqual(["20 (4)"]);
+      expect(yield* progressOf(id)).toEqual(["4/2/2/2", "0/5/5/5"]);
+      yield* orders.amend(id, {
+        lines: [{ lineId: first((yield* orders.get(id)).lines).id, quantity: quantity("7") }],
+      });
+      yield* settle;
+      const shipment = yield* shipAll(sydney, id);
+      yield* settle;
+      yield* Shipments.Shipments.use(({ deliver }) => deliver(shipment.id));
+      yield* settle;
+      expect(yield* progressOf(id)).toEqual(["0/7/7/7", "0/5/5/5"]);
+      expect((yield* orders.get(id)).status).toBe("fulfilled");
+      expect(yield* levelsOf(mug)).toEqual(["15 (0)"]);
+    }).pipe(inCompany),
+  );
+
   it.effect("a packing slip has the order's number, and the customer's own", () =>
     Effect.gen(function* () {
       const { customerId, mug } = yield* opened();
@@ -368,6 +400,57 @@ layer(host, { buildPerTest: true })("inventory and purchasing", (it) => {
       yield* orders.cancel(id);
       yield* settle;
       expect((yield* coming).open).toBe("0");
+    }).pipe(inCompany),
+  );
+
+  it.effect("only the rest of an order brought in from another system is on its way", () =>
+    Effect.gen(function* () {
+      yield* configure();
+      const sydney = yield* newWarehouse("SYD");
+      const { clay, mug, nib } = yield* Purchasing.newRange();
+      const arrivals = yield* Arrivals.Arrivals;
+      const orders = yield* PurchaseOrders.PurchaseOrders;
+      const receipts = yield* Receipts.Receipts;
+      const { id } = yield* orders.carryOver({
+        supplierId: clay,
+        deliverTo: { _tag: "Warehouse", warehouseId: sydney.id },
+        formerNumber: "OLD-3",
+        orderedOn: day("1970-01-01"),
+        lines: [
+          {
+            variantId: nib.variantId,
+            quantity: quantity("3", "DZN"),
+            unitPrice: Purchasing.money("24"),
+            received: decimal("1"),
+          },
+          {
+            variantId: mug.variantId,
+            quantity: quantity("5"),
+            unitPrice: Purchasing.money("4"),
+            received: decimal("5"),
+          },
+        ],
+      });
+      yield* settle;
+      const open = Effect.map(arrivals.find({ eq: { documentId: id } }), ({ items }) =>
+        Array.map(items, (each) => amountOf({ amount: IncomingStock.openOf(each) })),
+      );
+      expect(yield* open).toEqual(["24"]);
+      expect(yield* levelsOf(nib)).toEqual([]);
+
+      const rest = yield* receipts.create({
+        warehouseId: sydney.id,
+        origin: { kind: "purchase-order", id },
+      });
+      yield* receipts.post(rest.id);
+      yield* settle;
+      expect(yield* open).toEqual(["0"]);
+      expect(yield* levelsOf(nib)).toEqual(["24 (0)"]);
+      const order = yield* orders.get(id);
+      expect([order.status, amountOf({ amount: first(order.lines).received })]).toEqual([
+        "received",
+        "3",
+      ]);
     }).pipe(inCompany),
   );
 

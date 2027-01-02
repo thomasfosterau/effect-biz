@@ -88,6 +88,7 @@ const make = Effect.fnUntraced(function* () {
         orders.findWhere(query, request, [
           ...ofDocument(query),
           ...when(given(query.quotationIds), (ids) => among("quotation_id", ids)),
+          ...when(given(query.formerNumbers), (numbers) => sql.in("former_number", numbers)),
         ]),
     },
     returns: {

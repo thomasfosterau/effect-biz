@@ -1,14 +1,17 @@
 import { describe, expect } from "vite-plus/test";
 import { it } from "@effect/vitest";
 import * as Array from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as BizError from "../../src/BizError.ts";
 import * as CalendarDate from "../../src/CalendarDate.ts";
 import * as Decimal from "../../src/Decimal.ts";
 import * as Importer from "../../src/imports/Importer.ts";
 import * as ImportPlan from "../../src/imports/ImportPlan.ts";
+import { as } from "../catalogue/fixtures.ts";
 
 const people = Importer.make({
   name: "test.people",
@@ -141,6 +144,138 @@ describe("make", () => {
       ]);
       expect(yield* issuesOf("number\n1\n", { number: "No." })).toEqual(["columns.number"]);
       expect(yield* issuesOf("number\n\n")).toEqual(["content"]);
+    }),
+  );
+});
+
+const orders = Importer.makeDocument({
+  name: "test.orders",
+  entity: "Order",
+  id: Schema.String,
+  scope: "company",
+  row: Schema.Struct({
+    number: Schema.String,
+    customer: Schema.String,
+    on: Schema.optionalKey(CalendarDate.CalendarDate),
+  }),
+  key: ["number"],
+  references: Schema.Struct({
+    customer: Importer.requiredReference("test.people", Schema.String),
+  }),
+  line: Schema.Struct({
+    item: Schema.optionalKey(Schema.String),
+    amount: Decimal.Decimal,
+  }),
+  lineReferences: Schema.Struct({ item: Importer.reference("test.items", Schema.String) }),
+  columns: { productId: "item" },
+  create: ({ number }, { customer }, lines) =>
+    number === "REFUSED"
+      ? Effect.fail(
+          new BizError.ValidationError({
+            issues: [
+              new BizError.Issue({ path: ["lines", "1", "productId"], message: "It is gone" }),
+              new BizError.Issue({ path: ["lines", "0", "other"], message: "No column" }),
+              new BizError.Issue({ path: ["customer", "name"], message: "It is shut" }),
+            ],
+          }),
+        )
+      : Effect.succeed(
+          Array.join(
+            [
+              number,
+              customer,
+              ...Array.map(lines, ({ row, ids }) =>
+                Array.join(
+                  [Option.getOrElse(ids.item, () => "nothing"), BigDecimal.format(row.amount)],
+                  ":",
+                ),
+              ),
+            ],
+            " ",
+          ),
+        ),
+});
+
+/** The plan of a file of orders, and where each fault of a refused one is. */
+const ordersOf = (content: string) =>
+  Effect.gen(function* () {
+    const importer = yield* orders;
+    const { rows } = yield* Effect.fromResult(
+      ImportPlan.make(importer, { content, delimiter: ",", columns: Option.none() }),
+    );
+    const at = (row: ImportPlan.Row, faults: ReadonlyArray<Importer.Fault>) =>
+      Array.map(Array.map(faults, ImportPlan.located(importer, row)), ({ code, field, line }) =>
+        Array.join([String(line ?? row.line), Option.getOrElse(field, () => "-"), code], " "),
+      );
+
+    return { rows, at };
+  });
+
+describe("a record of several rows", () => {
+  it.effect("is made of the rows of one key, wherever they are, with what each line names", () =>
+    Effect.gen(function* () {
+      const { rows } = yield* ordersOf(
+        "number,customer,on,item,amount\nA,Ana,2026-01-02,mug,1.5\nB,Lee,,,2\nA,,,plate,3\n",
+      );
+      expect(Array.map(rows, ({ key, lines }) => [key, lines])).toEqual([
+        ["A", [2, 4]],
+        ["B", [3]],
+      ]);
+      const [order] = rows;
+      expect(order?.references).toEqual([
+        { field: "customer", importer: "test.people", key: "Ana", isInFile: false },
+        { field: "0.item", importer: "test.items", key: "mug", isInFile: false },
+        { field: "1.item", importer: "test.items", key: "plate", isInFile: false },
+      ]);
+      const reading = yield* Effect.fromResult(
+        Result.flatMap(
+          Result.fromNullishOr(order, () => []),
+          (row) => row.reading,
+        ),
+      );
+      const saved = yield* as("ana")(
+        reading.create({ customer: "id-ana", "0.item": "id-mug", "1.item": "id-plate" }),
+      );
+      expect(saved).toBe("A id-ana id-mug:1.5 id-plate:3");
+    }),
+  );
+
+  it.effect("is refused whole, with each fault on the line that it is on", () =>
+    Effect.gen(function* () {
+      const { rows, at } = yield* ordersOf(
+        "number,customer,item,amount\nA,Ana,mug,1\nA,Lee,plate,some\nA,Ana,,\n,Ana,mug,1\n",
+      );
+      expect(
+        Array.map(rows, (row) =>
+          Result.match(row.reading, {
+            onFailure: (faults) => at(row, faults),
+            onSuccess: () => [],
+          }),
+        ),
+      ).toEqual([
+        [
+          "3 customer imports.header-differs",
+          "4 - imports.no-line",
+          "3 amount imports.invalid-value",
+        ],
+        ["5 - imports.no-key", "5 number imports.invalid-value"],
+      ]);
+    }),
+  );
+
+  it.effect("is told what its service refused at the row and the column of it", () =>
+    Effect.gen(function* () {
+      const { rows, at } = yield* ordersOf(
+        "number,customer,item,amount\nREFUSED,Ana,mug,1\nREFUSED,Ana,plate,1\n",
+      );
+      const row = yield* Effect.fromOption(Array.head(rows));
+      const reading = yield* Effect.fromResult(row.reading);
+      const error = yield* Effect.flip(as("ana")(reading.create({ customer: "id-ana" })));
+      expect(at(row, Importer.faultsOf(error))).toEqual([
+        "3 item imports.invalid-value",
+        "2 - imports.invalid-value",
+        "2 customer imports.invalid-value",
+      ]);
     }),
   );
 });

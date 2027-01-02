@@ -40,6 +40,7 @@ const verbs = [
   "update",
   "override-price",
   "confirm",
+  "carry-over",
   "hold",
   "release",
   "amend",
@@ -58,7 +59,9 @@ export type Verb = (typeof verbs)[number];
 /**
  * The actions this service authorises, on `SalesOrder::"<id>"` or
  * `SalesOrder::"*"`, for the host's `AuthorizationModel`. Setting a price or a
- * discount by hand asks for `override-price` too.
+ * discount by hand asks for `override-price` too. `carry-over` passes by the
+ * credit check and the limit on low prices, so give it only for a move from
+ * another system.
  */
 export const actions: Authorization.Catalogue<"sales-order", Verb> = Authorization.catalogue({
   resource: "sales-order",
@@ -141,6 +144,23 @@ export interface Service {
     input?: SalesOrder.FromQuotationInput,
     version?: number,
   ) => Changed;
+  /**
+   * Brings in an order that another system had, confirmed already, in the
+   * current company and under a number of its own (`formerNumber` keeps the
+   * old one). Its prices stand as they were agreed on, and neither credit nor
+   * a low price holds it. Only what was not fulfilled there is reserved and
+   * shipped here, and only what was not invoiced there is invoiced. Nobody is
+   * told of what was, so nothing but `sales.order.carried-over` is recorded.
+   * An order that is invoiced by milestones can't be brought in
+   * (`sales.milestones-not-carried`).
+   */
+  readonly carryOver: (
+    input: SalesOrder.CarryOverInput,
+  ) => Effect.Effect<
+    SalesOrder.SalesOrder,
+    ChangeError,
+    Parties.CallContext | Tenancy.CompanyContext
+  >;
   /** The one with this id, archived or not. */
   readonly get: (
     id: SalesOrder.SalesOrderId,
@@ -305,6 +325,11 @@ export const make = (
         yield* authorizeQuotation("read", quotationId);
         yield* authorize("create", "*");
         return yield* provider.createFromQuotation(quotationId, input, version);
+      }),
+      carryOver: Effect.fn("SalesOrders.carryOver")(function* (raw) {
+        const input = yield* validated(SalesOrder.CarryOverInput, raw);
+        yield* authorize("carry-over", "*");
+        return yield* provider.carryOver(input);
       }),
       get: Effect.fn("SalesOrders.get")(function* (id) {
         yield* authorize("read", id);

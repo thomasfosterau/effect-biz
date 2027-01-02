@@ -11,12 +11,14 @@
  */
 
 import * as Audit from "../Audit.js";
+import * as CalendarDate from "../CalendarDate.js";
 import * as Product from "../catalogue/Product.js";
 import * as DimensionSet from "../DimensionSet.js";
 import * as Id from "../Id.js";
 import type * as Query from "../Query.js";
 import * as Tenancy from "../Tenancy.js";
 import * as IncomingStock from "./IncomingStock.js";
+import * as Location from "./Location.js";
 import * as Lot from "./Lot.js";
 import * as Reservation from "./Reservation.js";
 import * as StockRecord from "./StockRecord.js";
@@ -51,8 +53,8 @@ export const documents: ReadonlyArray<string> = [
   CAPITALISED,
 ];
 
-/** Why stock moves. */
-export const Kind = Schema.Literals([
+/** Why stock moves that somebody posts. */
+const Posted = Schema.Literals([
   "receipt",
   "issue",
   "transfer",
@@ -62,6 +64,9 @@ export const Kind = Schema.Literals([
   "return",
   "scrap",
 ]);
+
+/** Why stock moves. What is `opening` was there when the company began to keep its stock here. */
+export const Kind = Schema.Literals([...Posted.literals, "opening"]);
 
 /** Why stock moves. */
 export type Kind = typeof Kind.Type;
@@ -117,7 +122,7 @@ export class StockMove extends Schema.Class<StockMove, { readonly brand: unique 
 /** Something to move. */
 export const Line = Schema.Struct({
   /** Why it moves, where the lines of a posting differ. */
-  kind: Schema.optionalKey(Kind),
+  kind: Schema.optionalKey(Posted),
   /** The line of the document it is for. */
   sourceLineId: Schema.optionalKey(StockRecord.Text),
   /** What to move. */
@@ -173,7 +178,7 @@ export const PostInput = Schema.Struct({
   /** The company whose stock moves. */
   companyId: Tenancy.CompanyId,
   /** Why it moves. */
-  kind: Kind,
+  kind: Posted,
   /** The document it is for. */
   source: Schema.optionalKey(StockRecord.Source),
   /** Why, as a code of the host's. */
@@ -184,6 +189,52 @@ export const PostInput = Schema.Struct({
 
 /** Moves to post together. */
 export type PostInput = typeof PostInput.Type;
+
+/** Some of one variant that was there when a company began to keep its stock here. */
+export const OpeningLine = Schema.Struct({
+  /** What it is. */
+  variantId: Product.VariantId,
+  /** How much, in any unit of the product's. */
+  quantity: StockRecord.PositiveQuantity,
+  /** The lot or serial number: needed where the product's stock is told apart. One that is not known is registered. */
+  lot: Schema.optionalKey(Lot.Named),
+  /** The warehouse it is in. */
+  warehouseId: Location.WarehouseId,
+  /** The location in it: where the warehouse keeps its stock unless given. */
+  locationId: Schema.optionalKey(Location.LocationId),
+  /** What one of the unit cost, in the company's base currency. Give this or `value`. */
+  unitCost: Schema.optionalKey(StockRecord.Cost),
+  /** What all of it is worth, in the company's base currency. */
+  value: Schema.optionalKey(StockRecord.Cost),
+  /** When it came in, for stock that leaves in the order it came: the day of the opening unless given. */
+  receivedOn: Schema.optionalKey(CalendarDate.CalendarDate),
+}).check(
+  Schema.makeFilter(({ unitCost, value }) => (unitCost === undefined) !== (value === undefined), {
+    identifier: "OpeningLine",
+    title: "Opening stock",
+    description: "Some opening stock, with its unit cost or its value",
+    expected: "a unit cost or a value, and not both",
+  }),
+);
+
+/** Some of one variant that was there when a company began to keep its stock here. */
+export type OpeningLine = typeof OpeningLine.Type;
+
+/** What a company had when it began to keep its stock here, or some of it. */
+export const OpenInput = Schema.Struct({
+  /** The company. */
+  companyId: Tenancy.CompanyId,
+  /** The day that it began, which the stock is posted at the start of. */
+  on: CalendarDate.CalendarDate,
+  /** What there was. */
+  lines: Schema.Array(OpeningLine).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(StockRecord.maxLines),
+  ),
+});
+
+/** What a company had when it began to keep its stock here. */
+export type OpenInput = typeof OpenInput.Type;
 
 /** Moves to take back. */
 export const ReverseInput = Schema.Struct({

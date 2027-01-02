@@ -25,7 +25,7 @@ console.log(LedgerLink.NAME); // inventory.post-valuations
 
 1. **Let it post.** It runs as the system principal `LedgerLink.NAME`, which needs `stock:read`, `account-mapping:read` and `journal:record`.
 2. **Map its accounts**, in each company, with [`AccountMappings.set`](../ledger/README.md#which-accounts-modules-post-to-ledgeraccountmappings). `readiness({ module: "inventory" })` says what is still missing.
-3. **Start with both at nothing.** It posts what happens from now on. Stock that was valued before needs a journal of its own, recorded with `JournalRecorder`.
+3. **Start with both at nothing.** It posts what happens from now on. Stock that the company had already is [opening stock](#opening-stock). What was valued here before the link ran needs a journal of its own, recorded with `JournalRecorder`.
 
 Make the stock account a control account, so that nobody posts to it by hand.
 
@@ -48,8 +48,9 @@ One journal for each posting that changed what stock is worth, for the same docu
 | Production took something | `work-in-progress` | `stock` |
 | Production made something | `stock` | `work-in-progress` |
 | A `transfer` to outside the company | `transfer` | `stock` |
+| Opening stock | `stock` | `opening` |
 
-Each is a purpose that begins with `inventory.`. At a standard cost, `goods-received` has what was paid, and `variance` the rest. What takes a posting back posts the opposite. `work-in-progress`, `transfer` and `capitalised` are optional: only what needs them asks for them.
+Each is a purpose that begins with `inventory.`. At a standard cost, `goods-received` has what was paid, and `variance` the rest. What takes a posting back posts the opposite. `work-in-progress`, `transfer`, `capitalised` and `opening` are optional: only what needs them asks for them.
 
 A rule may depend on the product's `accountCategory`, the warehouse and the kind of document. **Rules for `inventory.stock` may depend only on the category**: stock keeps its account when it moves to another warehouse.
 
@@ -58,6 +59,10 @@ A rule may depend on the product's `accountCategory`, the warehouse and the kind
 What goes to one account is one line, or one for each set of `dimensions` that the moves have. Only what was spent has them: `cost-of-goods-sold`, `adjustment`, `scrap` and `variance`. Stock, and every other balance, is not told apart by them.
 
 Goods that an order shipped have those of the order's line, and so does what the customer sends back. These have none, as nobody knows whose they are: a true-up, which is of stock that left before; the variance of a landed cost, which is of goods that are gone; and a revaluation.
+
+### Opening stock
+
+`Stock.open` credits `inventory.opening` with all that the stock is worth, on the day of the move. The opening balances of the old books debit the same account with what those say of stock. It is then at nothing, unless the two don't agree: what is left is the difference to look into. Use an account of its own, which may be one that every module's opening goes to.
 
 ### One journal a day
 

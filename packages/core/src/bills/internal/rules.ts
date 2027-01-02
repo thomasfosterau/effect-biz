@@ -238,23 +238,29 @@ export const mismatchesOf = (
       ),
     })),
     Array.flatMap(orders, ({ lines }) =>
-      Array.map(lines, ({ lineId, received, netPrice, freight, billed }) => {
-        const ours = Array.findFirst(before, (each) => each.lineId === lineId);
-        const of = (amount: (line: Tallied) => BigDecimal.BigDecimal) =>
-          Option.match(ours, { onNone: () => Decimal.zero, onSome: amount });
-        return {
-          lineId,
-          received,
-          netPrice,
-          freight,
-          // The order hears of a bill a little after it is approved.
-          billed: BigDecimal.max(
-            billed,
-            of((line) => line.quantity),
-          ),
-          freightBilled: of((line) => line.freight),
-        };
-      }),
+      Array.map(
+        lines,
+        ({ lineId, received, netPrice, freight, billed, billedBefore = Decimal.zero }) => {
+          const ours = Array.findFirst(before, (each) => each.lineId === lineId);
+          const of = (amount: (line: Tallied) => BigDecimal.BigDecimal) =>
+            Option.match(ours, { onNone: () => Decimal.zero, onSome: amount });
+          return {
+            lineId,
+            received,
+            netPrice,
+            freight,
+            // The order hears of a bill a little after it is approved.
+            billed: BigDecimal.max(
+              billed,
+              BigDecimal.sum(
+                billedBefore,
+                of((line) => line.quantity),
+              ),
+            ),
+            freightBilled: of((line) => line.freight),
+          };
+        },
+      ),
     ),
     {
       ...tolerances,

@@ -38,6 +38,8 @@ export {
   refuseIf,
   /** The date that a moment falls on in the company's time zone. */
   dateAt,
+  /** The moment that a date begins at in the company's time zone. */
+  startOf,
   /** The date it is in the company's time zone. */
   todayAt,
 } from "./internal/service.js";

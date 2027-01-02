@@ -2,10 +2,17 @@
 
 import * as Writing from "./writing.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
-import type * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import { expecting, happened, type Decided } from "@thomasfosterau/effect-biz/ProviderInternal";
+import {
+  expecting,
+  happened,
+  startOf,
+  todayAt,
+  type Decided,
+} from "@thomasfosterau/effect-biz/ProviderInternal";
 import {
   Approving,
   Orders,
@@ -25,6 +32,7 @@ import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
+import * as Struct from "effect/Struct";
 
 const dependencies = Effect.all(
   {
@@ -102,7 +110,7 @@ const serviceOf = ({
     link,
     changeOrder: change,
   },
-  writing: { drafting, open, snapshots, registry },
+  writing: { drafting, draft, open, snapshots, registry },
   approvals,
 }: Effect.Success<typeof dependencies>): PurchaseOrders.Implementation => {
   const edit = <E, R>(
@@ -156,9 +164,7 @@ const serviceOf = ({
     if (!Array.isReadonlyArrayNonEmpty(lines)) {
       return yield* violation("no-lines", "There is nothing on it");
     }
-    if (Option.isNone(deliverTo) && Array.some(lines, ({ kind }) => kind !== "direct")) {
-      return yield* violation("no-destination", "Say where the goods go");
-    }
+    yield* checkDestination({ lines, deliverTo });
     const { profile } = yield* drafting.supplierOf(company, supplierId);
     const least = Option.filter(
       Option.flatMap(profile, ({ minimumOrder }) => minimumOrder),
@@ -246,6 +252,46 @@ const serviceOf = ({
           );
         }),
         { concurrency: 1 },
+      );
+    }),
+    carryOver: Effect.fnUntraced(function* ({
+      supplierId,
+      lines,
+      formerNumber,
+      orderedOn,
+      ...input
+    }) {
+      const id = yield* drafting.generate(PurchaseOrder.PurchaseOrderId);
+      const companyId = yield* Tenancy.currentCompany;
+      return yield* UnitOfWork.within(
+        unitOfWork,
+        Effect.gen(function* () {
+          const company = yield* companies.get(companyId);
+          if (orderedOn > (yield* todayAt(company))) {
+            return yield* BizError.invalid(["orderedOn"], "It is still to come");
+          }
+          const order = yield* draft(company, id, {
+            supplierId,
+            input,
+            wanted: Array.map(lines, Struct.omit(["received", "billed"])),
+            former: { formerNumber, orderedOn },
+          });
+          yield* checkDestination(order);
+          return yield* store.insert(
+            Orders.carriedOver(
+              order,
+              Array.map(lines, ({ received = Decimal.zero, billed = Decimal.zero }) => ({
+                received,
+                billed,
+              })),
+              {
+                stamp: yield* Audit.stamp,
+                agreedAt: yield* startOf(company, orderedOn),
+                mode: company.rounding.mode,
+              },
+            ),
+          );
+        }),
       );
     }),
     get: Effect.fnUntraced(function* (id) {
@@ -468,6 +514,15 @@ const serviceOf = ({
     restore: setArchived("restore"),
   };
 };
+
+/** Refuses goods that go nowhere. */
+const checkDestination = ({
+  lines,
+  deliverTo,
+}: Pick<PurchaseOrder.PurchaseOrder, "lines" | "deliverTo">) =>
+  Option.isNone(deliverTo) && Array.some(lines, ({ kind }) => kind !== "direct")
+    ? Effect.fail(violation("no-destination", "Say where the goods go"))
+    : Effect.void;
 
 /** What `PurchaseOrders` calls. */
 export const purchaseOrders = Effect.map(dependencies, serviceOf);

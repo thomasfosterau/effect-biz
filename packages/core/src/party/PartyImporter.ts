@@ -21,7 +21,6 @@ import {
   addressColumns,
   addressIssues,
   addressOf,
-  atColumns,
   type Has,
   Names,
   newReaches,
@@ -125,7 +124,11 @@ const draftOf = (row: Cells) => ({
 });
 
 /** Names the problems of an identifier and of an address by their columns. */
-const named = atColumns({ ...addressColumns, value: "identifier", scheme: "identifierScheme" });
+const named = Importer.atColumns({
+  ...addressColumns,
+  value: "identifier",
+  scheme: "identifierScheme",
+});
 
 /** Changes the party that a row is, a command at a time. */
 const change = Effect.fnUntraced(function* (

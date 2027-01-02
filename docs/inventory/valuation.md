@@ -14,6 +14,8 @@ Stock is valued for each company and variant, in the company's base currency. Wh
 
 Goods come in at the move's `unitCost`, turned into the base currency at the day's rate. Without one, they cost what the variant does now: its standard or average cost, or what the last cost. So does a customer's return.
 
+Opening stock is worth what it says, by every method. Under `standard`, a variant with no cost set takes the line's as its standard, and a line that says another is refused (`inventory.other-standard-cost`).
+
 With negative stock allowed, what leaves before it came in is valued at the last cost, and its entry `isProvisional`. When the goods come in, a `true-up` entry has the difference.
 
 ## Costs of getting it here

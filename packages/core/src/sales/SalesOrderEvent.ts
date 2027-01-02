@@ -3,7 +3,7 @@
  * ids, numbers, codes, quantities and amounts, never a name, an address or
  * what somebody wrote.
  *
- * {@link Confirmed}, {@link Released} and {@link Amended} carry the whole of
+ * {@link Confirmed}, {@link CarriedOver}, {@link Released} and {@link Amended} carry the whole of
  * what is to be fulfilled, so inventory reads nothing to reserve it: after
  * each, what an order needs is what the event says, less what has shipped.
  *
@@ -47,6 +47,8 @@ const Work = Schema.Struct({
       variantId: Schema.OptionFromNullOr(Product.VariantId),
       productId: Schema.OptionFromNullOr(Product.ProductId),
       quantity: Quantity.Quantity,
+      /** What of it had left before the order was brought in from another system, if any. */
+      carriedOver: Schema.optionalKey(Quantity.Quantity),
     }),
   ),
 });
@@ -104,10 +106,13 @@ export const fulfilmentOf = (
     kind,
     dimensions,
     requestedOn: Option.orElse(requestedOn, () => order.requestedOn),
-    parts: Array.map(parts, ({ variantId, productId, quantity }) => ({
+    parts: Array.map(parts, ({ variantId, productId, quantity, carriedOver }) => ({
       variantId,
       productId,
       quantity,
+      ...(carriedOver !== undefined && {
+        carriedOver: new Quantity.Quantity({ amount: carriedOver, unit: quantity.unit }),
+      }),
     })),
   })),
 });
@@ -154,6 +159,12 @@ export const Updated = DomainEvent.make("sales.order.updated", Named);
 
 /** An order is to be fulfilled: it was confirmed, and whatever held it was released. */
 export const Confirmed = DomainEvent.make("sales.order.confirmed", Fulfilment);
+
+/**
+ * An order that another system had was brought in, and the rest of it is to be
+ * fulfilled. Nothing is to be done for what was shipped or invoiced there.
+ */
+export const CarriedOver = DomainEvent.make("sales.order.carried-over", Fulfilment);
 
 /** Suppliers are to ship some lines of an order to the customer, for purchasing to order. */
 export const DropshipRequested = DomainEvent.make("sales.order.dropship-requested", Fulfilment);
@@ -242,6 +253,7 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Created,
   Updated,
   Confirmed,
+  CarriedOver,
   DropshipRequested,
   Held,
   Released,

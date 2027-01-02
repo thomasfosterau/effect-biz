@@ -358,7 +358,7 @@ const serviceOf = ({
   /** Posts what moves for an order, if anything does. */
   const post = Effect.fnUntraced(function* (
     { id, companyId }: WorkOrder.WorkOrder,
-    kind: StockMove.Kind,
+    kind: StockMove.PostInput["kind"],
     lines: ReadonlyArray<StockMove.Line>,
   ) {
     if (!Array.isReadonlyArrayNonEmpty(lines)) return Option.none<StockMove.PostingId>();

@@ -467,6 +467,41 @@ export const billsSuite = <E>({ name, database, guard }: On<E>): void =>
       }).pipe(inCompany),
     );
 
+    it.effect("bills only the rest of an order that came from another system", () =>
+      Effect.gen(function* () {
+        const bills = yield* Bills.Bills;
+        yield* newBooks("0");
+        const supplierId = yield* newSupplier("Studio");
+        const order = yield* PurchaseOrders.PurchaseOrders.use((orders) =>
+          orders.carryOver({
+            supplierId,
+            formerNumber: "OLD-1",
+            orderedOn: day("1970-01-01"),
+            lines: [{ ...hoursOf("10"), received: Decimal.make("6"), billed: Decimal.make("4") }],
+          }),
+        );
+        const submitted = Effect.fnUntraced(function* (supplierNumber: string, amount: string) {
+          const line = { order: linkTo(order, at(order, 0)), ...hoursOf(amount) };
+          const { id } = yield* bills.create(billOf(supplierId, supplierNumber, { lines: [line] }));
+          return yield* bills.submit(id);
+        });
+        const again = yield* submitted("INV-1", "4");
+        expect([again.status, reasonsOf(again)]).toEqual(["submitted", Option.some(["quantity"])]);
+        yield* bills.revise(again.id);
+        expect((yield* submitted("INV-2", "2")).status).toBe("approved");
+        // The order has yet to hear of that one.
+        const early = yield* submitted("INV-3", "1");
+        expect(reasonsOf(early)).toEqual(Option.some(["quantity"]));
+        yield* bills.revise(early.id);
+
+        yield* receive(order, "4", "GR-1");
+        yield* recorded;
+        expect((yield* submitted("INV-4", "4")).status).toBe("approved");
+        yield* recorded;
+        expect(yield* billedOf(order)).toBe("10");
+      }).pipe(inCompany),
+    );
+
     it.effect("lets through as much as the company says, in its own currency", (ctx) =>
       Effect.gen(function* () {
         yield* guard(ctx);

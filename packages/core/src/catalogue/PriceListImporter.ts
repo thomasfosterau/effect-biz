@@ -249,15 +249,16 @@ const pricingOf = Effect.fnUntraced(function* (row: PriceCells, id: PriceList.Pr
 });
 
 /** The unit that a product is counted in, for a price that names none. */
-const baseUnitOf = Effect.fnUntraced(function* ({ variant, product }: PriceReferences) {
-  const service = yield* Products.Products;
-  if (Option.isSome(product)) return (yield* service.get(product.value)).baseUnit;
-  const { items } = yield* service.find({ variantIds: Option.toArray(variant) });
-  return yield* Effect.fromOption(
-    Option.map(Array.head(items), ({ baseUnit }) => baseUnit),
-    () => BizError.invalid(["variant"], "Its product is archived"),
-  );
-});
+const baseUnitOf = ({ variant, product }: PriceReferences) =>
+  Option.match(product, {
+    onSome: (id) =>
+      Effect.map(
+        Products.Products.use((service) => service.get(id)),
+        ({ baseUnit }) => baseUnit,
+      ),
+    onNone: () =>
+      Effect.flatMap(Effect.orDie(Effect.fromOption(variant)), (id) => ProductImporter.unitOf(id)),
+  });
 
 /** What a row prices. */
 const targetOf = (ids: PriceReferences) =>

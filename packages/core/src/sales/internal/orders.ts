@@ -2,6 +2,7 @@
 
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import type * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -17,7 +18,7 @@ import * as Rounding from "../../Rounding.js";
 import * as Line from "../Line.js";
 import * as SalesOrder from "../SalesOrder.js";
 import * as SalesOrderEvent from "../SalesOrderEvent.js";
-import { rescaled } from "./amounts.js";
+import { rescaled, shareOf } from "./amounts.js";
 import * as Invoicing from "./invoicing.js";
 import { type Decided, type Happened, happened } from "../../internal/service.js";
 import { violation } from "./service.js";
@@ -135,6 +136,93 @@ export const confirm = (
   return Result.succeed(
     withHolds(order, { confirmed: Option.some({ at, by, reason: Option.none() }), holds }),
   );
+};
+
+/** How much of a line was done in another system, in the line's unit. */
+export interface CarriedLine {
+  readonly fulfilled: BigDecimal.BigDecimal;
+  readonly invoiced: BigDecimal.BigDecimal;
+}
+
+/** A line of which some was fulfilled in another system. Its price was agreed on there. */
+const fulfilledBefore = (
+  line: SalesOrder.OrderLine,
+  fulfilled: BigDecimal.BigDecimal,
+): SalesOrder.OrderLine =>
+  new SalesOrder.OrderLine({
+    ...fieldsOf(line),
+    isFixed: true,
+    approval: line.approval === "needed" ? "given" : line.approval,
+    parts: Array.zipWith(line.parts, partsFor(line, fulfilled), (part, { quantity }) =>
+      BigDecimal.isZero(quantity.amount)
+        ? part
+        : {
+            ...part,
+            picked: quantity.amount,
+            shipped: quantity.amount,
+            delivered: quantity.amount,
+            carriedOver: quantity.amount,
+          },
+    ),
+  });
+
+/** What another system invoiced of an order, as an answered request; none when it invoiced nothing. */
+const invoicedBefore = (
+  lines: ReadonlyArray<SalesOrder.OrderLine>,
+  done: ReadonlyArray<CarriedLine>,
+  { id, requested, mode }: Carried,
+): ReadonlyArray<SalesOrder.InvoiceRequest> => {
+  const charges = Array.getSomes(
+    Array.zipWith(lines, done, (line, { invoiced }) =>
+      Option.map(Option.liftPredicate(invoiced, BigDecimal.isPositive), (quantity) => ({
+        lineId: line.id,
+        quantity,
+        amount: shareOf(line.total, quantity, line.quantity.amount, mode),
+      })),
+    ),
+  );
+  return Array.isReadonlyArrayNonEmpty(charges)
+    ? [{ id, status: "invoiced", requested, charges, reference: Option.none() }]
+    : [];
+};
+
+/** What an order that is brought in is made with. */
+export interface Carried {
+  /** The id of the request that stands for what was invoiced. */
+  readonly id: SalesOrder.InvoiceRequestId;
+  /** Who brings it in, and when. */
+  readonly requested: Audit.Stamp;
+  /** When the customer agreed to it, which it is dated by here too. */
+  readonly agreedAt: DateTime.Utc;
+  readonly mode: Rounding.RoundingMode;
+}
+
+/** A draft as an order that another system had: confirmed, with what was done of each line. */
+export const carriedOver = (
+  order: Order,
+  done: ReadonlyArray<CarriedLine>,
+  carried: Carried,
+): Result.Result<Decided<Order>, BizError.BusinessRuleViolation> => {
+  if (order.invoicing === "milestone") {
+    return refused(
+      "milestones-not-carried",
+      "An order invoiced by milestones can't be brought in: say when else it is invoiced",
+    );
+  }
+  const lines = Array.zipWith(order.lines, done, (line, { fulfilled }) =>
+    fulfilledBefore(line, fulfilled),
+  );
+  const next = settled(order, {
+    lines,
+    invoiceRequests: invoicedBefore(lines, done, carried),
+    confirmed: Option.some({ ...carried.requested, at: carried.agreedAt, reason: Option.none() }),
+    isReleased: true,
+  });
+
+  return Result.succeed({
+    next,
+    events: [happened(SalesOrderEvent.CarriedOver, SalesOrderEvent.fulfilmentOf(next))],
+  });
 };
 
 /** Adds holds. */

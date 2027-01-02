@@ -112,6 +112,29 @@ layer(booksOver(sqlite.database), { buildPerTest: true })("inventory and the led
     }).pipe(inCompany),
   );
 
+  it.effect("opening stock is posted at its own day, against one account", () =>
+    Effect.gen(function* () {
+      yield* TestClock.adjust("20 days");
+      const stock = yield* Stock.Stock;
+      const { sydney, mug } = yield* newBooks();
+      yield* stock.open({
+        companyId: yield* Tenancy.currentCompany,
+        on: day("1970-01-10"),
+        lines: [
+          {
+            variantId: mug.variantId,
+            warehouseId: sydney.id,
+            quantity: quantity("3"),
+            value: money("10"),
+          },
+        ],
+      });
+      expect(yield* booked()).toEqual(["Stock: opening | stock 10 | opening -10"]);
+      expect(yield* compared({ asAt: day("1970-01-09") })).toEqual(["0", "0", 0]);
+      expect(yield* compared({ asAt: day("1970-01-10") })).toEqual(["10", "10", 0]);
+    }).pipe(inCompany),
+  );
+
   it.effect("a posting that is taken back leaves nothing", () =>
     Effect.gen(function* () {
       const stock = yield* Stock.Stock;

@@ -30,12 +30,18 @@
 
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Record from "effect/Record";
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import * as Struct from "effect/Struct";
 import * as Audit from "../Audit.js";
 import * as CalendarDate from "../CalendarDate.js";
+import * as Kit from "../catalogue/Kit.js";
 import * as Product from "../catalogue/Product.js";
 import * as Decimal from "../Decimal.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
@@ -125,6 +131,8 @@ export const Part = Schema.Struct({
   shipped: Amount,
   /** How much the customer has, or how much of a service was done. */
   delivered: Amount,
+  /** How much had left before the order was brought in from another system, if any. */
+  carriedOver: Schema.optionalKey(Amount),
 });
 
 /** What is to be done for a line, and how much of it was. */
@@ -299,6 +307,11 @@ export class SalesOrder extends Schema.Class<SalesOrder, { readonly brand: uniqu
   id: SalesOrderId,
   /** Its number. */
   number: NumberSequence.DocumentNumber,
+  /** Its number in the system that it was brought in from. */
+  formerNumber: Schema.OptionFromNullOr(Line.Text).pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(null)),
+    Schema.withConstructorDefault(Effect.succeedNone),
+  ),
   /** What the customer calls it, such as their purchase order's number. */
   customerReference: Schema.OptionFromNullOr(Line.Text),
   /** When the customer wants it. */
@@ -505,6 +518,75 @@ export const UpdateInput = Schema.Struct({
 /** What to change of a draft. */
 export type UpdateInput = typeof UpdateInput.Type;
 
+/** A line of an order that another system had: at the price agreed on, with how far it had come. */
+export const CarriedLine = Schema.Struct({
+  /** The variant sold. */
+  variantId: Schema.optionalKey(Product.VariantId),
+  /** What it is, when it is not in the catalogue. */
+  description: Schema.optionalKey(Line.Text),
+  /** What the company tells its figures apart by. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
+  /** A remark on it for the customer. */
+  note: Schema.optionalKey(Line.Text),
+  /** When the customer wants it. */
+  requestedOn: Schema.optionalKey(CalendarDate.CalendarDate),
+  /** How much of it was ordered, without what was cancelled. */
+  quantity: Line.PositiveQuantity,
+  /** The customer's say on a kit's components. */
+  selections: Schema.optionalKey(Schema.Array(Kit.Selection)),
+  /** The price of one, with every discount taken off. */
+  unitPrice: Line.Price,
+  /** The tax category of a described line. */
+  taxCategory: Schema.optionalKey(Line.Text),
+  /** Whether a supplier ships it to the customer. Nobody asks the supplier to again. */
+  isDropship: Schema.optionalKey(Schema.Boolean),
+  /** How much of it the customer has already, in its unit, or how much of a service was done. */
+  fulfilled: Schema.optionalKey(Amount),
+  /** How much of it was invoiced and not credited, in its unit. */
+  invoiced: Schema.optionalKey(Amount),
+}).check(
+  Schema.makeFilter(
+    ({ variantId, description, quantity, fulfilled, invoiced }) => {
+      if ((variantId === undefined) === (description === undefined)) {
+        return "Give a variant or a description, and not both";
+      }
+      return Array.filterMap(Record.toEntries({ fulfilled, invoiced }), ([field, done]) =>
+        done === undefined || BigDecimal.isLessThanOrEqualTo(done, quantity.amount)
+          ? Result.failVoid
+          : Result.succeed({ path: [field], issue: "That is more than was ordered" }),
+      );
+    },
+    {
+      identifier: "CarriedLine",
+      title: "Carried line",
+      description: "A variant or a described thing, of which no more was done than was ordered",
+      expected: "a variant or a described thing, of which no more was done than was ordered",
+    },
+  ),
+);
+
+/** A line of an order that another system had. */
+export type CarriedLine = typeof CarriedLine.Type;
+
+/**
+ * An order that another system had, and that is still to be finished here.
+ * It is confirmed already: what was fulfilled and invoiced of each line was
+ * so there, and only the rest is still to do.
+ */
+export const CarryOverInput = Schema.Struct({
+  ...Struct.omit(Fields.createFields, ["discount", "lines"]),
+  ...Struct.omit(FromQuotationInput.fields, ["milestones"]),
+  /** Its number there. */
+  formerNumber: Line.Text,
+  /** The day it was ordered. */
+  orderedOn: CalendarDate.CalendarDate,
+  /** What was sold. */
+  lines: Schema.Array(CarriedLine).check(Schema.isMinLength(1), Schema.isMaxLength(Line.maxLines)),
+});
+
+/** An order that another system had. */
+export type CarryOverInput = typeof CarryOverInput.Type;
+
 /** What to change of a confirmed order. */
 export const AmendInput = Schema.Struct({
   ...changes,
@@ -588,4 +670,6 @@ export interface SalesOrderQuery extends Query.Query<SalesOrder> {
   readonly opportunityIds?: ReadonlyArray<string>;
   /** It was any of these quotations. */
   readonly quotationIds?: ReadonlyArray<Quotation.QuotationId>;
+  /** It had any of these numbers in the system that it was brought in from. */
+  readonly formerNumbers?: ReadonlyArray<string>;
 }

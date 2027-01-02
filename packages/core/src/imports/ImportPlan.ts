@@ -26,6 +26,7 @@ import * as Csv from "./Csv.js";
 import type * as Importer from "./Importer.js";
 import type * as ImportMapping from "./ImportMapping.js";
 import * as ImportReference from "./ImportReference.js";
+import { placeOf, slotOf } from "./internal/slots.js";
 
 /** A record that a row names. */
 export interface Reference {
@@ -39,13 +40,19 @@ export interface Reference {
   readonly isInFile: boolean;
 }
 
-/** One row. */
+/** One row, or all the rows of a record that takes several. */
 export interface Row {
   /** The line of the file that it starts on. */
   readonly line: number;
+  /** The line of the file that each of its rows starts on. */
+  readonly lines: Array.NonEmptyReadonlyArray<number>;
   /** What the source knows it by. */
   readonly key: string;
-  /** What it says, by field: a change to it is a change to the row. */
+  /**
+   * What it says, by field: a change to it is a change to the row. What each
+   * row of several says of its own line is by the line and the field, the
+   * first being `"0.quantity"`, and so are the fields of its references.
+   */
   readonly cells: Importer.Cells;
   /** The records that it names. */
   readonly references: ReadonlyArray<Reference>;
@@ -190,36 +197,138 @@ const repeatsOf = <A>(
   return repeats;
 };
 
+/**
+ * A fault of a row as its file has it: on the line that it is on, at a field
+ * that the importer has, if at any.
+ */
+export const located =
+  ({ fields }: Importer.Importer, { lines }: Pick<Row, "lines">) =>
+  (found: Importer.Fault): Importer.Fault => {
+    const place = Option.map(found.field, placeOf);
+    const line = Option.flatMap(
+      Option.flatMap(place, ({ index }) => index),
+      (index) => Array.get(lines, index),
+    );
+    return {
+      ...found,
+      // A service names its own input's fields, which the row may not have.
+      field: Option.filter(
+        Option.map(place, ({ field }) => field),
+        (field) => Array.some(fields, ({ name }) => name === field),
+      ),
+      ...Record.getSomes({ line }),
+    };
+  };
+
 /** A row before it is known what the others say. */
 interface Draft extends Omit<Row, "references"> {
   readonly faults: ReadonlyArray<Importer.Fault>;
 }
 
+/** A line of a file, with its cells by field. */
+interface Written extends Csv.Line {
+  readonly key: string;
+  readonly said: Importer.Cells;
+}
+
+/** What is wrong with the rows of one record beside each other. */
+const faultsBetween = (
+  ofLine: HashSet.HashSet<string>,
+  cells: Importer.Cells,
+  rows: ReadonlyArray<Written>,
+): ReadonlyArray<Importer.Fault> =>
+  Array.flatMap(rows, ({ said }, index) => [
+    ...(Array.some(Record.keys(said), (field) => HashSet.has(ofLine, field))
+      ? []
+      : [fault("no-line", "The row says nothing of a line", Option.some(slotOf(index, "")))]),
+    ...Array.flatMap(Record.toEntries(said), ([field, value]) =>
+      HashSet.has(ofLine, field) || cells[field] === value
+        ? []
+        : [
+            fault(
+              "header-differs",
+              "An earlier row of the same record says otherwise",
+              Option.some(slotOf(index, field)),
+            ),
+          ],
+    ),
+  ]);
+
 const draft = (
   importer: Importer.Importer,
   headers: ReadonlyArray<string>,
   places: Readonly<Record<string, number>>,
-  { number, cells: written }: Csv.Line,
+  rows: Array.NonEmptyReadonlyArray<Written>,
 ): Draft => {
-  const cells = Record.filter(
-    Record.map(places, (place) => written[place] ?? ""),
-    String.isNonEmpty,
+  const { number, key } = Array.headNonEmpty(rows);
+  const ofLine = HashSet.fromIterable(
+    Array.flatMap(importer.fields, ({ name, isOfLine }) => (isOfLine ? [name] : [])),
   );
-  const key = keyOf(importer.key, cells);
-  const isOver = Array.some(Array.drop(written, headers.length), String.isNonEmpty);
+  const isOfLine = (field: string) => HashSet.has(ofLine, field);
+  const isDocument = HashSet.size(ofLine) > 0;
+  const cells = {
+    // The first row that says something of the record itself is believed.
+    ...Array.reduceRight(rows, Record.empty<string, string>(), (all, { said }) => ({
+      ...all,
+      ...Record.filter(said, (_, field) => !isOfLine(field)),
+    })),
+    ...Record.fromEntries(
+      Array.flatMap(rows, ({ said }, index) =>
+        Array.flatMap(Record.toEntries(said), ([field, value]) =>
+          isOfLine(field) ? [[slotOf(index, field), value] as const] : [],
+        ),
+      ),
+    ),
+  };
+  const tooLong = Array.flatMap(rows, ({ cells: written }, index) =>
+    Array.some(Array.drop(written, headers.length), String.isNonEmpty)
+      ? [
+          fault(
+            "too-many-cells",
+            "The row has more cells than there are columns",
+            isDocument ? Option.some(slotOf(index, "")) : Option.none(),
+          ),
+        ]
+      : [],
+  );
   return {
     line: number,
+    lines: Array.map(rows, (row) => row.number),
     key,
     cells,
     reading: importer.read(cells, Record.keys(places)),
     faults: [
-      ...(isOver ? [fault("too-many-cells", "The row has more cells than there are columns")] : []),
+      ...tooLong,
+      ...(isDocument ? faultsBetween(ofLine, cells, rows) : []),
       ...(key === "" ? [fault("no-key", "Nothing says which record this is")] : []),
       ...(key.length > ImportReference.maxKeyLength
         ? [fault("long-key", "What says which record this is, is too long")]
         : []),
     ],
   };
+};
+
+/** The rows of each record, where a record may take several: those of one key, in the order of the first. */
+const recordsOf = (
+  importer: Importer.Importer,
+  places: Readonly<Record<string, number>>,
+  rows: ReadonlyArray<Csv.Line>,
+): ReadonlyArray<Array.NonEmptyReadonlyArray<Written>> => {
+  const written = Array.map(rows, (row): Written => {
+    const said = Record.filter(
+      Record.map(places, (place) => row.cells[place] ?? ""),
+      String.isNonEmpty,
+    );
+    return { ...row, said, key: keyOf(importer.key, said) };
+  });
+  return Array.some(importer.fields, ({ isOfLine }) => isOfLine)
+    ? Record.values(
+        Array.groupBy(written, ({ key, number }) =>
+          // A row that has no key is a record by itself, and refused.
+          key === "" ? `line ${number}` : `key ${key}`,
+        ),
+      )
+    : Array.map(written, (row) => [row]);
 };
 
 /** The rows of a file that name each other in a circle, by their places. */
@@ -281,13 +390,15 @@ const referencesOf = (
   { fields }: Importer.Importer,
   cells: Importer.Cells,
 ): ReadonlyArray<Omit<Reference, "isInFile">> =>
-  Array.getSomes(
-    Array.map(fields, ({ name: field, refersTo }) =>
-      Option.map(Option.all([refersTo, Record.get(cells, field)]), ([importer, key]) => ({
-        field,
-        importer,
-        key,
-      })),
+  Array.flatMap(Record.toEntries(cells), ([slot, key]) =>
+    Option.toArray(
+      Option.map(
+        Option.flatMap(
+          Array.findFirst(fields, ({ name }) => name === placeOf(slot).field),
+          ({ refersTo }) => refersTo,
+        ),
+        (importer) => ({ field: slot, importer, key }),
+      ),
     ),
   );
 
@@ -364,14 +475,18 @@ const planned = (importer: Importer.Importer, drafts: ReadonlyArray<Draft>): Rea
 
   return Array.getSomes(
     Array.map(ordered(named, HashSet.fromIterable(HashMap.keys(circleOf))), (place) =>
-      Option.map(Array.get(drafts, place), ({ line, key, cells, reading, faults }): Row => {
-        const all = [
-          ...faults,
-          ...Result.match(reading, { onFailure: identity, onSuccess: () => [] }),
-          ...faultsAt(place),
-        ];
+      Option.map(Array.get(drafts, place), ({ line, lines, key, cells, reading, faults }): Row => {
+        const all = Array.map(
+          [
+            ...faults,
+            ...Result.match(reading, { onFailure: identity, onSuccess: () => [] }),
+            ...faultsAt(place),
+          ],
+          located(importer, { lines }),
+        );
         return {
           line,
+          lines,
           key,
           cells,
           references: references[place] ?? [],
@@ -429,7 +544,9 @@ export const make = (importer: Importer.Importer, source: Source): Checked<Plan>
         columns,
         rows: planned(
           importer,
-          Array.map(rows, (row) => draft(importer, header.cells, places, row)),
+          Array.map(recordsOf(importer, places, rows), (each) =>
+            draft(importer, header.cells, places, each),
+          ),
         ),
       }),
     );

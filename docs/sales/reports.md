@@ -50,7 +50,7 @@ Some things can't be added up, so `amount` needs `currency` and `prices` among t
 
 Where there is no representative or product, the value is `None`, and `"none"` over the web.
 
-**It has each order as it is now**, on the day it was confirmed. When an order is amended or some of it is cancelled, the amounts of that day change, and not those of the day it was changed on. So a past month can change. An order on hold counts, as the customer agreed to it; a draft doesn't. Returns and credits aren't here: this is what was ordered, not what was earned.
+**It has each order as it is now**, on the day it was confirmed. When an order is amended or some of it is cancelled, the amounts of that day change, and not those of the day it was changed on. So a past month can change. An order [from another system](orders.md#from-another-system) is under the day it was ordered on there. An order on hold counts, as the customer agreed to it; a draft doesn't. Returns and credits aren't here: this is what was ordered, not what was earned.
 
 It follows a moment behind the orders. What is still to fulfil is in the [order book](orders.md), which has no delay.
 

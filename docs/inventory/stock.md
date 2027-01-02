@@ -15,6 +15,7 @@ Every change of stock is a **move**, of one variant, from one place to another. 
 `Stock.post` posts up to 500 moves at once, all of them or none, as one **posting**. The documents of this module post for you. Post yourself for what they don't cover, such as goods used in production.
 
 - **Quantities** may be in any of the product's units, and are kept in its base unit. The move keeps what was `entered`.
+- **Starting out.** `Stock.open` posts what a company had when it began to keep its stock here, at the start of a day, and each line says what it is worth. A line with `receivedOn` keeps its place among the cost layers. A variant that has moved already is refused (`inventory.stock-moved`): adjust it instead.
 - **For a work order.** A posting whose `source` is a work order may say on a line which of its reservations it takes (`reservationId`), or which of what it was to bring has come (`incomingId`). What came then costs what was expected, unless the line says.
 - **Dimensions.** A line can have `dimensions`, such as its cost centre or its project. They say nothing of where stock is: [the ledger](ledger.md) tells what it cost apart by them, once it is sold, lost or scrapped. Nothing here checks them.
 - **Taking back.** `Stock.reverse` posts the same moves the other way, once. What a document posted is put right with another document instead (`inventory.posted-by-document`).

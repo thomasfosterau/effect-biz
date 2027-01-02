@@ -140,6 +140,10 @@ layer(writing("sqlite"))("the migrations of sales on SQLite and D1", (it) => {
           [
             "ALTER TABLE "effect_biz_sales_orders" ADD COLUMN "fulfilled" text",
           ],
+          [
+            "ALTER TABLE "effect_biz_sales_orders" ADD COLUMN "former_number" text",
+            "CREATE INDEX "effect_biz_sales_orders_former_number_idx" ON "effect_biz_sales_orders" ("tenant_id", "former_number") WHERE "former_number" IS NOT NULL",
+          ],
         ]
       `);
     }),
@@ -281,6 +285,10 @@ layer(writing("postgres"))("the migrations of sales on Postgres", (it) => {
           ],
           [
             "ALTER TABLE "effect_biz_sales_orders" ADD COLUMN "fulfilled" jsonb",
+          ],
+          [
+            "ALTER TABLE "effect_biz_sales_orders" ADD COLUMN "former_number" text",
+            "CREATE INDEX "effect_biz_sales_orders_former_number_idx" ON "effect_biz_sales_orders" ("tenant_id", "former_number") WHERE "former_number" IS NOT NULL",
           ],
         ]
       `);

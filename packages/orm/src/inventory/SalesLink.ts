@@ -37,6 +37,8 @@ import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEve
 import type * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
 import * as SalesReturnEvent from "@thomasfosterau/effect-biz/sales/SalesReturnEvent";
 import * as SalesSubscriber from "../sales/SalesSubscriber.js";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { InventoryStores, type InventoryNeeds } from "./internal/stores.js";
@@ -93,7 +95,8 @@ const reserving = Effect.all(
  * What was set aside for an order that is on hold, cancelled or closed is
  * free again, and an order whose hold was released asks anew. An order that
  * names no warehouse has the company's only one; when there are several,
- * nothing is set aside until it names one.
+ * nothing is set aside until it names one. What another system shipped of an
+ * order that was brought in needs nothing.
  *
  * @example
  * ```ts
@@ -117,6 +120,7 @@ export const reserveOrders: Effect.Effect<
   "inventory.reserve-orders",
   [
     SalesOrderEvent.Confirmed,
+    SalesOrderEvent.CarriedOver,
     SalesOrderEvent.Released,
     SalesOrderEvent.Amended,
     SalesOrderEvent.Held,
@@ -145,14 +149,23 @@ export const reserveOrders: Effect.Effect<
       }
       const needed = Array.flatMap(order.lines, ({ id, kind, parts, requestedOn, dimensions }) =>
         kind === "goods" || kind === "kit"
-          ? Array.flatMap(parts, ({ variantId, quantity }) =>
-              Array.map(Option.toArray(variantId), (variant) => ({
-                lineId: id,
-                variantId: variant,
-                quantity,
-                dimensions,
-                requestedOn: Option.orElse(requestedOn, () => order.requestedOn),
-              })),
+          ? Array.flatMap(parts, ({ variantId, quantity, carriedOver = Decimal.zero }) =>
+              Array.map(
+                // Another system may have shipped all of it.
+                BigDecimal.isLessThan(carriedOver, quantity.amount)
+                  ? Option.toArray(variantId)
+                  : [],
+                (variant) => ({
+                  lineId: id,
+                  variantId: variant,
+                  quantity: new Quantity.Quantity({
+                    amount: BigDecimal.subtract(quantity.amount, carriedOver),
+                    unit: quantity.unit,
+                  }),
+                  dimensions,
+                  requestedOn: Option.orElse(requestedOn, () => order.requestedOn),
+                }),
+              ),
             )
           : [],
       );

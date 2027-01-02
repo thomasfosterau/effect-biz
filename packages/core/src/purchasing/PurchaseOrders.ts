@@ -32,6 +32,7 @@ const verbs = [
   "update",
   "submit",
   "send",
+  "carry-over",
   "amend",
   "cancel",
   "close",
@@ -45,7 +46,8 @@ export type Verb = (typeof verbs)[number];
 
 /**
  * The actions this service authorises, on `PurchaseOrder::"<id>"` or
- * `PurchaseOrder::"*"`, for the host's `AuthorizationModel`.
+ * `PurchaseOrder::"*"`, for the host's `AuthorizationModel`. `carry-over`
+ * passes by approval, so give it only for a move from another system.
  */
 export const actions: Authorization.Catalogue<"purchase-order", Verb> = Authorization.catalogue({
   resource: "purchase-order",
@@ -82,6 +84,20 @@ export interface Service {
     id: PurchaseRequisition.PurchaseRequisitionId,
     input?: PurchaseOrder.FromRequisitionInput,
   ) => Effect.Effect<ReadonlyArray<PurchaseOrder.PurchaseOrder>, ChangeError, Parties.CallContext>;
+  /**
+   * Brings in an order of the current company's that another system had, as it
+   * was there: sent to the supplier, and as far received and billed as it says.
+   * It takes `carry-over` alone, and nobody is asked to approve it. Only what
+   * had not arrived there is expected here. No receipt, bill or stock movement
+   * is recorded for what had, and no event but `purchasing.order.carried-over`.
+   */
+  readonly carryOver: (
+    input: PurchaseOrder.CarryOverInput,
+  ) => Effect.Effect<
+    PurchaseOrder.PurchaseOrder,
+    ChangeError,
+    Parties.CallContext | Tenancy.CompanyContext
+  >;
   /** The one with this id. */
   readonly get: (
     id: Id,
@@ -192,6 +208,11 @@ export const make = (
         yield* authorizeRequisition("read", id);
         yield* authorize("create", "*");
         return yield* provider.createFromRequisition(id, input);
+      }),
+      carryOver: Effect.fn("PurchaseOrders.carryOver")(function* (raw) {
+        const input = yield* validated(PurchaseOrder.CarryOverInput, raw);
+        yield* authorize("carry-over", "*");
+        return yield* provider.carryOver(input);
       }),
       get: Effect.fn("PurchaseOrders.get")(function* (id) {
         yield* authorize("read", id);
