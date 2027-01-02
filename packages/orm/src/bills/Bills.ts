@@ -1,9 +1,9 @@
 /**
  * Supplier bills that are kept in the host's database: Postgres, SQLite or
- * Cloudflare D1. It provides the service of `@thomasfosterau/effect-biz/bills`.
+ * Cloudflare D1. It provides the services of `@thomasfosterau/effect-biz/bills`.
  *
  * {@link module} is the tables, for the host's `Migrator.run`, and
- * {@link layer} the service over them.
+ * {@link layer} the services over them.
  *
  * See {@link layer} for an example.
  *
@@ -11,6 +11,7 @@
  */
 
 import type * as Auth from "@thomasfosterau/effect-auth";
+import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
 import * as BillService from "@thomasfosterau/effect-biz/bills/Bills";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -31,12 +32,12 @@ import type * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as SqlClient from "effect/sql/SqlClient";
-import { bills } from "./internal/bills.js";
+import { bills, settings } from "./internal/bills.js";
 import { BillStore } from "./internal/stores.js";
 import * as Internal from "./internal/tables.js";
 
 /** The services of the module. */
-export type Services = BillService.Bills;
+export type Services = BillService.Bills | BillSettings.BillSettings;
 
 /** The database, and what the module asks the host for. */
 export type Dependencies =
@@ -62,7 +63,7 @@ export type Dependencies =
 export const module: Migrator.Module = Internal.module;
 
 /**
- * The module's service, over the tables of {@link module}.
+ * The module's services, over the tables of {@link module}.
  *
  * It numbers bills by the company's `NumberSequence` for them. Approvals have
  * an effect only where the host gives `./BillsSubscriber`'s `applyDecisions`
@@ -82,7 +83,7 @@ export const module: Migrator.Module = Internal.module;
  * // "bills" true true
  * ```
  */
-export const layer: Layer.Layer<Services, never, Dependencies> = Layer.effect(
-  BillService.Bills,
-  Effect.flatMap(bills, BillService.make),
+export const layer: Layer.Layer<Services, never, Dependencies> = Layer.merge(
+  Layer.effect(BillService.Bills, Effect.flatMap(bills, BillService.make)),
+  Layer.effect(BillSettings.BillSettings, Effect.flatMap(settings, BillSettings.make)),
 ).pipe(Layer.provide(BillStore.layer));

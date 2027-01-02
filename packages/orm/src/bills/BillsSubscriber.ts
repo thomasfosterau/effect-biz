@@ -7,6 +7,7 @@
  */
 
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
+import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import { Rules } from "@thomasfosterau/effect-biz/bills/ProviderInternal";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
 import * as PartyRepository from "@thomasfosterau/effect-biz/party/PartyRepository";
@@ -14,8 +15,11 @@ import * as PartySnapshot from "@thomasfosterau/effect-biz/party/PartySnapshot";
 import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Record from "effect/Record";
+import * as PurchasingSubscriber from "../purchasing/PurchasingSubscriber.js";
 import { changing } from "./internal/bills.js";
 import { BillStore, type WithoutBills } from "./internal/stores.js";
 
@@ -89,3 +93,33 @@ export const repointMerged: Effect.Effect<
       );
     }),
 ).pipe(BillStore.provide);
+
+/**
+ * Tells each order what approved bills have of its goods, and no longer have
+ * once one is voided: what purchasing knows as billed, and flags when it is
+ * more than was accepted. Freight is not counted, as an order's own is part of
+ * its price.
+ */
+export const recordOrders = PurchasingSubscriber.recordBills(
+  "bills.record-orders",
+  [BillEvent.Approved, BillEvent.Voided],
+  ({ payload }) => {
+    const isUndone = "wasApproved" in payload;
+    if (isUndone && !payload.wasApproved) return [];
+    const goods = Array.filter(payload.ordered, ({ part }) => part === "goods");
+    return Array.map(
+      Record.toEntries(Array.groupBy(goods, ({ orderId }) => orderId)),
+      ([, lines]) => ({
+        orderId: lines[0].orderId,
+        // Voiding one takes off what it charged, and the other way around.
+        kind: (payload.kind === "bill") === isUndone ? ("credit" as const) : ("bill" as const),
+        reference: payload.billId,
+        lines: Array.map(lines, ({ lineId, quantity, net }) => ({
+          lineId,
+          quantity,
+          amount: net,
+        })),
+      }),
+    );
+  },
+);

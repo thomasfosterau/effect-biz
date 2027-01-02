@@ -6,7 +6,7 @@ Install `@thomasfosterau/effect-auth` too, an optional peer of the package.
 
 ## Example
 
-`Bills.layer` provides the service, over the tables that `Bills.module` makes. `enter` is the module's own example, which knows nothing of either:
+`Bills.layer` provides the services, over the tables that `Bills.module` makes. `enter` is the module's own example, which knows nothing of either:
 
 ```ts
 import { BigDecimal, Effect, Layer, Option } from "effect";
@@ -184,15 +184,19 @@ Run the migrations with those of the host's other modules, before anything uses 
 
 ## Subscribers
 
-Give the host's `Dispatcher` both, which [the bills guide](../bills/README.md#what-the-host-gives) describes:
+Give the host's `Dispatcher` all three, which [the bills guide](../bills/README.md#what-the-host-gives) describes:
 
 ```ts
 import * as BillsSubscriber from "@thomasfosterau/effect-biz-orm/bills/BillsSubscriber";
 
 // Beside your other subscribers, in the host's `Dispatcher`.
-export const subscribers = [BillsSubscriber.applyDecisions, BillsSubscriber.repointMerged];
+export const subscribers = [
+  BillsSubscriber.applyDecisions,
+  BillsSubscriber.recordOrders,
+  BillsSubscriber.repointMerged,
+];
 
-console.log(subscribers.length); // 2
+console.log(subscribers.length); // 3
 ```
 
 When two suppliers that were merged each have a bill of the same number, the one that was merged away keeps its bill under its own name: void whichever is the copy.
@@ -202,6 +206,8 @@ When two suppliers that were merged each have a bill of the same number, the one
 - **One row for each bill**, in `effect_biz_bills`, with its lines, tax and schedule as JSON.
 - **A supplier's number** is one bill's alone for its company, supplier and kind, whatever its case and spaces, unless it was voided: a unique index holds it, however many enter it at once.
 - **The company's own number** is unique within the company, as another index holds.
+- **What approved bills have of each order** is a row of `effect_biz_billed_orders`, written with the bill. Two bills of one order that are approved at once both change it, so the second is matched again after the first.
+- **A company's settings** are its one row of `effect_biz_bill_settings`.
 - **Ids** are UUIDs. Any other is `NotFound`.
 
 Bills keep the supplier's name and address as they were, and so personal data: privacy tooling must include the table.

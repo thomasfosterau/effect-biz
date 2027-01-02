@@ -1,6 +1,8 @@
 /** The tables of bills, declared once. */
 
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
+import * as Matching from "@thomasfosterau/effect-biz/bills/Matching";
+import * as Settings from "@thomasfosterau/effect-biz/bills/Settings";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
@@ -8,19 +10,21 @@ import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PaymentTerm from "@thomasfosterau/effect-biz/payment-terms/PaymentTerm";
 import * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
+import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { isNull, sql } from "@thomasfosterau/effect-orm/Expr";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Migrations from "../../Migrations.js";
 import * as Tables from "../../Tables.js";
+import { BilledOrder } from "./billedOrder.js";
 
 const { fields } = Bill.Bill;
 
-/** The tables as they are now, for the repositories. */
-export const tables = Tables.make((declare) => {
+/** The columns of bills in the first version, which never change. */
+const billColumns = (declare: Tables.Declare) => {
   const mark = () => declare.json(Document.Mark).nullable();
-  const bills = declare.entity("bills", Bill.BillId, {
+  return {
     companyId: declare.id(Tenancy.CompanyId),
     kind: declare.text(Bill.Kind),
     number: declare.text(NumberSequence.DocumentNumber).named("document_number"),
@@ -44,7 +48,12 @@ export const tables = Tables.make((declare) => {
     rejected: mark(),
     voided: mark(),
     extensions: declare.json(Extension.Extensions),
-  });
+  };
+};
+
+/** What the first version declares, which never changes. */
+const first = Tables.make((declare) => {
+  const bills = declare.entity("bills", Bill.BillId, billColumns(declare));
   return {
     bills,
     indexes: [
@@ -75,6 +84,34 @@ export const tables = Tables.make((declare) => {
   };
 });
 
+const second = Tables.make((declare) => {
+  const settings = declare.entity("bill_settings", Settings.SettingsId, {
+    companyId: declare.id(Tenancy.CompanyId),
+    tolerances: declare.json(Matching.Tolerances),
+  });
+  return {
+    bills: declare.entity("bills", Bill.BillId, {
+      ...billColumns(declare),
+      mismatches: declare.json(Schema.Array(Matching.Mismatch)).nullable(),
+    }),
+    settings,
+    billedOrders: declare.entity("billed_orders", PurchaseOrder.PurchaseOrderId, {
+      lines: declare.json(BilledOrder.fields.lines),
+    }),
+    added: [
+      declare.index(settings, "company_key", [settings.tenantId, settings.companyId], {
+        unique: true,
+      }),
+    ],
+  };
+});
+
+/** The tables as they are now, for the repositories. */
+export const tables = Effect.zipWith(first, second, ({ indexes }, { added, ...now }) => ({
+  ...now,
+  indexes: [...indexes, ...added],
+}));
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "bills",
@@ -82,7 +119,16 @@ export const module = Migrations.make({
   versions: [
     {
       id: "0001_create_bills",
-      declared: Effect.map(tables, ({ bills, indexes }) => [bills, ...indexes]),
+      declared: Effect.map(first, ({ bills, indexes }) => [bills, ...indexes]),
+    },
+    {
+      id: "0002_add_matching",
+      declared: Effect.map(tables, ({ bills, settings, billedOrders, indexes }) => [
+        bills,
+        settings,
+        billedOrders,
+        ...indexes,
+      ]),
     },
   ],
 });

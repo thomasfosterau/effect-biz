@@ -2,7 +2,8 @@
  * The bills service, which a provider implements: enters what suppliers send,
  * and has it approved.
  *
- * Who approves a bill is the company's approval policy for `Bill`, by what it
+ * A bill that matches what was ordered and received is approved at once. Who
+ * approves any other is the company's approval policy for `Bill`, by what it
  * comes to with the tax. The provider's subscriber takes the decision back to
  * the bill.
  *
@@ -75,9 +76,10 @@ export interface Service {
   /** Changes a draft. */
   readonly update: (id: Bill.BillId, input: Bill.UpdateInput, version?: number) => Changed;
   /**
-   * Submits a draft for approval, with its tax and exchange rate as they are
-   * now for its day. It takes `approval-request:request` too, and is approved
-   * at once when the company's policy asks for nobody.
+   * Submits a draft, with its tax and exchange rate as they are now for its
+   * day. A bill that is within the company's tolerances of what was ordered
+   * and received is approved at once. Any other, and a credit note, goes to
+   * the company's approval policy, which takes `approval-request:request`.
    */
   readonly submit: (id: Bill.BillId, comment?: string, version?: number) => Changed;
   /** Makes a bill that waits for approval a draft again; what was asked for is withdrawn. */

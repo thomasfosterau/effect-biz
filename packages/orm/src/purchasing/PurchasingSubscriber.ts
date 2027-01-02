@@ -110,6 +110,9 @@ export interface Receipt extends PurchaseOrder.ReceiveInput {
 
 const recordable = [...Orders.active, "closed"] as const;
 
+/** An order that was billed ahead may be cancelled before the bill is voided. */
+const billable = [...recordable, "cancelled"] as const;
+
 /**
  * Makes a subscriber that records what other modules' events say came of
  * orders: what a warehouse received, inspected or rejected.
@@ -175,7 +178,8 @@ export interface Bill extends PurchaseOrder.BillInput {
 
 /**
  * Makes a subscriber that records what other modules' events say was billed of
- * orders, as {@link recordReceipts} does for what arrived.
+ * orders, as {@link recordReceipts} does for what arrived. The bills module's
+ * own are recorded by `BillsSubscriber.recordOrders`.
  */
 export const recordBills = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
   name: string,
@@ -190,7 +194,7 @@ export const recordBills = <const Ds extends ReadonlyArray<DomainEvent.Any>>(
         ({ orderId, kind = "bill", ...bill }) =>
           changeOrder(orderStore.load(orderId), (order) =>
             Effect.gen(function* () {
-              yield* expecting(PurchaseOrder.ENTITY, order, recordable, "bill");
+              yield* expecting(PurchaseOrder.ENTITY, order, billable, "bill");
               const at = yield* DateTime.now;
               return yield* Effect.fromResult(Orders.billed(order, { ...bill, kind, at }));
             }),

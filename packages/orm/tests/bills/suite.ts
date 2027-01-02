@@ -2,12 +2,15 @@ import { layer } from "@effect/vitest";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
+import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PaymentTermService from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
+import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Foundation from "@thomasfosterau/effect-biz/sql/Foundation";
 import * as Migrator from "@thomasfosterau/effect-biz/sql/Migrator";
 import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
@@ -15,6 +18,7 @@ import * as Taxes from "@thomasfosterau/effect-biz/tax/Taxes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Equal from "effect/Equal";
@@ -66,6 +70,7 @@ const servicesOn = <E>(database: On<E>["database"]) =>
     Layer.provideMerge(
       servicesWith(storesIn(database), [
         Bills.actions,
+        BillSettings.actions,
         TaxCodes.actions,
         TaxSettings.actions,
         PaymentTermService.actions,
@@ -78,8 +83,8 @@ const inCompany = Sales.inCompanyWith([...documents, ["B", Bill.documentType]]);
 const payment = (self: Bill.Bill) =>
   Array.map(self.schedule.instalments, ({ dueOn, amount }) => `${dueOn} ${show(amount)}`);
 
-/** Ten per cent on everything bought, terms of 30 days, and Bo for what comes to 1000 dollars. */
-const newBooks = Effect.fnUntraced(function* () {
+/** Ten per cent on everything bought, terms of 30 days, and Bo for what comes to 1000 dollars, unless told otherwise. */
+const newBooks = Effect.fnUntraced(function* (from = "1000") {
   const { id } = yield* TaxCodes.TaxCodes.use((codes) =>
     codes.create({
       code: "GST-PAID",
@@ -99,7 +104,7 @@ const newBooks = Effect.fnUntraced(function* () {
       instalments: [{ parts: 1, due: { _tag: "Days", days: 30 } }],
     }),
   );
-  yield* boApproves(Bill.ENTITY, "1000");
+  yield* boApproves(Bill.ENTITY, from);
   yield* boApproves("PurchaseOrder", "1000000");
   return yield* newSupplier("Clay Pty Ltd", { paymentTerms: "NET30" });
 });
@@ -122,6 +127,28 @@ const linkTo = (
   { id: lineId }: PurchaseOrder.OrderLine,
   part: Bill.Part = "goods",
 ): Bill.OrderLink => ({ orderId, lineId, part });
+
+/** So much of an order's line has arrived. */
+const receive = (order: PurchaseOrder.PurchaseOrder, amount: string, reference: string) =>
+  Receiving.Receiving.use((receiving) =>
+    receiving.receive(order.id, {
+      reference,
+      lines: [{ lineId: at(order, 0).id, quantity: hoursOf(amount).quantity }],
+    }),
+  );
+
+const recorded = Effect.flatMap(BillsSubscriber.recordOrders, handleAll);
+
+const billedOf = (order: PurchaseOrder.PurchaseOrder) =>
+  PurchaseOrders.PurchaseOrders.use((orders) =>
+    Effect.map(orders.get(order.id), (each) => BigDecimal.format(at(each, 0).billed)),
+  );
+
+const reasonsOf = ({ mismatches }: Bill.Bill) =>
+  Option.map(
+    mismatches,
+    Array.map(({ reason }) => reason),
+  );
 
 /** Every rule of stored bills, on one database. */
 export const billsSuite = <E>({ name, database, guard }: On<E>): void =>
@@ -327,6 +354,149 @@ export const billsSuite = <E>({ name, database, guard }: On<E>): void =>
           { billId: draft.id, ordered: [], wasApproved: false },
           { billId: id, ordered, wasApproved: true },
         ]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("approves what was ordered and received, and asks about the rest", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks("0");
+        const bills = yield* Bills.Bills;
+        const receiving = yield* Receiving.Receiving;
+        const order = yield* sentOrder(supplierId, [hoursOf("10")]);
+        const submitted = Effect.fnUntraced(function* (
+          supplierNumber: string,
+          amount: string,
+          input: Partial<Bill.CreateInput> = {},
+        ) {
+          const line = { order: linkTo(order, at(order, 0)), ...hoursOf(amount) };
+          const { id } = yield* bills.create(
+            billOf(supplierId, supplierNumber, { lines: [line], ...input }),
+          );
+          return yield* bills.submit(id);
+        });
+
+        // Two deliveries, billed in three parts that do not follow them.
+        yield* receive(order, "6", "GR-1");
+        const first = yield* submitted("INV-1", "4");
+        expect([first.status, reasonsOf(first)]).toEqual(["approved", Option.some([])]);
+        const early = yield* submitted("INV-2", "4");
+        expect([early.status, reasonsOf(early)]).toEqual(["submitted", Option.some(["quantity"])]);
+        yield* bills.revise(early.id);
+        expect(reasonsOf(yield* bills.get(early.id))).toEqual(Option.none());
+        expect((yield* submitted("INV-3", "2")).status).toBe("approved");
+        yield* recorded;
+        expect(yield* billedOf(order)).toBe("6");
+
+        yield* receive(order, "4", "GR-2");
+        const last = yield* submitted("INV-4", "4");
+        expect(last.status).toBe("approved");
+        yield* recorded;
+        expect(yield* billedOf(order)).toBe("10");
+        expect((yield* receiving.receivedNotBilled({})).items).toEqual([]);
+
+        // A credit note is for Bo, and gives back what may be billed.
+        const credit = yield* submitted("CR-1", "1", { kind: "credit" });
+        expect([credit.status, reasonsOf(credit)]).toEqual(["submitted", Option.none()]);
+        yield* rule(credit, "approve");
+        yield* Effect.flatMap(BillsSubscriber.applyDecisions, handleAll);
+        yield* recorded;
+        expect(yield* billedOf(order)).toBe("9");
+        expect((yield* submitted("INV-5", "1")).status).toBe("approved");
+
+        // And so does voiding one that was approved.
+        yield* bills.void(last.id);
+        yield* recorded;
+        expect(yield* billedOf(order)).toBe("6");
+        expect((yield* submitted("INV-6", "4")).status).toBe("approved");
+        const unordered = yield* bills.create(billOf(supplierId, "INV-7"));
+        expect(reasonsOf(yield* bills.submit(unordered.id))).toEqual(Option.some(["no-order"]));
+      }).pipe(inCompany),
+    );
+
+    it.effect("lets through as much as the company says, in its own currency", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const bills = yield* Bills.Bills;
+        const settings = yield* BillSettings.BillSettings;
+        const order = yield* sentOrder(
+          supplierId,
+          [{ ...hoursOf("10"), unitPrice: money("95", USD) }],
+          { currency: USD },
+        );
+        yield* receive(order, "10", "GR-1");
+        const line = {
+          order: linkTo(order, at(order, 0)),
+          ...hoursOf("1"),
+          unitPrice: money("98", USD),
+        };
+        const reasonsFor = Effect.fnUntraced(function* (supplierNumber: string) {
+          const { id } = yield* bills.create(
+            billOf(supplierId, supplierNumber, { currency: USD, lines: [line] }),
+          );
+
+          return reasonsOf(yield* bills.submit(id));
+        });
+        expect(yield* settings.get).toEqual(Option.none());
+        expect(yield* reasonsFor("INV-1")).toEqual(Option.some(["price"]));
+
+        // 3 US dollars too dear are 4.50 Australian ones.
+        yield* settings.configure({ quantity: percent("5"), amount: Decimal.make("4.4") });
+        expect(yield* reasonsFor("INV-2")).toEqual(Option.some(["price"]));
+        const { tolerances } = yield* settings.configure({ amount: Decimal.make("4.5") });
+        expect(tolerances.quantity).toEqual(percent("5"));
+        expect(yield* reasonsFor("INV-3")).toEqual(Option.some([]));
+        expect(yield* refusalOf(settings.configure({ price: percent("-1") }))).toBe(
+          "ValidationError",
+        );
+      }).pipe(inCompany),
+    );
+
+    it.effect("approves no more than was received, however many are submitted at once", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks("0");
+        const bills = yield* Bills.Bills;
+        const order = yield* sentOrder(supplierId, [hoursOf("10")]);
+        yield* receive(order, "10", "GR-1");
+        const entered = yield* Effect.forEach(
+          ["INV-1", "INV-2", "INV-3"],
+          (number) =>
+            bills.create(
+              billOf(supplierId, number, {
+                lines: [{ order: linkTo(order, at(order, 0)), ...hoursOf("5") }],
+              }),
+            ),
+          { concurrency: 1 },
+        );
+        const statuses = yield* Effect.forEach(
+          entered,
+          ({ id }) => Effect.map(bills.submit(id), ({ status }) => status),
+          { concurrency: "unbounded" },
+        ).pipe(TestClock.withLive);
+        expect(Array.sort(statuses, O.String)).toEqual(["approved", "approved", "submitted"]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("takes a bill off an order that was cancelled since", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const bills = yield* Bills.Bills;
+        const order = yield* sentOrder(supplierId, [hoursOf("2")]);
+        // Paid ahead: nothing has arrived, and the policy asks for nobody.
+        const { id } = yield* bills.create(
+          billOf(supplierId, "INV-1", {
+            lines: [{ order: linkTo(order, at(order, 0)), ...hoursOf("2") }],
+          }),
+        );
+        expect((yield* bills.submit(id)).status).toBe("approved");
+        yield* recorded;
+        yield* PurchaseOrders.PurchaseOrders.use((orders) => orders.cancel(order.id, {}));
+        yield* bills.void(id);
+        yield* recorded;
+        expect(yield* billedOf(order)).toBe("0");
       }).pipe(inCompany),
     );
 

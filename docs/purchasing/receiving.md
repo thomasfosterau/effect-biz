@@ -31,7 +31,7 @@ There are two ways to record them:
 
 `matchData` puts the order, the receipts and the bills side by side. For each line it has what was ordered, `received`, `held`, `rejected` and `billed`, and `toBill`: what was accepted and is not billed yet.
 
-`recordBill` records a supplier's bill, or a credit note, which takes off what was billed. A bill for more than was accepted is recorded, sets `isOverBilled` and says so with `purchasing.order.over-billed`. This module pays nothing and holds no bill back: that is for finance.
+`recordBill` records a supplier's bill, or a credit note, which takes off what was billed. A bill for more than was accepted is recorded, sets `isOverBilled` and says so with `purchasing.order.over-billed`. This module pays nothing and holds no bill back: that is for [bills](../bills/README.md#matching), which tells the order what it approved.
 
 `receivedNotBilled` reports the orders that something was accepted of and not billed, with what it comes to at the order's prices and its share of the freight. It is what the company owes and has no bill for.
 

@@ -93,7 +93,7 @@ Give these subscribers to the host's `Dispatcher`:
 - `PurchasingSubscriber.recordLastPrices` keeps what was last paid on the supplier's terms.
 - `PurchasingSubscriber.repointMerged` names the survivor on the documents of parties that were merged. The names and addresses on them stay.
 - `DropshipSubscriber.requestDropships` and `.shipDropships`, when a supplier ships what [sales](orders.md#from-the-supplier-to-the-customer) sold.
-- Whatever you make with `PurchasingSubscriber.recordReceipts`, `.recordBills` and `.recordNeeds`, of the events of your warehouse and your accounts.
+- Whatever you make with `PurchasingSubscriber.recordReceipts`, `.recordBills` and `.recordNeeds`, of the events of your warehouse and your accounts. [Bills](../bills/README.md) brings its own, `BillsSubscriber.recordOrders`.
 
 They come with the provider: those named here are `@thomasfosterau/effect-biz-orm`'s.
 

@@ -53,6 +53,33 @@ layer(writing("sqlite"))("the migrations of bills on SQLite and D1", (it) => {
             "CREATE UNIQUE INDEX "effect_biz_bills_number_key" ON "effect_biz_bills" ("tenant_id", "company_id", "document_number")",
             "CREATE UNIQUE INDEX "effect_biz_bills_supplier_number_key" ON "effect_biz_bills" ("tenant_id", "company_id", "supplier_id", "kind", (lower(replace("supplier_number", ' ', '')))) WHERE "voided" IS NULL",
           ],
+          [
+            "ALTER TABLE "effect_biz_bills" ADD COLUMN "mismatches" text",
+            "CREATE TABLE "effect_biz_bill_settings" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "company_id" text NOT NULL,
+          "tolerances" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE TABLE "effect_biz_billed_orders" (
+          "id" text PRIMARY KEY,
+          "tenant_id" text NOT NULL,
+          "lines" text NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" text NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" text NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" text
+        )",
+            "CREATE UNIQUE INDEX "effect_biz_bill_settings_company_key" ON "effect_biz_bill_settings" ("tenant_id", "company_id")",
+          ],
         ]
       `);
     }),
@@ -106,6 +133,33 @@ layer(writing("postgres"))("the migrations of bills on Postgres", (it) => {
             "CREATE UNIQUE INDEX "effect_biz_bills_number_key" ON "effect_biz_bills" ("tenant_id", "company_id", "document_number")",
             "CREATE UNIQUE INDEX "effect_biz_bills_supplier_number_key" ON "effect_biz_bills" ("tenant_id", "company_id", "supplier_id", "kind", (lower(replace("supplier_number", ' ', '')))) WHERE "voided" IS NULL",
             "CREATE INDEX "effect_biz_bills_extensions_idx" ON "effect_biz_bills" USING gin ("extensions" jsonb_path_ops)",
+          ],
+          [
+            "ALTER TABLE "effect_biz_bills" ADD COLUMN "mismatches" jsonb",
+            "CREATE TABLE "effect_biz_bill_settings" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "company_id" uuid NOT NULL,
+          "tolerances" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE TABLE "effect_biz_billed_orders" (
+          "id" uuid PRIMARY KEY,
+          "tenant_id" uuid NOT NULL,
+          "lines" jsonb NOT NULL,
+          "version" integer NOT NULL,
+          "created_at" timestamptz NOT NULL,
+          "created_by" text NOT NULL,
+          "updated_at" timestamptz NOT NULL,
+          "updated_by" text NOT NULL,
+          "archived_at" timestamptz
+        )",
+            "CREATE UNIQUE INDEX "effect_biz_bill_settings_company_key" ON "effect_biz_bill_settings" ("tenant_id", "company_id")",
           ],
         ]
       `);

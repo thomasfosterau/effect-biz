@@ -14,6 +14,7 @@ import * as CalendarDate from "../../CalendarDate.js";
 import * as PurchaseOrder from "../../purchasing/PurchaseOrder.js";
 import * as Bill from "../Bill.js";
 import * as Bills from "../Bills.js";
+import * as BillSettings from "../BillSettings.js";
 
 const { companyId, kind, number, supplierId, supplierNumber, currency, status } = Bill.Bill.fields;
 
@@ -40,6 +41,11 @@ export type SearchBills = typeof SearchBills.Type;
 export const withBills = <A, E extends BizError.BizError, R>(
   call: (bills: Bills.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(Bills.Bills.use(call));
+
+/** Runs a call of `BillSettings` as the caller. */
+export const withBillSettings = <A, E extends BizError.BizError, R>(
+  call: (settings: BillSettings.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(BillSettings.BillSettings.use(call));
 
 /** Runs a list of bills. */
 export const findBills = ({ query, page, holding }: SearchBills) =>

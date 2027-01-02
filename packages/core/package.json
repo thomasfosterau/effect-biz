@@ -346,6 +346,22 @@
       "types": "./dist/bills/Rpc.d.ts",
       "default": "./dist/bills/Rpc.js"
     },
+    "./bills/BillSettings": {
+      "types": "./dist/bills/BillSettings.d.ts",
+      "default": "./dist/bills/BillSettings.js"
+    },
+    "./bills/Matching": {
+      "types": "./dist/bills/Matching.d.ts",
+      "default": "./dist/bills/Matching.js"
+    },
+    "./bills/Settings": {
+      "types": "./dist/bills/Settings.d.ts",
+      "default": "./dist/bills/Settings.js"
+    },
+    "./bills/SettingsEvent": {
+      "types": "./dist/bills/SettingsEvent.d.ts",
+      "default": "./dist/bills/SettingsEvent.js"
+    },
     "./hr": {
       "types": "./dist/hr/index.d.ts",
       "default": "./dist/hr/index.js"

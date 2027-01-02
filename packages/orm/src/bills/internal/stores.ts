@@ -1,24 +1,67 @@
 /** The repository of bills: it checks no policy or rule and records no event. */
 
+import type * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
+import * as Settings from "@thomasfosterau/effect-biz/bills/Settings";
+import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
+import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
+import type * as BizRepository from "@thomasfosterau/effect-biz/Repository";
 import * as StorageInternal from "@thomasfosterau/effect-biz/sql/StorageInternal";
+import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Repository from "../../Repository.js";
+import * as BilledOrder from "./billedOrder.js";
 import { tables } from "./tables.js";
 
 /** What makes a bill the same as another. */
 type Numbered = Pick<Bill.Bill, "companyId" | "supplierId" | "kind" | "supplierNumber">;
 
+/**
+ * What is kept of an order, by the order's id. That there is nothing yet is
+ * noted as a read, so that whoever is overtaken by the first to keep something
+ * starts again.
+ */
+const keptByOrder = <A extends Audit.Audited & { readonly id: PurchaseOrder.PurchaseOrderId }>(
+  entity: string,
+  {
+    getMany,
+    insert,
+    update,
+  }: Pick<BizRepository.Port<A, A["id"]>, "getMany" | "insert" | "update">,
+) => ({
+  getMany,
+  update,
+  /** What is kept of one order, if anything. */
+  of: (id: A["id"]) =>
+    Effect.tap(
+      Effect.map(getMany([id]), Array.head),
+      Option.match({
+        onNone: () => UnitOfWork.noteReads(entity, [{ id, version: 0 }]),
+        onSome: () => Effect.void,
+      }),
+    ),
+  insert: (next: A) =>
+    insert(next).pipe(
+      Effect.catchTag("AlreadyExists", () =>
+        Effect.fail(
+          new BizError.ConcurrencyConflict({ entity, id: next.id, expected: 0, actual: 1 }),
+        ),
+      ),
+    ),
+});
+
 const make = Effect.fnUntraced(function* () {
   const { sql, insideAny } = yield* StorageInternal.conditions;
+  const { bills: table, settings, billedOrders } = yield* tables;
   const bills = yield* Repository.make({
-    table: (yield* tables).bills,
+    table,
     entity: Entity.make(Bill.ENTITY, Bill.Bill),
     filterable: {
       companyId: "id",
@@ -34,8 +77,32 @@ const make = Effect.fnUntraced(function* () {
     searchable: ["number", "supplierNumber"],
   });
 
+  const settingsRepository = yield* Repository.make({
+    table: settings,
+    entity: Entity.make(Settings.ENTITY, Settings.Settings),
+    filterable: { companyId: "id" },
+  });
+
   return {
     ...bills,
+    settings: {
+      ...settingsRepository,
+      /** What a company has set, if it has set anything. */
+      of: (companyId: Tenancy.CompanyId) =>
+        settingsRepository.find({ eq: { companyId } }, { limit: 1 }).pipe(
+          Effect.catchTag("ValidationError", Effect.die),
+          Effect.map(({ items }) => Array.head(items)),
+        ),
+    },
+    /** What approved bills have of each order, by its id. */
+    billedOrders: keptByOrder(
+      BilledOrder.ENTITY,
+      yield* Repository.make({
+        table: billedOrders,
+        entity: Entity.make(BilledOrder.ENTITY, BilledOrder.BilledOrder),
+        filterable: {},
+      }),
+    ),
     find: (query: Bill.BillQuery, request: Page.Request = {}) =>
       bills.findWhere(
         query,

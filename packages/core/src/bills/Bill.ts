@@ -29,6 +29,7 @@ import * as PartySnapshot from "../party/PartySnapshot.js";
 import * as PaymentTerm from "../payment-terms/PaymentTerm.js";
 import * as Document from "../purchasing/Document.js";
 import * as PurchaseOrder from "../purchasing/PurchaseOrder.js";
+import * as Matching from "./Matching.js";
 import type * as Query from "../Query.js";
 import * as Calculation from "../tax/Calculation.js";
 import * as Conversion from "../tax/Conversion.js";
@@ -163,6 +164,12 @@ export class Bill extends Schema.Class<Bill, { readonly brand: unique symbol }>(
   note: Schema.OptionFromNullOr(Document.Text),
   /** Where it is in its life. */
   status: Status,
+  /**
+   * How it was further off from what was ordered and received than the company
+   * lets through, when it was last submitted. `None` for a draft that changed
+   * since, and for a credit note, which is matched to nothing.
+   */
+  mismatches: Schema.OptionFromNullOr(Schema.Array(Matching.Mismatch)),
   /** The approval it waits for. */
   submission: Schema.OptionFromNullOr(Document.Submission),
   /** When it was approved. */
