@@ -5,6 +5,7 @@
  */
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Address from "@thomasfosterau/effect-biz/Address";
+import * as Starter from "@thomasfosterau/effect-biz/au/Starter";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
@@ -47,6 +48,7 @@ import * as StockTransfer from "@thomasfosterau/effect-biz/inventory/StockTransf
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import * as ExchangeAccounts from "@thomasfosterau/effect-biz/ledger/ExchangeAccounts";
 import * as AccountMappings from "@thomasfosterau/effect-biz/ledger/AccountMappings";
+import type * as Account from "@thomasfosterau/effect-biz/ledger/Account";
 import * as Accounts from "@thomasfosterau/effect-biz/ledger/Accounts";
 import * as CreditNote from "@thomasfosterau/effect-biz/invoicing/CreditNote";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
@@ -506,6 +508,10 @@ const mapped = [
   [TaxAccounts.purposes.paid, "1300"],
 ] as const;
 
+/** Where closing a year takes its profit or loss. */
+const keepEarningsIn = (retainedEarningsId: Account.AccountId) =>
+  Periods.Periods.use((periods) => periods.configure({ retainedEarningsId }));
+
 const addChart = Effect.fnUntraced(function* () {
   const accounts = yield* Accounts.Accounts;
   const added = yield* Effect.forEach(chart, (account) => accounts.create(account), {
@@ -516,15 +522,27 @@ const addChart = Effect.fnUntraced(function* () {
       Effect.fromOption(Array.findFirst(added, (account) => account.code === code)),
       ({ id }) => id,
     );
-  // Where closing a year takes its profit or loss.
-  const retainedEarningsId = yield* idOf("3100");
-  yield* Periods.Periods.use((periods) => periods.configure({ retainedEarningsId }));
+  yield* keepEarningsIn(yield* idOf("3100"));
   const rules = yield* Effect.forEach(
     mapped,
     ([purpose, code]) => Effect.map(idOf(code), (accountId) => ({ purpose, accountId })),
     { concurrency: 1 },
   );
   yield* AccountMappings.AccountMappings.use((mappings) => mappings.set({ rules }));
+});
+
+/** The accounts of a company, and the tax on what it sells and buys: core has Australia's. */
+const addBooks = Effect.fnUntraced(function* (business: Business) {
+  if (business.country !== "AU") {
+    yield* addChart();
+    yield* addTax(business);
+    return;
+  }
+  yield* Starter.setUp;
+  const { items } = yield* Accounts.Accounts.use((accounts) =>
+    accounts.find({ eq: { code: "3-1900" } }),
+  );
+  yield* Effect.forEach(items, ({ id }) => keepEarningsIn(id), { concurrency: 1, discard: true });
 });
 
 /** The people who work for the tenant, as their own accounts. */
@@ -594,8 +612,7 @@ const add = Effect.fn("Seed.add")(function* () {
     businesses,
     (business) =>
       setUp(business, products, parties).pipe(
-        Effect.andThen(addChart()),
-        Effect.andThen(addTax(business)),
+        Effect.andThen(addBooks(business)),
         Effect.andThen(stock(business, products)),
         Effect.andThen(employ(staff)),
         Tenancy.withCompany(business.id),
