@@ -2,6 +2,7 @@
 
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import * as EntityRef from "@thomasfosterau/effect-biz/EntityRef";
 import * as Id from "@thomasfosterau/effect-biz/Id";
@@ -104,6 +105,29 @@ export const tables = Tables.make((declare) => {
     },
     (each) => [Constraint.primaryKey({ columns: [each.tenantId, each.journalId, each.accountId] })],
   );
+  // What of a posted journal has dimensions: a row for each dimension of each `part`, which
+  // is the lines of one account that have the same ones.
+  const dimensionPostings = declare.table(
+    "ledger_dimension_postings",
+    {
+      tenantId: declare.id(Tenancy.TenantId),
+      companyId: declare.id(Tenancy.CompanyId),
+      journalId: declare.id(Journal.JournalId),
+      part: declare.integer(Schema.Int),
+      dimension: declare.text(DimensionSet.Code),
+      valueId: declare.id(DimensionSet.ValueId),
+      accountId: declare.id(Account.AccountId),
+      date: declare.text(CalendarDate.CalendarDate).named("accounting_date"),
+      currency: declare.text(Currency.CurrencyCode),
+      debit: declare.wholeNumber(),
+      credit: declare.wholeNumber(),
+    },
+    (each) => [
+      Constraint.primaryKey({
+        columns: [each.tenantId, each.journalId, each.part, each.dimension],
+      }),
+    ],
+  );
   const books = declare.entity("ledger_books", Tenancy.CompanyId, {
     companyId: declare.id(Tenancy.CompanyId),
     closedTo: declare.text(CalendarDate.CalendarDate).nullable(),
@@ -116,6 +140,7 @@ export const tables = Tables.make((declare) => {
     accounts,
     journals,
     postings,
+    dimensionPostings,
     books,
     indexes: [
       ...declare.findIndexes(accounts, {}),
@@ -148,6 +173,15 @@ export const tables = Tables.make((declare) => {
         postings.date,
       ]),
     ],
+    dimensionIndexes: [
+      declare.index(dimensionPostings, "value_idx", [
+        dimensionPostings.tenantId,
+        dimensionPostings.companyId,
+        dimensionPostings.dimension,
+        dimensionPostings.valueId,
+        dimensionPostings.date,
+      ]),
+    ],
   };
 });
 
@@ -159,15 +193,27 @@ const first = Effect.map(tables, ({ accounts, journals, postings, indexes }) => 
   ...indexes,
 ]);
 
+/** What the second version declares, which never changes either. */
+const second = Effect.zipWith(first, tables, (before, { books }) => [...before, books]);
+
 /** The migrations that make them. */
 export const module = Migrations.make({
   name: "ledger",
   dependsOn: ["core"],
   versions: [
     { id: "0001_create_ledger", declared: first },
+    { id: "0002_create_books", declared: second },
     {
-      id: "0002_create_books",
-      declared: Effect.zipWith(first, tables, (before, { books }) => [...before, books]),
+      id: "0003_create_dimension_postings",
+      declared: Effect.zipWith(
+        second,
+        tables,
+        (before, { dimensionPostings, dimensionIndexes }) => [
+          ...before,
+          dimensionPostings,
+          ...dimensionIndexes,
+        ],
+      ),
     },
   ],
 });

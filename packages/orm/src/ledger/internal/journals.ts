@@ -21,6 +21,7 @@ import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Id from "@thomasfosterau/effect-biz/Id";
@@ -78,10 +79,15 @@ export const posting = ({ accounts, journals: repository, books }: Stores) =>
       const priced = Effect.fnUntraced(function* (
         { baseCurrency, rounding }: Company.Company,
         on: CalendarDate.CalendarDate,
-        { accountId, side, amount, rate: named, base, memo }: Journal.LineInput,
+        { accountId, side, amount, rate: named, base, dimensions, memo }: Journal.LineInput,
         index: number,
       ) {
-        const line = { accountId, side, memo: Option.fromUndefinedOr(memo) };
+        const line = {
+          accountId,
+          side,
+          dimensions: dimensions ?? DimensionSet.empty,
+          memo: Option.fromUndefinedOr(memo),
+        };
         if (amount.currency === baseCurrency) {
           yield* refuseIf(named !== undefined || base !== undefined, () =>
             BizError.invalid(

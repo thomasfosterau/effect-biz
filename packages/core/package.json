@@ -94,6 +94,10 @@
       "types": "./dist/Decimal.d.ts",
       "default": "./dist/Decimal.js"
     },
+    "./DimensionSet": {
+      "types": "./dist/DimensionSet.d.ts",
+      "default": "./dist/DimensionSet.js"
+    },
     "./Dispatcher": {
       "types": "./dist/Dispatcher.d.ts",
       "default": "./dist/Dispatcher.js"

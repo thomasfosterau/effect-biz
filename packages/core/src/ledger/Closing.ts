@@ -16,6 +16,7 @@ import type * as BizError from "../BizError.js";
 import * as CalendarDate from "../CalendarDate.js";
 import type * as Company from "../Company.js";
 import type * as Currency from "../Currency.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as Money from "../Money.js";
 import type * as Account from "./Account.js";
 import type * as Journal from "./Journal.js";
@@ -338,6 +339,7 @@ const linesOf = (
         side,
         amount: Money.fromMinorUnits(part, currency),
         original: Option.none(),
+        dimensions: DimensionSet.empty,
         memo: Option.none(),
       },
       left - part,

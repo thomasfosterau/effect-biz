@@ -42,6 +42,13 @@ export const totalsIn =
       checkCurrency(baseCurrency, totals),
     );
 
+/** By the account's code, and then by value: what has none comes last. */
+const byCodeAndValue: O.Order<Balance.DimensionRow> = O.combineAll([
+  O.mapInput(O.String, ({ code }) => code),
+  O.mapInput(O.Boolean, ({ valueId }) => Option.isNone(valueId)),
+  O.mapInput(O.String, ({ valueId }) => Option.getOrElse(valueId, () => "")),
+]);
+
 /** What `Balances` calls. */
 export const balances = ({
   accounts,
@@ -51,45 +58,73 @@ export const balances = ({
     const load = loader(Account.ENTITY, accounts, isOwn);
     const totals = totalsIn(journals);
 
+    /** Each sum on the side that it has more on, with its account; what comes to nothing is left out. */
+    const placed = Effect.fnUntraced(function* <
+      A extends Rules.Sums & { readonly accountId: Account.AccountId },
+    >(all: ReadonlyArray<A>, currency: Currency.CurrencyCode) {
+      const left = Array.filter(all, ({ debit, credit }) => debit !== credit);
+      const ids = Array.dedupe(Array.map(left, ({ accountId }) => accountId));
+      const known = HashMap.fromIterable(
+        Array.map(yield* accounts.getMany(ids), (each) => [each.id, each] as const),
+      );
+      return yield* Effect.forEach(
+        left,
+        (total) => {
+          const { debit, credit } = Rules.net(total);
+          return Effect.map(
+            // No account that was posted to is ever deleted.
+            Effect.orDie(Effect.fromOption(HashMap.get(known, total.accountId))),
+            ({ code, name, kind }) => ({
+              ...total,
+              code,
+              name,
+              kind,
+              debit: Money.fromMinorUnits(debit, currency),
+              credit: Money.fromMinorUnits(credit, currency),
+            }),
+          );
+        },
+        { concurrency: 1 },
+      );
+    });
+
     return {
+      byDimension: Effect.fnUntraced(function* ({ dimension, from, to: until }) {
+        const companyId = yield* Tenancy.currentCompany;
+        const company = yield* companies.get(companyId);
+        const to = until ?? (yield* todayAt(company));
+        const totalled = yield* journals.totalsByDimension(
+          { companyId, to, ...(from !== undefined && { from }) },
+          dimension,
+        );
+        yield* checkCurrency(company.baseCurrency, totalled);
+        const all = Array.filter(totalled, ({ valueId }) => valueId === null);
+        const valued = Array.flatMap(totalled, ({ valueId, ...sums }) =>
+          valueId === null ? [] : [{ ...sums, valueId: Option.some(valueId) }],
+        );
+        const rows = yield* placed(Rules.byValue(all, valued), company.baseCurrency);
+
+        return {
+          companyId,
+          dimension,
+          from: Option.fromUndefinedOr(from),
+          to,
+          rows: Array.sort(rows, byCodeAndValue),
+        };
+      }),
       trialBalance: Effect.fnUntraced(function* ({ asAt } = {}) {
         const companyId = yield* Tenancy.currentCompany;
         const company = yield* companies.get(companyId);
         const to = asAt ?? (yield* todayAt(company));
         const money = (minor: bigint) => Money.fromMinorUnits(minor, company.baseCurrency);
-        const left = Array.filter(
-          yield* totals(company, { to }),
-          ({ debit, credit }) => debit !== credit,
-        );
-        const known = HashMap.fromIterable(
-          Array.map(
-            yield* accounts.getMany(Array.map(left, ({ accountId }) => accountId)),
-            (each) => [each.id, each] as const,
-          ),
-        );
-        const sides = Array.map(left, (total) => ({
-          accountId: total.accountId,
-          ...Rules.net(total),
-        }));
-        const rows = yield* Effect.forEach(
-          sides,
-          ({ accountId, debit, credit }) =>
-            Effect.map(
-              // No account that was posted to is ever deleted.
-              Effect.orDie(Effect.fromOption(HashMap.get(known, accountId))),
-              ({ code, name, kind }) => ({
-                accountId,
-                code,
-                name,
-                kind,
-                debit: money(debit),
-                credit: money(credit),
-              }),
-            ),
-          { concurrency: 1 },
+        const all = yield* totals(company, { to });
+        const rows = yield* placed(all, company.baseCurrency);
+        const { debit, credit } = Array.reduce(
+          Array.map(all, Rules.net),
+          Rules.nothing,
+          Rules.plus,
         );
 
-        const { debit, credit } = Array.reduce(sides, Rules.nothing, Rules.plus);
         return {
           companyId,
           asAt: to,

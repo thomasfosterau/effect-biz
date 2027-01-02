@@ -18,6 +18,7 @@ import * as Option from "effect/Option";
 import * as BizError from "../BizError.js";
 import * as CalendarDate from "../CalendarDate.js";
 import * as Currency from "../Currency.js";
+import * as DimensionSet from "../DimensionSet.js";
 import {
   type Case,
   ensure,
@@ -32,6 +33,7 @@ import * as Account from "./Account.js";
 import * as AccountMapping from "./AccountMapping.js";
 import * as AccountMappings from "./AccountMappings.js";
 import * as Accounts from "./Accounts.js";
+import type * as Balance from "./Balance.js";
 import * as Balances from "./Balances.js";
 import type * as FinancialStatement from "./FinancialStatement.js";
 import * as FinancialStatements from "./FinancialStatements.js";
@@ -81,6 +83,13 @@ type Body = (setting: Setting) => Effect.Effect<void, Failure, Needs>;
 
 const first = CalendarDate.CalendarDate.make("2026-01-05");
 const second = CalendarDate.addDays(first, 1);
+
+/** Values of dimensions, which a ledger keeps without knowing any. */
+const valueOf = (end: number) =>
+  DimensionSet.ValueId.make(`0190a6e4-1c2d-7abc-8def-00000000000${end}`);
+const tower = valueOf(1);
+const bridge = valueOf(2);
+const shop = valueOf(3);
 
 const add = (code: string, kind: Account.Kind, input: Partial<Account.CreateInput> = {}) =>
   Accounts.Accounts.use((accounts) => accounts.create({ code, name: code, kind, ...input }));
@@ -493,6 +502,96 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
     }),
   ],
   [
+    "what has a dimension is told apart by it, where there are dimensions",
+    Effect.fnUntraced(function* (setting) {
+      const { money } = setting;
+      const balances = yield* Balances.Balances;
+      const recorder = yield* JournalRecorder.JournalRecorder;
+      const { bank, sales } = yield* chart;
+      const project = "project";
+      const sold = (minor: bigint, dimensions?: DimensionSet.DimensionSet): Journal.LineInput => ({
+        accountId: sales.id,
+        side: "credit",
+        amount: money(minor),
+        ...(dimensions !== undefined && { dimensions }),
+      });
+      const recorded = yield* recorder
+        .record({
+          key: "sale/1",
+          date: first,
+          description: "With dimensions",
+          lines: [
+            { accountId: bank.id, side: "debit", amount: money(100n) },
+            sold(60n, { [project]: tower, "cost-centre": shop }),
+            sold(25n, { [project]: bridge }),
+            sold(15n),
+          ],
+        })
+        .pipe(
+          Effect.asSome,
+          Effect.catchTag("Unsupported", () => Effect.succeedNone),
+        );
+      if (Option.isNone(recorded)) return;
+      const { id } = recorded.value;
+      const { lines } = yield* Journals.Journals.use((journals) => journals.get(id));
+      yield* same(
+        Array.map(lines, ({ dimensions }) => DimensionSet.keyOf(dimensions)).toSorted(),
+        ["", "", `cost-centre=${shop};project=${tower}`, `project=${bridge}`],
+        "a journal keeps the dimensions of its lines",
+      );
+      yield* post(second, [
+        { accountId: bank.id, side: "debit", amount: money(7n) },
+        sold(7n, { [project]: bridge }),
+      ]);
+      const soldBy = (input: Balance.ByDimensionInput) =>
+        Effect.map(balances.byDimension(input), ({ rows }) =>
+          Array.flatMap(rows, ({ accountId, valueId, credit }) =>
+            accountId === sales.id
+              ? [`${Option.getOrElse(valueId, () => "none")} ${BigDecimal.format(credit.amount)}`]
+              : [],
+          ),
+        );
+      const shown = (...all: ReadonlyArray<readonly [string, bigint]>) =>
+        Array.map(all, ([value, minor]) => `${value} ${BigDecimal.format(money(minor).amount)}`);
+      yield* same(
+        yield* soldBy({ dimension: project, to: first }),
+        shown([tower, 60n], [bridge, 25n], ["none", 15n]),
+        "each value of a dimension, and what has none",
+      );
+      yield* same(
+        yield* soldBy({ dimension: project, from: second, to: second }),
+        shown([bridge, 7n]),
+        "only what was posted on the days counts",
+      );
+      yield* same(
+        yield* soldBy({ dimension: "cost-centre", to: second }),
+        shown([shop, 60n], ["none", 47n]),
+        "each dimension adds up to the whole",
+      );
+      const year = yield* theYear;
+      if (Option.isSome(year)) {
+        const endsOn = year.value.to;
+        const kept = yield* add("400", "equity");
+        const periods = yield* Periods.Periods;
+        yield* periods.configure({ retainedEarningsId: kept.id });
+        yield* periods.closeYear({ endsOn });
+        yield* same(
+          yield* soldBy({ dimension: project, to: endsOn }),
+          shown([tower, 60n], [bridge, 32n], ["none", 15n]),
+          "closing the year changes nothing",
+        );
+        yield* periods.reopenYear({ endsOn });
+        yield* periods.reopen({ from: year.value.from });
+      }
+      yield* recorder.retract({ key: "void/1", retracts: "sale/1", date: second });
+      yield* same(
+        yield* soldBy({ dimension: project, to: second }),
+        shown([bridge, 7n]),
+        "what is taken back is taken off each value",
+      );
+    }),
+  ],
+  [
     "a profit and loss has what was posted on its days, beside that of others",
     Effect.fnUntraced(function* ({ between, money }) {
       const { bank, sales } = yield* chart;
@@ -766,6 +865,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
         ],
         ["Balances.trialBalance", balances.trialBalance()],
         ["Balances.activity", balances.activity(bank.id)],
+        ["Balances.byDimension", balances.byDimension({ dimension: "project" })],
         ["FinancialStatements.profitAndLoss", statements.profitAndLoss()],
         ["FinancialStatements.balanceSheet", statements.balanceSheet()],
         ["Periods.books", periods.books],
@@ -805,7 +905,7 @@ const cases: ReadonlyArray<readonly [string, Body]> = [
  * // Your policies let the clerk do everything but `ledger-period:post-closed`.
  * const cases = Testing.contract({ denied: as("nobody"), clerk: as("clerk") });
  * // In your test suite: it.effect(name, () => run.pipe(Effect.provide(yourLayer)))
- * console.log(cases.length); // 17
+ * console.log(cases.length); // 18
  * ```
  */
 export const contract = ({

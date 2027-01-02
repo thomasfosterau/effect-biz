@@ -141,6 +141,7 @@ export function layer({
         Context.add(Balances.Balances, {
           trialBalance: (input) => balances((to) => to.trialBalance(input)),
           activity: (accountId, input) => balances((to) => to.activity(accountId, input)),
+          byDimension: (input) => balances((to) => to.byDimension(input)),
         }),
         Context.add(FinancialStatements.FinancialStatements, {
           profitAndLoss: (input) => statements((to) => to.profitAndLoss(input)),

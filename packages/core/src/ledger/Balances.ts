@@ -55,6 +55,14 @@ export interface Service {
     accountId: Account.AccountId,
     input?: Balance.ActivityInput,
   ) => Effect.Effect<Balance.Activity, ReadError, LedgerContext>;
+  /**
+   * What was posted to each account over some days, by the values of a
+   * dimension, such as by cost centre. Journals that close a year are left
+   * out, as they are of a profit and loss.
+   */
+  readonly byDimension: (
+    input: Balance.ByDimensionInput,
+  ) => Effect.Effect<Balance.ByDimension, ReadError, LedgerContext>;
 }
 
 /**
@@ -92,6 +100,11 @@ export const make = (
         const input = yield* validated(Balance.ActivityInput, raw);
         yield* authorize("read", yield* Tenancy.currentCompany);
         return yield* provider.activity(accountId, input);
+      }),
+      byDimension: Effect.fn("Balances.byDimension")(function* (raw) {
+        const input = yield* validated(Balance.ByDimensionInput, raw);
+        yield* authorize("read", yield* Tenancy.currentCompany);
+        return yield* provider.byDimension(input);
       }),
     };
   });

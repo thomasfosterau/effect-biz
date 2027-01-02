@@ -7,6 +7,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Currency from "../../src/Currency.ts";
+import * as DimensionSet from "../../src/DimensionSet.ts";
 import * as ExchangeRate from "../../src/ExchangeRate.ts";
 import * as Account from "../../src/ledger/Account.ts";
 import * as AccountMapping from "../../src/ledger/AccountMapping.ts";
@@ -63,6 +64,44 @@ describe("the lines of a journal", () => {
           });
         }),
       ).toEqual(Option.none());
+    }),
+  );
+
+  it.effect("are apart by their dimensions, whatever order those are named in", () =>
+    Effect.gen(function* () {
+      const shop = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-000000000001");
+      const tower = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-000000000002");
+      const part = (minor: number, dimensions?: DimensionSet.DimensionSet) => ({
+        purpose,
+        facts: { productCategory: "1" },
+        amount: cents(minor),
+        ...(dimensions !== undefined && { dimensions }),
+      });
+      const lines = yield* Effect.fromResult(
+        JournalLines.make(
+          [
+            part(10, { "cost-centre": shop, project: tower }),
+            part(1),
+            part(200, { project: tower }),
+            part(5, { project: tower, "cost-centre": shop }),
+            part(2, {}),
+            part(-218),
+          ],
+          rules,
+        ),
+      );
+      expect(
+        Array.map(lines, ({ side, amount, dimensions = {} }) => [
+          side,
+          BigDecimal.format(amount.amount),
+          DimensionSet.keyOf(dimensions),
+        ]),
+      ).toEqual([
+        ["debit", "0.03", ""],
+        ["debit", "0.15", `cost-centre=${shop};project=${tower}`],
+        ["debit", "2", `project=${tower}`],
+        ["credit", "2.18", ""],
+      ]);
     }),
   );
 
