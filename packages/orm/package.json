@@ -96,6 +96,10 @@
       "types": "./dist/dimensions/Dimensions.d.ts",
       "default": "./dist/dimensions/Dimensions.js"
     },
+    "./dimensions/DocumentLink": {
+      "types": "./dist/dimensions/DocumentLink.d.ts",
+      "default": "./dist/dimensions/DocumentLink.js"
+    },
     "./receivables/InvoicingLink": {
       "types": "./dist/receivables/InvoicingLink.d.ts",
       "default": "./dist/receivables/InvoicingLink.js"

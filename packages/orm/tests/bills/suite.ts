@@ -29,6 +29,7 @@ import * as O from "effect/Order";
 import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
 import * as Sales from "../sales/fixtures.ts";
+import * as Settling from "../settling.fixtures.ts";
 import * as LookUp from "../../src/LookUp.ts";
 import * as BillsSubscriber from "../../src/bills/BillsSubscriber.ts";
 import * as BillStorage from "../../src/bills/Bills.ts";
@@ -371,6 +372,33 @@ export const billsSuite = <E>({ name, database, guard }: On<E>): void =>
           Option.some("bo"),
         ]);
         expect(yield* refusalOf(bills.submit(large.id).pipe(as("bo")))).toBe("Forbidden");
+      }).pipe(inCompany),
+    );
+
+    it.effect("settles the dimensions of its lines as it is submitted", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks();
+        const bills = yield* Bills.Bills;
+        const submitted = Effect.fnUntraced(function* (number: string, hours: string) {
+          const { id } = yield* bills.create(
+            billOf(supplierId, number, { lines: [hoursOf(hours)] }),
+          );
+          expect(yield* refusalOf(Settling.refused(bills.submit(id)))).toBe("dimensions.required");
+          const { result, asked } = yield* Settling.settled(bills.submit(id));
+          expect(asked).toMatchObject([
+            {
+              documentType: "bills.bill",
+              on: "2026-07-10",
+              sources: { party: [{ entityKind: "Party", entityId: supplierId }] },
+            },
+          ]);
+
+          return [result.status, at(result, 0).dimensions];
+        });
+        const dimensions = { "cost-centre": Settling.head };
+        expect(yield* submitted("INV-1", "2")).toEqual(["approved", dimensions]);
+        expect(yield* submitted("INV-2", "10")).toEqual(["submitted", dimensions]);
       }).pipe(inCompany),
     );
 

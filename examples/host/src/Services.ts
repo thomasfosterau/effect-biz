@@ -25,6 +25,7 @@ import * as Acquisitions from "@thomasfosterau/effect-biz-orm/assets/Acquisition
 import * as Assets from "@thomasfosterau/effect-biz-orm/assets/Assets";
 import * as Configurator from "@thomasfosterau/effect-biz-orm/configurator/Configurator";
 import * as Dimensions from "@thomasfosterau/effect-biz-orm/dimensions/Dimensions";
+import * as DocumentLink from "@thomasfosterau/effect-biz-orm/dimensions/DocumentLink";
 import * as DepartmentImporter from "@thomasfosterau/effect-biz/hr/DepartmentImporter";
 import * as EmployeeImporter from "@thomasfosterau/effect-biz/hr/EmployeeImporter";
 import * as EmploymentContractImporter from "@thomasfosterau/effect-biz/hr/EmploymentContractImporter";
@@ -212,6 +213,12 @@ const shared = Layer.mergeAll(
   Workflow.layer.pipe(Layer.provide(OrgChart.layer)),
 ).pipe(Layer.provideMerge(PartyDirectory.layer));
 
+/** What settles the dimensions of each document's lines: beneath all that keep documents. */
+const dimensions = DocumentLink.layer.pipe(
+  Layer.provideMerge(LineDimensions.layer),
+  Layer.provideMerge(Dimensions.layer),
+);
+
 /** Stock, whose shipments go where the sales order says. */
 const inventory = Inventory.layer.pipe(Layer.provide(SalesLink.layerShippingAddresses));
 
@@ -292,7 +299,6 @@ export const layer = Layer.mergeAll(
   ),
   Hr.layerLeave,
   Hr.layerLeaveRequests,
-  LineDimensions.layer.pipe(Layer.provideMerge(Dimensions.layer)),
   // Where the tenant wants to be told of its events, and what was sent there.
   Webhooks.layer,
   // No invoice is issued that the ledger would not take.
@@ -305,6 +311,7 @@ export const layer = Layer.mergeAll(
   // What inventory reads, and so beneath it.
   Layer.provideMerge(Sales.layer),
   Layer.provideMerge(SalesApprovals.layer),
+  Layer.provideMerge(dimensions),
   Layer.provideMerge(shared),
   Layer.provideMerge(foundation),
 );

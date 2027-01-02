@@ -87,6 +87,7 @@ Each module of the foundation is its own subpath. Guides are in [`docs/core`](ht
 | `./AuditTrail` | What happened to a record, built from its domain events by one subscriber. | [Notes, attachments and the audit trail](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/records.md) |
 | `./Retention` | `purge`: erases every note and attachment on the records given. | [Notes, attachments and the audit trail](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/records.md) |
 | `./DimensionSet` | What a line of a document or a journal is told apart by beside its account, such as a cost centre or a project. | [Journals](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/ledger/README.md#journals-ledgerjournals) |
+| `./DocumentDimensions` | The port that settles the dimensions of a document's lines as it is committed to. | [Dimensions](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/dimensions/README.md#in-the-modules-documents) |
 | `./SecretStore` | The port over the host's encrypted store of secrets. | [Secrets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/secrets.md) |
 | `./Encryption` | The port that encrypts a value for the record it is kept for, and an implementation over your own keys. | [Secrets](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/secrets.md#in-your-database) |
 | `./EntityRef` | A record of any module, by its kind and id. | [Notes, attachments and the audit trail](https://github.com/thomasfosterau/effect-biz/blob/trunk/docs/core/records.md) |

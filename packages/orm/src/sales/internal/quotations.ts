@@ -236,6 +236,15 @@ const providerOf = ({
             billToId: current.billTo.partyId,
             shipToId: current.shipTo.partyId,
           });
+          const lines = yield* drafts.settled(
+            {
+              ...fieldsOf(current),
+              documentType: Quotation.documentType,
+              on: yield* todayAt(company),
+            },
+            current.lines,
+            (line, dimensions) => new Line.Line({ ...fieldsOf(line), dimensions }),
+          );
 
           return decided(
             current,
@@ -243,7 +252,7 @@ const providerOf = ({
               ...parties,
               status: "sent",
               sent: yield* mark(),
-              lines: Array.map(current.lines, Line.approved),
+              lines: Array.map(lines, Line.approved),
             },
             QuotationEvent.Sent,
           );

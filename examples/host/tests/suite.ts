@@ -515,6 +515,38 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
     }),
   );
 
+  it.effect("gives what is sent the dimensions that the company's rules say", () =>
+    Effect.gen(function* () {
+      const { dimensions } = yield* as(Demo.ana);
+      const { data: all } = yield* dimensions.list({ query: {} });
+      const project = yield* Effect.fromOption(
+        Array.findFirst(all, ({ attributes }) => attributes.code === "project"),
+      );
+      const { data: tower } = yield* dimensions["value.create"]({
+        headers,
+        payload: {
+          data: {
+            type: "dimension-values",
+            attributes: { dimensionId: project.id, code: "TOWER", name: "Tower" },
+          },
+        },
+      });
+      const required = [{ dimension: "project" }];
+      yield* dimensions["settings.configure"]({ payload: { meta: { required } } });
+
+      const { lee, quotation } = yield* quote();
+      const send = lee.quotations["quotation.send"]({ params: { id: quotation.id }, ...about(1) });
+      expect(yield* Effect.flip(send)).toMatchObject({ code: "dimensions.required" });
+      yield* dimensions["settings.configure"]({
+        payload: { meta: { required, defaults: { project: tower.id } } },
+      });
+      const { data: sent } = yield* send;
+      expect(Array.map(sent.attributes.lines, (line) => line.dimensions)).toEqual([
+        { project: tower.id },
+      ]);
+    }),
+  );
+
   it.effect("has a manager approve what a supplier charges for an order, and pays it", () =>
     Effect.gen(function* () {
       const lee = yield* as(Demo.lee);

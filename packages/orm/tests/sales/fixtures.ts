@@ -61,6 +61,7 @@ import * as CustomerOrders from "../../src/sales/CustomerOrders.ts";
 import * as CatalogueStorage from "../../src/catalogue/Catalogue.ts";
 import * as SupplierCosts from "../../src/catalogue/SupplierCosts.ts";
 import * as Catalogue from "../catalogue/fixtures.ts";
+import * as Settling from "../settling.fixtures.ts";
 import { inCompanyWith, type Numbered } from "../../../core/tests/company.fixtures.ts";
 import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
@@ -144,6 +145,7 @@ export const ports = Layer.mergeAll(
     largestDiscount: Option.some(new Percentage.Percentage({ value: decimal("20") })),
     restockingFee: Option.some(new Percentage.Percentage({ value: decimal("10") })),
   }),
+  Settling.layer,
 ).pipe(Layer.provideMerge(host));
 
 /** An extension of the host's. */

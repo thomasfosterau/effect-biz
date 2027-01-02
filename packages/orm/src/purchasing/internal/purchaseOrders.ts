@@ -1,11 +1,18 @@
 /** What `PurchaseOrders` does, over the stores. */
 
+import { aboutParty, settling } from "../../internal/settling.js";
+import { aboutWarehouse } from "./places.js";
 import * as Writing from "./writing.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
-import { expecting, happened, type Decided } from "@thomasfosterau/effect-biz/ProviderInternal";
+import {
+  expecting,
+  fieldsOf,
+  happened,
+  type Decided,
+} from "@thomasfosterau/effect-biz/ProviderInternal";
 import {
   Approving,
   Orders,
@@ -31,6 +38,7 @@ const dependencies = Effect.all(
     changing: Writing.changing,
     writing: Writing.makeWriting,
     approvals: approving,
+    settle: settling,
   },
   { concurrency: 1 },
 );
@@ -46,6 +54,23 @@ const checkSettled = ({ proposal }: PurchaseOrder.PurchaseOrder) =>
   Option.isNone(proposal)
     ? Effect.void
     : Effect.fail(violation("amendment-pending", "An amendment to it waits for approval"));
+
+/** What an amendment changes and adds, with the dimensions that the order's lines are to keep. */
+const withDimensionsOf = (
+  settled: ReadonlyArray<PurchaseOrder.OrderLine>,
+  { lines, added }: Pick<Orders.Amending, "lines" | "added">,
+): Pick<Orders.Amending, "lines" | "added"> => ({
+  lines: Array.map(lines, (line) =>
+    Option.match(
+      Option.filter(
+        Array.findFirst(settled, ({ id }) => id === line.lineId),
+        () => line.dimensions !== undefined,
+      ),
+      { onNone: () => line, onSome: ({ dimensions }) => ({ ...line, dimensions }) },
+    ),
+  ),
+  added: Array.filter(settled, ({ id }) => Array.some(added, (line) => line.id === id)),
+});
 
 /** Lines of a requisition that one order may be for. */
 interface Group {
@@ -104,6 +129,7 @@ const serviceOf = ({
   },
   writing: { drafting, open, snapshots, registry },
   approvals,
+  settle,
 }: Effect.Success<typeof dependencies>): PurchaseOrders.Implementation => {
   const edit = <E, R>(
     load: ReturnType<typeof store.load>,
@@ -130,6 +156,26 @@ const serviceOf = ({
     const supplier = yield* drafting.supplierOf(company, order.supplierId);
     return yield* drafting.linesOf(company, supplier, order, wanted);
   });
+
+  /** An order's lines with the dimensions that they are to keep. */
+  const settledLines = (
+    order: PurchaseOrder.PurchaseOrder,
+    before: ReadonlyArray<PurchaseOrder.OrderLine> = [],
+  ) =>
+    settle(
+      {
+        companyId: order.companyId,
+        documentType: PurchaseOrder.documentType,
+        on: order.orderedOn,
+        sources: {
+          party: aboutParty(Option.some(order.supplierId)),
+          warehouse: aboutWarehouse(order.deliverTo),
+        },
+      },
+      order.lines,
+      (line, dimensions) => new PurchaseOrder.OrderLine({ ...fieldsOf(line), dimensions }),
+      { before },
+    );
 
   /** What an approval policy's rules may ask of an order. */
   const attributesOf = Effect.fnUntraced(function* (order: PurchaseOrder.PurchaseOrder) {
@@ -305,6 +351,7 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* inState(current, ["draft"], "submit");
           yield* checkComplete(current, company);
+          const lines = yield* settledLines(current);
           const submission = yield* approvals.ask(
             PurchaseOrder.ENTITY,
             id,
@@ -314,7 +361,7 @@ const serviceOf = ({
           const rejected = Option.none();
           if (Option.isSome(submission)) {
             const { requestId } = submission.value;
-            return Orders.decided(current, { rejected, submission }, (next) => [
+            return Orders.decided(current, { lines, rejected, submission }, (next) => [
               happened(PurchaseOrderEvent.Submitted, {
                 ...PurchaseOrderEvent.payloadOf(next),
                 requestId,
@@ -326,7 +373,7 @@ const serviceOf = ({
             total: current.totals.total,
           });
 
-          return Orders.named(current, { rejected, approved }, PurchaseOrderEvent.Approved);
+          return Orders.named(current, { lines, rejected, approved }, PurchaseOrderEvent.Approved);
         }),
       );
     }),
@@ -373,7 +420,7 @@ const serviceOf = ({
         Effect.fnUntraced(function* (current, company) {
           yield* inState(current, Orders.active, "amend");
           yield* checkSettled(current);
-          const amending = {
+          const asked = {
             reason: Option.fromUndefinedOr(reason),
             header,
             lines,
@@ -381,6 +428,11 @@ const serviceOf = ({
               ? yield* linesFor(company, current, addLines)
               : [],
           };
+          const settled = yield* settledLines(
+            yield* Effect.fromResult(Orders.amendedOrder(current, asked, company.rounding.mode)),
+            current.lines,
+          );
+          const amending = { ...asked, ...withDimensionsOf(settled, asked) };
           const next = yield* Effect.fromResult(
             Orders.amendedOrder(current, amending, company.rounding.mode),
           );

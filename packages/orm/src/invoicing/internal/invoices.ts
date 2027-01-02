@@ -7,6 +7,7 @@ import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
+import * as Document from "@thomasfosterau/effect-biz/invoicing/Document";
 import * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
 import * as InvoiceEvent from "@thomasfosterau/effect-biz/invoicing/InvoiceEvent";
 import * as InvoicePostings from "@thomasfosterau/effect-biz/invoicing/InvoicePostings";
@@ -19,6 +20,7 @@ import {
   changer,
   documents,
   expecting,
+  fieldsOf,
   happened,
   todayAt,
 } from "@thomasfosterau/effect-biz/ProviderInternal";
@@ -28,6 +30,7 @@ import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import { aboutParty, settling } from "../../internal/settling.js";
 import { archiving } from "./archiving.js";
 import { invoiceStore, unraised } from "./stores.js";
 import { makeWorkings } from "./workings.js";
@@ -45,6 +48,7 @@ const dependencies = Effect.all(
     parties: Parties.Parties,
     partyRows: partiesAs(invoicingLookUp),
     postings: InvoicePostings.InvoicePostings,
+    settle: settling,
   },
   { concurrency: 1 },
 );
@@ -69,6 +73,7 @@ const serviceOf = ({
   parties,
   partyRows,
   postings,
+  settle,
 }: Effect.Success<typeof dependencies>): Invoices.Implementation => {
   const store = documents(Invoice.ENTITY, repository, recorder);
   const change = changer(store, companies, unitOfWork);
@@ -199,7 +204,16 @@ const serviceOf = ({
           const base = yield* Effect.fromResult(
             Conversion.convert(settled.tax, rate, company.rounding.mode),
           );
-          const { lines } = current;
+          const lines = yield* settle(
+            {
+              companyId: company.id,
+              documentType: Invoice.documentType,
+              on: date,
+              sources: { party: aboutParty(Option.some(current.customerId)) },
+            },
+            current.lines,
+            (line, dimensions) => new Document.Line({ ...fieldsOf(line), dimensions }),
+          );
           yield* postings.check({
             documentType: Invoice.ENTITY,
             id,
@@ -213,6 +227,7 @@ const serviceOf = ({
 
           return Rules.issued(current, company, {
             ...settled,
+            lines,
             base,
             billTo,
             number: yield* numbers.next(company.id, Invoice.documentType),

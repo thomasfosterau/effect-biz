@@ -135,6 +135,7 @@ const issue = Effect.fnUntraced(function* (amount: string, currency = AUD, to = 
   const decided = Rules.issued(invoice, yield* Company.get(companyId), {
     accountCategory: invoice.accountCategory,
     billTo: invoice.billTo,
+    lines: invoice.lines,
     date: day("2026-06-30"),
     dueOn: day("2026-06-30"),
     schedule: invoice.schedule,

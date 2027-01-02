@@ -240,6 +240,14 @@ type Index = ReturnType<typeof indexed>;
 
 type Line = Request["lines"][number];
 
+/** The value of a dimension that every line with one has, when they all have the same. */
+const agreedOn = ({ lines }: Request, code: DimensionSet.Code) => {
+  const values = Array.dedupe(
+    Array.getSomes(Array.map(lines, ({ dimensions = {} }) => Record.get(dimensions, code))),
+  );
+  return Option.filter(Array.head(values), () => values.length === 1);
+};
+
 /** What a line or its document says itself for a dimension. */
 const statedFor = (request: Request, line: Line, { code, level }: Dimension.Dimension) => {
   const stated = (origin: "line" | "document", set: DimensionSet.DimensionSet = {}) =>
@@ -250,7 +258,11 @@ const statedFor = (request: Request, line: Line, { code, level }: Dimension.Dime
     }));
   const document = stated("document", request.dimensions);
   return level === "document"
-    ? document
+    ? Option.orElse(document, () =>
+        Option.flatMap(agreedOn(request, code), (valueId) =>
+          stated("document", { [code]: valueId }),
+        ),
+      )
     : Option.orElse(stated("line", line.dimensions), () => document);
 };
 
@@ -343,7 +355,7 @@ const wrongIn = (
                   {
                     dimension: code,
                     code: "dimensions.same-for-document",
-                    reason: `${dimension.name} is the same for the whole document, which says so itself`,
+                    reason: `${dimension.name} is the same for the whole document`,
                   },
                 ]
             : []),
@@ -419,8 +431,8 @@ const missingIn = (
  *
  * What a line or document says is never changed or left out, only found
  * wrong: `dimensions.unknown-dimension`, `dimensions.value-not-usable`, or
- * `dimensions.same-for-document` for a line that has its own value of what a
- * whole document shares. The company's own rules are `dimensions.required`
+ * `dimensions.same-for-document` for a line with another value than the rest
+ * of what a whole document shares. The company's own rules are `dimensions.required`
  * and `dimensions.combination`. A line has as many as a `DimensionSet` holds
  * (`dimensions.too-many`).
  *

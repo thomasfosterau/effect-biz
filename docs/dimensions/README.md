@@ -66,7 +66,7 @@ What was written with a value keeps it. Nothing is rewritten.
 
 ## On a line
 
-A line names its values with a [`DimensionSet`](../../packages/core/src/DimensionSet.ts): a value's id for each dimension's code. Journals carry them today, and the ledger [reports by them](../ledger/README.md). The ledger doesn't check them: work them out with `LineDimensions` before you post.
+A line names its values with a [`DimensionSet`](../../packages/core/src/DimensionSet.ts): a value's id for each dimension's code. Documents, stock moves and journals carry them, and the ledger [reports by them](../ledger/README.md). The ledger doesn't check them. The modules' own documents are [settled as they are committed to](#in-the-modules-documents); work out those of anything else that you post with `LineDimensions`.
 
 ```ts
 import { Effect } from "effect";
@@ -111,7 +111,7 @@ For each dimension, a line gets the first of these that there is:
 3. The default of a record that the line or its document is about, in the company's `precedence`: by default its product, then its party, employee and warehouse. Of several records of one kind, such as a variant and its product, the first comes first.
 4. The company's own default.
 
-A dimension of the whole document (`level: "document"`) takes only what the document says and the defaults of the document's own records and of the company.
+A dimension of the whole document (`level: "document"`) takes only what the document says, or what every line that has one agrees on, and the defaults of the document's own records and of the company.
 
 A default that has been replaced by the document's day gives what took its place. One that is of no use that day is passed over for the next. Both are in the line's `explanations`. What the line or its document says is never changed.
 
@@ -122,13 +122,33 @@ A default that has been replaced by the document's day gives what took its place
 | Code | The line |
 | --- | --- |
 | `dimensions.unknown-dimension` | Names a dimension that the tenant does not have, or that is not in use that day. |
-| `dimensions.same-for-document` | Has a value of its own for a dimension that is the whole document's. |
+| `dimensions.same-for-document` | Has another value than the rest of the document for a dimension that is the whole document's. |
 | `dimensions.value-not-usable` | Names a value that is not for that day, is archived, or is of another dimension. |
 | `dimensions.required` | Has no value for a dimension that its type of document needs. |
 | `dimensions.combination` | Has a value that needs another beside it, and doesn't have that one. |
 | `dimensions.too-many` | Comes to more dimensions than a line may have, which is 20. |
 
 Settings and defaults are each company's own. A combination says that a line with any of some values (`when`) needs one of some others (`needs`), and a value counts as every value that it is part of.
+
+### In the modules' documents
+
+A document settles the dimensions of its lines as it is committed to. Each line then keeps what the company's rules give it, and the document is refused if anything is wrong.
+
+| Document                | `documentType`           | When                        | On which day  |
+| ----------------------- | ------------------------ | --------------------------- | ------------- |
+| Quotation               | `sales.quotation`        | It is sent.                 | Today         |
+| Sales order             | `sales.order`            | It is confirmed or amended. | Today         |
+| Requisition             | `purchasing.requisition` | It is submitted.            | Today         |
+| Purchase order          | `purchasing.order`       | It is submitted or amended. | The order's   |
+| Supplier bill or credit | `bills.bill`             | It is submitted.            | The bill's    |
+| Invoice                 | `invoicing.invoice`      | It is issued.               | The invoice's |
+
+- **Provide `DocumentLink.layer`** of [`effect-biz-orm`](../orm/dimensions.md#settling-documents) for that, or fill the port `DocumentDimensions` yourself. Without either, lines keep what they say and nothing is checked.
+- **A draft stays as it was written.** Show what it would get with `LineDimensions.resolve`.
+- **An amendment** settles the lines that it adds, and those whose dimensions it changes. The rest stay as they are, even if a value of theirs has ended since.
+- **A credit note** has the dimensions of the invoice that it credits, and is not checked.
+- **An invoice for an order** is checked like any other. If a value has ended since the order, change the draft's line before you issue it.
+- **Defaults go by** the line's `Variant` and `Product`, the customer or supplier (`Party`), the sales representative or whoever a requisition is for (a `Party` too, as the `employee`), and the `Warehouse` that the document names. A bill's line has no `Product`: it takes its dimensions from the order that it is for.
 
 ## Entry points
 

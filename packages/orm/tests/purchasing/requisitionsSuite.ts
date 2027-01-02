@@ -21,6 +21,7 @@ import {
   sydney,
   takeEvents,
 } from "./fixtures.ts";
+import * as Settling from "../settling.fixtures.ts";
 import { type Storage, suite } from "./suites.ts";
 
 const desks = (amount: string, price = "400") => ({
@@ -110,6 +111,37 @@ export const requisitionsSuite = <Failure>(storage: Storage<Failure>): void =>
         yield* newRange();
         const { id } = yield* requisitions.create({ lines: [desks("1")] });
         expect((yield* requisitions.submit(id)).status).toBe("approved");
+      }));
+
+    test("settle the dimensions of their lines as they are submitted", () =>
+      Effect.gen(function* () {
+        const requisitions = yield* PurchaseRequisitions.PurchaseRequisitions;
+        const { clay } = yield* newRange();
+        const submitted = Effect.fnUntraced(function* (amount: string) {
+          const { id } = yield* requisitions.create({
+            deliverTo: sydney,
+            lines: [{ ...desks(amount), supplierId: clay }],
+          });
+          expect(yield* refusalOf(Settling.refused(requisitions.submit(id)))).toBe(
+            "dimensions.required",
+          );
+          return yield* Settling.settled(requisitions.submit(id));
+        });
+        const small = yield* submitted("1");
+        const large = yield* submitted("3");
+        expect(
+          Array.map([small, large], ({ result }) => [result.status, at(result, 0).dimensions]),
+        ).toEqual([
+          ["approved", { "cost-centre": Settling.head }],
+          ["submitted", { "cost-centre": Settling.head }],
+        ]);
+        expect(small.asked).toMatchObject([
+          {
+            documentType: "purchasing.requisition",
+            sources: { warehouse: [{ entityKind: "Warehouse", entityId: "SYD" }] },
+            lines: [{ sources: { party: [{ entityKind: "Party", entityId: clay }] } }],
+          },
+        ]);
       }));
 
     test("take back what they asked for when they are revised or closed", () =>

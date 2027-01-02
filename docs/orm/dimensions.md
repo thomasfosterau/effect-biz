@@ -74,3 +74,7 @@ Effect.runPromise(
 Run the migrations with those of the host's other modules, before anything uses the services ([Migrations](../sql/migrations.md)).
 
 Two commands at once on the values of one dimension take turns, so that together they can't make a value part of itself.
+
+## Settling documents
+
+`@thomasfosterau/effect-biz-orm/dimensions/DocumentLink` has documents take what [the company's rules](../dimensions/README.md#in-the-modules-documents) give them. Provide its `layer` beneath the modules that keep documents, over `LineDimensions.layer`, and allow its `lookUp` in your policies ([Modules that read each other](reading-others.md)). Without the policies, no order is confirmed: it fails with `Unavailable`.

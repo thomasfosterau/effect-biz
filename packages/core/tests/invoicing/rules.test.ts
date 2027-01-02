@@ -86,6 +86,7 @@ describe("issuing an invoice", () => {
         schedule,
         accountCategory: sample.accountCategory,
         billTo: sample.billTo,
+        lines: remarked.next.lines,
         date: day("2026-07-02"),
         dueOn: schedule.dueOn,
         total: Rules.totalDue(AUD, [], Option.some(tax)),

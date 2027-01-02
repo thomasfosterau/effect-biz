@@ -8,6 +8,8 @@ import * as Option from "effect/Option";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
+import type * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
+import type * as EntityRef from "@thomasfosterau/effect-biz/EntityRef";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
@@ -21,6 +23,7 @@ import {
   type UpdateInput,
   violation,
 } from "@thomasfosterau/effect-biz/sales/ProviderInternal";
+import { aboutParty, type About, settling, type SettledLine } from "../../internal/settling.js";
 import { linePricing } from "./linePricing.js";
 
 /** What pricing a document's lines sets of it. */
@@ -48,13 +51,14 @@ const dependencies = Effect.all(
     registry: Effect.service(Extension.ExtensionRegistry),
     ids: Effect.service(Id.IdGenerator),
     pricing: linePricing,
+    settle: settling,
   },
   { concurrency: 1 },
 );
 
 /** What writes a draft, over the layer's services. */
 export const drafter = (entity: string) =>
-  Effect.map(dependencies, ({ parties, stored, profiles, registry, ids, pricing }) => {
+  Effect.map(dependencies, ({ parties, stored, profiles, registry, ids, pricing, settle }) => {
     const generate = <K extends string>(schema: Id.IdSchema<Id.BrandKey<K>>) =>
       Effect.provideService(Id.generate(schema), Id.IdGenerator, ids);
     const survivor = (id: Party.PartyId) => Effect.map(stored.get(id), (party) => party.id);
@@ -113,6 +117,31 @@ export const drafter = (entity: string) =>
 
     return {
       pricing,
+      /** The lines of a document with the dimensions that they are to keep. */
+      settled: <L extends SettledLine>(
+        doc: Pick<Document, "companyId" | "customerId" | "salesRepId"> &
+          Pick<About, "documentType" | "on"> & {
+            readonly warehouse?: ReadonlyArray<EntityRef.EntityRef>;
+          },
+        lines: ReadonlyArray<L>,
+        written: (line: L, dimensions: DimensionSet.DimensionSet) => L,
+        before?: ReadonlyArray<L>,
+      ) =>
+        settle(
+          {
+            companyId: doc.companyId,
+            documentType: doc.documentType,
+            on: doc.on,
+            sources: {
+              party: aboutParty(Option.some(doc.customerId)),
+              employee: aboutParty(doc.salesRepId),
+              ...(doc.warehouse !== undefined && { warehouse: doc.warehouse }),
+            },
+          },
+          lines,
+          written,
+          before === undefined ? {} : { before },
+        ),
       generate,
       snapshots,
       priced,

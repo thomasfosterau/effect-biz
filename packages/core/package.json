@@ -102,6 +102,10 @@
       "types": "./dist/DimensionSet.d.ts",
       "default": "./dist/DimensionSet.js"
     },
+    "./DocumentDimensions": {
+      "types": "./dist/DocumentDimensions.d.ts",
+      "default": "./dist/DocumentDimensions.js"
+    },
     "./Dispatcher": {
       "types": "./dist/Dispatcher.d.ts",
       "default": "./dist/Dispatcher.js"

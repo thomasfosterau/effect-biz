@@ -268,6 +268,19 @@ describe("the value of a line", () => {
     ]);
     expect(problems).toEqual([]);
   });
+
+  it("is what the lines that have one agree on, where the document does not say", () => {
+    const { lines, problems } = resolve({
+      document: { sources: { party: [record("web")] } },
+      lines: [{}, { dimensions: { channel: phone.id } }, { dimensions: { channel: phone.id } }],
+    });
+    expect(Array.map(lines, (line) => line.dimensions)).toEqual([
+      { channel: phone.id },
+      { channel: phone.id },
+      { channel: phone.id },
+    ]);
+    expect(problems).toEqual([]);
+  });
 });
 
 describe("what is wrong with a line", () => {
@@ -324,6 +337,13 @@ describe("what is wrong with a line", () => {
       name: "its own value of what the document shares",
       given: { ...line({ channel: phone.id }), document: { dimensions: { channel: web.id } } },
       problems: ["same-for-document channel"],
+    },
+    {
+      name: "another value than the next line's of what the document shares",
+      given: {
+        lines: [{ dimensions: { channel: phone.id } }, { dimensions: { channel: web.id } }],
+      },
+      problems: ["same-for-document channel", "same-for-document channel"],
     },
     {
       name: "nothing, when it says what the document does",
