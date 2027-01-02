@@ -79,9 +79,14 @@ const ordersToCash = ProcessManager.toLayer(OrderToCash, ({ documentId, step, wa
 
 const order = (id: string) => ({ kind: "Order", id, version: 1 });
 
-const processes = Processes.Processes.use((service) =>
-  service.find({ sort: [{ field: "startedAt" }] }),
-);
+/** The processes, once there are so many and all are over. */
+const whenOver = (count: number) =>
+  Processes.Processes.use((service) => service.find({ sort: [{ field: "startedAt" }] })).pipe(
+    Effect.repeat({
+      until: ({ items }) => items.length === count && items.every(Process.isOver),
+      schedule: Schedule.spaced("10 millis"),
+    }),
+  );
 
 const program = Effect.gen(function* () {
   // Commands of the modules would record these with their own writes.
@@ -90,18 +95,12 @@ const program = Effect.gen(function* () {
   const invoice = { kind: "Invoice", id: "INV-1", version: 1 };
   yield* EventRecorder.record(Paid.of({ aggregate: invoice, payload: { orderId: "SO-1" } }));
   yield* Dispatcher.drain; // the relay of `Dispatcher.layer` does this in a host
-  const whenOver = processes.pipe(
-    Effect.repeat({
-      until: ({ items }) => items.every(Process.isOver),
-      schedule: Schedule.spaced("10 millis"),
-    }),
-  );
-  yield* whenOver;
+  yield* whenOver(1);
 
   yield* EventRecorder.record(Confirmed.of({ aggregate: order("SO-2"), payload: {} }));
   yield* EventRecorder.record(Cancelled.of({ aggregate: order("SO-2"), payload: {} }));
   yield* Dispatcher.drain;
-  for (const { documentId, status, history } of (yield* whenOver).items) {
+  for (const { documentId, status, history } of (yield* whenOver(2)).items) {
     console.log(
       documentId,
       status,
