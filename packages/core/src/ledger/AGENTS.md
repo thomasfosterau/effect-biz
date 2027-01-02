@@ -1,6 +1,6 @@
 # `@thomasfosterau/effect-biz/ledger`
 
-The general ledger: a company's chart of accounts, its journals, the trial balance, and the closing of periods and years. Guide: [`docs/ledger/`](../../../../docs/ledger/).
+The general ledger: a company's chart of accounts, its journals, the trial balance, the financial statements, and the closing of periods and years. Guide: [`docs/ledger/`](../../../../docs/ledger/).
 
 ## Boundary
 
@@ -24,10 +24,12 @@ The module is the ledger as an abstract service, and holds no state: the entitie
 - **Periods close in order**, so what is closed is one day, and what is locked another. `./Closing` has the rules; nothing posts to a day without asking `checkOpen` or `openDay`.
 - **Closing asks `WaitingPostings` first**, in `Periods.make`, so no provider can leave that out. The host answers it.
 - **Keys that begin with `ledger/`** are for the ledger's own journals; `JournalRecorder` refuses them.
+- **A financial statement is one reading of the ledger**, so that it balances whatever is posted meanwhile. The provider adds up, with the journals that close a year apart, and `internal/statements.ts` does the rest for every provider.
+- **A profit and loss leaves out the journals that close a year**; a balance sheet has them.
 - **An account's kind, and whether it is a group, are fixed.**
 - **The account mapping is effect-biz's, not the ledger's**: `AccountMappings` is not among `Providers.Services`, and is one document of a company. A module names its purposes and lists them as `PostingNeeds`; it never falls back to an account of its own choice.
 - **`AccountMapping.precedence` never changes order**: which account a rule gives would change with it. A new fact may go anywhere in it.
-- **A command added to `Accounts`, `AccountMappings`, `Journals`, `Balances` or `Periods` is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
+- **A command added to `Accounts`, `AccountMappings`, `Journals`, `Balances`, `FinancialStatements` or `Periods` is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
 
 ## Tests
 

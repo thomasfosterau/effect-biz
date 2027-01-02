@@ -8,6 +8,7 @@ import * as Option from "effect/Option";
 import * as O from "effect/Order";
 import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import * as Company from "@thomasfosterau/effect-biz/Company";
+import type * as Currency from "@thomasfosterau/effect-biz/Currency";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Account from "@thomasfosterau/effect-biz/ledger/Account";
@@ -20,20 +21,25 @@ import type { Stores, TotalsQuery } from "./stores.js";
 
 const byCode: O.Order<Balance.Row> = O.mapInput(O.String, ({ code }) => code);
 
+/** Refuses to add up what was posted in a base currency that the company had before. */
+export const checkCurrency = (
+  baseCurrency: Currency.CurrencyCode,
+  posted: ReadonlyArray<{ readonly currency: Currency.CurrencyCode }>,
+) =>
+  refuseIf(
+    Array.some(posted, ({ currency }) => currency !== baseCurrency),
+    () =>
+      Rules.violation("other-currency", "There are journals in what was the base currency before", {
+        currency: baseCurrency,
+      }),
+  );
+
 /** What was posted, all of it in the base currency the company has now. */
 export const totalsIn =
   (journals: Stores["journals"]) =>
   ({ id, baseCurrency }: Company.Company, query: Omit<TotalsQuery, "companyId">) =>
     Effect.tap(journals.totals({ ...query, companyId: id }), (totals) =>
-      refuseIf(
-        Array.some(totals, ({ currency }) => currency !== baseCurrency),
-        () =>
-          Rules.violation(
-            "other-currency",
-            "There are journals in what was the base currency before",
-            { currency: baseCurrency },
-          ),
-      ),
+      checkCurrency(baseCurrency, totals),
     );
 
 /** What `Balances` calls. */

@@ -21,7 +21,7 @@ import * as Option from "effect/Option";
 import type * as Result from "effect/Result";
 import { totalsIn } from "./balances.js";
 import { posting } from "./journals.js";
-import { booksOf, loader } from "./rows.js";
+import { booksOf, closingKeys, loader } from "./rows.js";
 import type { Stores } from "./stores.js";
 import { BooksRow } from "./tables.js";
 
@@ -179,7 +179,7 @@ export const periods = (
                         description: `Close of the year to ${endsOn}`,
                         lines,
                         source: Option.some({ entityKind: Period.YEAR, entityId: endsOn }),
-                        key: Option.some(`ledger/closes/${endsOn}/${yield* newId}`),
+                        key: Option.some(`${closingKeys.closes}${endsOn}/${yield* newId}`),
                         reversesId: Option.none(),
                       }),
                     ),
@@ -215,7 +215,7 @@ export const periods = (
                       description,
                       lines: Rules.opposite(lines),
                       source,
-                      key: Option.some(`ledger/reopens/${endsOn}/${journalId}`),
+                      key: Option.some(`${closingKeys.reopens}${endsOn}/${journalId}`),
                       reversesId: Option.some(journalId),
                     });
                   }),

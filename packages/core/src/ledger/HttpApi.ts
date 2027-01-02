@@ -31,6 +31,8 @@ import type * as AccountMappings from "./AccountMappings.js";
 import type * as Accounts from "./Accounts.js";
 import * as Balance from "./Balance.js";
 import type * as Balances from "./Balances.js";
+import * as FinancialStatement from "./FinancialStatement.js";
+import type * as FinancialStatements from "./FinancialStatements.js";
 import * as Internal from "./internal/api.js";
 import * as Journal from "./Journal.js";
 import type * as Journals from "./Journals.js";
@@ -217,7 +219,7 @@ const mappingCommand = <const Name extends string, const Fields extends Schema.S
     error: ruleErrors,
   });
 
-/** The commands and queries of `Accounts`, `AccountMappings`, `Balances`, `Journals` and `Periods`. */
+/** The commands and queries of `Accounts`, `AccountMappings`, `Balances`, `FinancialStatements`, `Journals` and `Periods`. */
 export const LedgerGroup = Group.make("ledger")
   .add(
     Endpoint.create(AccountResource, {
@@ -259,6 +261,18 @@ export const LedgerGroup = Group.make("ledger")
       path: "/ledger-accounts/trial-balance",
       payload: JsonApi.actionPayload(Balance.TrialBalanceInput.fields),
       success: JsonApi.actionPayload(Balance.TrialBalance.fields),
+      error: reportErrors,
+    }),
+    Endpoint.collectionAction(AccountResource, "account.profit-and-loss", {
+      path: "/ledger-accounts/profit-and-loss",
+      payload: JsonApi.actionPayload(FinancialStatement.ProfitAndLossInput.fields),
+      success: JsonApi.actionPayload(FinancialStatement.ProfitAndLoss.fields),
+      error: reportErrors,
+    }),
+    Endpoint.collectionAction(AccountResource, "account.balance-sheet", {
+      path: "/ledger-accounts/balance-sheet",
+      payload: JsonApi.actionPayload(FinancialStatement.BalanceSheetInput.fields),
+      success: JsonApi.actionPayload(FinancialStatement.BalanceSheet.fields),
       error: reportErrors,
     }),
     Endpoint.create(JournalResource, {
@@ -375,6 +389,7 @@ export const ledgerHandlers: JsonApi.HandlersOf<
   | AccountMappings.AccountMappings
   | Journals.Journals
   | Balances.Balances
+  | FinancialStatements.FinancialStatements
   | Periods.Periods
   | Api.CallerServices
 > = {
@@ -418,6 +433,16 @@ export const ledgerHandlers: JsonApi.HandlersOf<
   "account.trial-balance": ({ payload: { meta } }) =>
     Effect.map(
       Internal.withBalances((balances) => balances.trialBalance(meta)),
+      (answer) => ({ meta: answer }),
+    ),
+  "account.profit-and-loss": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withStatements((statements) => statements.profitAndLoss(meta)),
+      (answer) => ({ meta: answer }),
+    ),
+  "account.balance-sheet": ({ payload: { meta } }) =>
+    Effect.map(
+      Internal.withStatements((statements) => statements.balanceSheet(meta)),
       (answer) => ({ meta: answer }),
     ),
   "journal.create": ({ payload }) =>

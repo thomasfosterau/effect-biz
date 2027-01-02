@@ -140,7 +140,7 @@ console.log([Ledger.module.name, AccountMappings.module.name].join()); // ledger
 - **Numbers** come from the company's `NumberSequence` for `Journal.documentType`. One journal is numbered in each unit of work.
 - **Revisions** are the versions of rows.
 - **Ids** are UUIDs. Any other is `NotFound`.
-- **Balances** are never stored. Each is added up from what was posted.
+- **Balances and financial statements** are never stored. Each is added up from what was posted, and a statement with all its columns in one query.
 - **Posting and closing at once** cannot miss each other: a journal commits only if what is closed is as it was read, and a year closes only if nothing was posted to it meanwhile. Whichever loses is tried again.
 - **Closing a year** posts its journal and closes it in one commit. The journal's source is a `FiscalYear`, by its last day.
 - **Events** go to the outbox in the same commit as what they tell of.

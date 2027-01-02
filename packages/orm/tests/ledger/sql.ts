@@ -16,6 +16,7 @@ import { balancesSuite } from "./balancesSuite.ts";
 import { contractSuite } from "./contractSuite.ts";
 import { journalsSuite } from "./journalsSuite.ts";
 import { mappingsSuite } from "./mappingsSuite.ts";
+import { statementsSuite } from "./statementsSuite.ts";
 import { periodsSuite } from "./periodsSuite.ts";
 import type { Storage } from "./suites.ts";
 
@@ -46,4 +47,5 @@ export const everySuite = <E>(storage: Storage<E>): void => {
   balancesSuite(storage);
   periodsSuite(storage);
   mappingsSuite(storage);
+  statementsSuite(storage);
 };

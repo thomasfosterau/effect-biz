@@ -56,7 +56,7 @@ All in `@thomasfosterau/effect-biz`. The root entry holds the foundation (ids, t
 | [`./workflow`](docs/workflow/README.md) | Durable workflows on the host's own Postgres or SQLite, which run for a tenant, start from an event and go on after a restart; and approvals of any document, with rules, delegation and escalation |
 | [`./purchasing`](docs/purchasing/README.md) | Purchasing: requisitions, requests for quotation, purchase orders, receipts and what they are matched against, and replenishment |
 | [`./inventory`](docs/inventory/README.md) | Inventory: warehouses and their locations, the stock ledger, reservations, lots and serial numbers, and what stock is worth |
-| [`./ledger`](docs/ledger/README.md) | The general ledger: a company's chart of accounts, its journals, and the trial balance |
+| [`./ledger`](docs/ledger/README.md) | The general ledger: a company's chart of accounts, its journals, the closing of its books, and its profit and loss and balance sheet |
 | [`./exchange-rates`](docs/exchange-rates/README.md) | Exchange rates: what a tenant converted at and who said so, entered by hand or imported from a published source, for pricing and finance |
 | [`./payment-terms`](docs/payment-terms/README.md) | Payment terms: when a document is due, in how many instalments, and what paying early takes off |
 | [`./tax`](docs/tax/README.md) | Tax: a company's tax codes and their rates by date, which code a line gets, and the calculation of tax on a document |

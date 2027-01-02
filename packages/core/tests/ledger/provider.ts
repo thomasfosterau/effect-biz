@@ -28,6 +28,7 @@ import * as AccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Accounts from "../../src/ledger/Accounts.ts";
 import * as Balances from "../../src/ledger/Balances.ts";
 import * as Closing from "../../src/ledger/Closing.ts";
+import * as FinancialStatements from "../../src/ledger/FinancialStatements.ts";
 import * as Journal from "../../src/ledger/Journal.ts";
 import * as JournalRecorder from "../../src/ledger/JournalRecorder.ts";
 import * as Journals from "../../src/ledger/Journals.ts";
@@ -365,7 +366,11 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
       const { year, next } = yield* Effect.fromResult(Closing.reopenYear(books, endsOn));
       if (Option.isSome(year.closingJournalId)) {
         const journal = yield* journals.load(year.closingJournalId.value);
-        yield* takeBack(journal, { date: endsOn, key: Option.some(`${journal.id}/reopened`) });
+        yield* takeBack(journal, {
+          date: endsOn,
+          source: journal.source,
+          key: Option.some(`${journal.id}/reopened`),
+        });
       }
       return yield* saveBooks(books, next);
     }),
@@ -507,6 +512,45 @@ const make = Effect.fnUntraced(function* ({ isLesser }: Options) {
           const on = latest(yield* openDay(date), journal.date);
 
           return journalOf(yield* takeBack(journal, { date: on, key: Option.some(key) }));
+        }),
+      }),
+    ),
+    Layer.effect(
+      FinancialStatements.FinancialStatements,
+      FinancialStatements.make({
+        today: Effect.succeed(today),
+        yearStart: (on) =>
+          Effect.map(Effect.orDie(loadBooks()), (books) => Closing.yearOn(july, books, on).from),
+        read: Effect.fnUntraced(function* (days) {
+          const isClosing = ({ source }: Journal.Journal) =>
+            Option.exists(source, ({ entityKind }) => entityKind === Period.YEAR);
+          return {
+            currency: AUD,
+            accounts: yield* accounts.list,
+            days: yield* Effect.forEach(
+              days,
+              Effect.fnUntraced(function* (day) {
+                const all = yield* sums(({ date }) => date <= day);
+                const closings = yield* sums((each) => each.date <= day && isClosing(each));
+
+                return {
+                  day,
+                  totals: Array.map(HashMap.toEntries(all), ([accountId, { debit, credit }]) => {
+                    const closing = Option.getOrElse(
+                      HashMap.get(closings, accountId),
+                      () => Rules.nothing,
+                    );
+                    return {
+                      accountId,
+                      closing,
+                      posted: { debit: debit - closing.debit, credit: credit - closing.credit },
+                    };
+                  }),
+                };
+              }),
+              { concurrency: 1 },
+            ),
+          };
         }),
       }),
     ),

@@ -36,6 +36,15 @@ export const accountOf = (row: AccountRow): Account.Account =>
     revision: Option.some(revisionOf(row)),
   });
 
+/** Every account of a company, archived ones too. */
+export const chartIn =
+  ({ find }: Pick<Stores["accounts"], "find">) =>
+  (companyId: Tenancy.CompanyId) =>
+    everyPage((page) => find({ eq: { companyId }, archived: "include" }, page)).pipe(
+      Effect.catchTag("ValidationError", Effect.die),
+      Effect.map(Array.map(accountOf)),
+    );
+
 /** What `Accounts` calls. */
 export const accounts = ({
   accounts: repository,
@@ -59,11 +68,7 @@ export const accounts = ({
       const store = documents<AccountRow, Account.AccountId>(Account.ENTITY, repository, recorder);
       const load = loader(Account.ENTITY, repository, isOwn);
 
-      const allOf = (companyId: Tenancy.CompanyId) =>
-        everyPage((page) => repository.find({ eq: { companyId }, archived: "include" }, page)).pipe(
-          Effect.catchTag("ValidationError", Effect.die),
-          Effect.map(Array.map(accountOf)),
-        );
+      const allOf = chartIn(repository);
 
       const check = (row: AccountRow) =>
         Effect.flatMap(allOf(row.companyId), (all) =>

@@ -17,6 +17,7 @@ import * as Revision from "../Revision.js";
 import * as Account from "./Account.js";
 import * as AccountMapping from "./AccountMapping.js";
 import * as Balance from "./Balance.js";
+import * as FinancialStatement from "./FinancialStatement.js";
 import * as Internal from "./internal/api.js";
 import * as Journal from "./Journal.js";
 import * as Period from "./Period.js";
@@ -43,7 +44,7 @@ const mappingCommand = <const Name extends string, Input extends Schema.Top>(
     error,
   });
 
-/** The commands and queries of `Accounts`, `AccountMappings`, `Balances`, `Journals` and `Periods`. */
+/** The commands and queries of `Accounts`, `AccountMappings`, `Balances`, `FinancialStatements`, `Journals` and `Periods`. */
 export const LedgerRpcs = RpcGroup.make(
   Rpc.make("account.create", { payload: Account.CreateInput, success: Account.Account, error }),
   Rpc.make("account.get", {
@@ -79,6 +80,16 @@ export const LedgerRpcs = RpcGroup.make(
   Rpc.make("account.trial-balance", {
     payload: Balance.TrialBalanceInput,
     success: Balance.TrialBalance,
+    error,
+  }),
+  Rpc.make("account.profit-and-loss", {
+    payload: FinancialStatement.ProfitAndLossInput,
+    success: FinancialStatement.ProfitAndLoss,
+    error,
+  }),
+  Rpc.make("account.balance-sheet", {
+    payload: FinancialStatement.BalanceSheetInput,
+    success: FinancialStatement.BalanceSheet,
     error,
   }),
   Rpc.make("journal.create", { payload: Journal.CreateInput, success: Journal.Journal, error }),
@@ -182,6 +193,10 @@ export const layer = LedgerRpcs.toLayer({
     Internal.withBalances((balances) => balances.activity(id, input)),
   "ledger.account.trial-balance": (input) =>
     Internal.withBalances((balances) => balances.trialBalance(input)),
+  "ledger.account.profit-and-loss": (input) =>
+    Internal.withStatements((statements) => statements.profitAndLoss(input)),
+  "ledger.account.balance-sheet": (input) =>
+    Internal.withStatements((statements) => statements.balanceSheet(input)),
   "ledger.journal.create": (input) => Internal.withJournals((journals) => journals.create(input)),
   "ledger.journal.get": ({ id }) => Internal.withJournals((journals) => journals.get(id)),
   "ledger.journal.list": Internal.findJournals,
