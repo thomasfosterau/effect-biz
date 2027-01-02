@@ -1,4 +1,4 @@
-/** The repositories of the approvals: they check no policy or rule and record no event. */
+/** The repositories of the approvals and the processes: they check no policy or rule and record no event. */
 
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
@@ -9,7 +9,11 @@ import * as Account from "@thomasfosterau/effect-biz/workflow/Account";
 import * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";
 import * as ApprovalRequest from "@thomasfosterau/effect-biz/workflow/ApprovalRequest";
 import type * as Delegation from "@thomasfosterau/effect-biz/workflow/Delegation";
-import { Delegating, Requests } from "@thomasfosterau/effect-biz/workflow/ProviderInternal";
+import {
+  Delegating,
+  processEntity,
+  Requests,
+} from "@thomasfosterau/effect-biz/workflow/ProviderInternal";
 import * as Table from "@thomasfosterau/effect-orm/Table";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
@@ -79,6 +83,16 @@ const make = Effect.fnUntraced(function* () {
   });
 
   return {
+    processes: yield* Repository.make({
+      table: tables.processes,
+      entity: processEntity,
+      filterable: {
+        name: "text",
+        documentId: "text",
+        status: "text",
+        startedAt: "timestamp",
+      },
+    }),
     policies: yield* Repository.make({
       table: tables.policies,
       entity: Entity.make(ApprovalPolicy.ENTITY, ApprovalPolicy.Policy),
@@ -125,21 +139,21 @@ const make = Effect.fnUntraced(function* () {
 
 type Repositories = Effect.Success<ReturnType<typeof make>>;
 
-/** The repositories of the approvals over the host's database, by what they keep. */
-export class ApprovalStores extends Context.Service<ApprovalStores, Repositories>()(
-  "@effect-biz/orm/workflow/internal/stores/ApprovalStores",
+/** The repositories of the approvals and the processes over the host's database, by what they keep. */
+export class WorkflowStores extends Context.Service<WorkflowStores, Repositories>()(
+  "@effect-biz/orm/workflow/internal/stores/WorkflowStores",
 ) {
   /** All of them, made once for whatever shares this layer. */
-  static readonly layer = Layer.effect(ApprovalStores, make());
+  static readonly layer = Layer.effect(WorkflowStores, make());
 
   /** One of them. */
   static readonly from = <K extends keyof Repositories>(
     key: K,
-  ): Effect.Effect<Repositories[K], never, ApprovalStores> =>
-    Effect.map(Effect.service(ApprovalStores), (stores) => stores[key]);
+  ): Effect.Effect<Repositories[K], never, WorkflowStores> =>
+    Effect.map(Effect.service(WorkflowStores), (stores) => stores[key]);
 }
 
 /** What the host gives once an effect that asks for `R` has the stores. */
 export type WithoutApprovals<R> =
-  | Exclude<R, ApprovalStores>
-  | Layer.Services<typeof ApprovalStores.layer>;
+  | Exclude<R, WorkflowStores>
+  | Layer.Services<typeof WorkflowStores.layer>;

@@ -1,6 +1,6 @@
 # Workflows and approvals
 
-Durable workflows for effect-biz: workflows that run for a tenant, start from an event, wait for people and timers, and go on after a restart. Built on `effect/workflow`. It also has approvals, for the documents of any module. [`@thomasfosterau/effect-biz-orm`](../orm/workflow.md) has the engine on the host's own database, and keeps the approvals there.
+Durable workflows for effect-biz: workflows that run for a tenant, start from an event, wait for people and timers, and go on after a restart. Built on `effect/workflow`. It also has [process managers](processes.md), for processes that span modules, and approvals, for the documents of any module. [`@thomasfosterau/effect-biz-orm`](../orm/workflow.md) has the engine on the host's own database, and keeps the approvals and the processes' records there.
 
 ## Example
 
@@ -80,7 +80,7 @@ Effect.runPromise(
 ).then(console.log); // "SO-1042, confirmed by sam"
 ```
 
-The [guide](workflows.md) covers the durable engine, steps that write, and waiting for a person. [Approvals](approvals.md) have their own.
+The [guide](workflows.md) covers the durable engine, steps that write, and waiting for a person. [Process managers](processes.md) declare a whole process, with its timeouts and what undoes it. [Approvals](approvals.md) have their own.
 
 ## Entry points
 
@@ -90,10 +90,13 @@ The [guide](workflows.md) covers the durable engine, steps that write, and waiti
 | `./workflow/WorkflowSubscriber` | The subscribers that start a workflow, and signal one that waits, when an event happens. |
 | `./workflow/Step` | `once`: a step whose writes commit once, however often it runs. |
 | `./workflow/WorkflowScope` | Whose behalf a workflow runs on. |
+| `./workflow/ProcessManager` | `make` declares a process: the event that starts it and those it awaits. `toLayer` gives it its steps, and `subscribers` brings it its events. |
+| `./workflow/Processes` | What each process did and waits for, to read. The model is `./Process`. |
+| `./workflow/ProcessLog` | The port that processes write that to, and a store in memory for tests. |
 | `./workflow/Approvals` | Submitting a document for approval, and answering for it. The model is `./ApprovalRequest`. |
 | `./workflow/ApprovalPolicies` | Who approves a company's documents. The model is `./ApprovalPolicy`. |
 | `./workflow/Delegations` | Who answers for an approver who is away. The model is `./Delegation`. |
 | `./workflow/ApprovalEvent` | The events the module that owns a document subscribes to. |
 | `./workflow/OrgChart`, `./workflow/Account` | The port that says who manages whom, and the accounts it names. |
-| `./workflow/HttpApi`, `./workflow/Rpc` | The approvals over JSON:API and `effect/rpc`. |
-| `./workflow/ProviderInternal` | The rules that a provider of the approvals needs. Not for applications. |
+| `./workflow/HttpApi`, `./workflow/Rpc` | The approvals, and the processes to read, over JSON:API and `effect/rpc`. |
+| `./workflow/ProviderInternal` | The rules that a provider of the approvals and the processes needs. Not for applications. |

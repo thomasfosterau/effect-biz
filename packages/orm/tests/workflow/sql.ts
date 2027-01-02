@@ -1,3 +1,5 @@
+import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
+import * as OrgChart from "@thomasfosterau/effect-biz/workflow/OrgChart";
 import * as Foundation from "../../src/sql/Foundation.ts";
 import * as Migrator from "../../src/sql/Migrator.ts";
 import * as SqlOutbox from "../../src/sql/SqlOutbox.ts";
@@ -24,10 +26,20 @@ export const stores = Layer.mergeAll(Sample.logLayer, Sample.recorder).pipe(
 );
 
 /** The approvals' tables in the database given, and what is beside them, created as a host creates them. */
-export const storesIn = <E>(database: Layer.Layer<Database, E>) =>
+export const storesIn = <E, R>(database: Layer.Layer<Database, E, R>) =>
   SqlOutbox.layer().pipe(
     Layer.provideMerge(
       Layer.effectDiscard(Effect.orDie(Migrator.run([Foundation.module, Workflow.module]))),
     ),
     Layer.provideMerge(database),
+  );
+
+/** The processes' log in the database given, for a caller who may read it, and the log of what steps did. */
+export const processesIn = <E, R>(database: Layer.Layer<Database, E, R>) =>
+  Workflow.layer.pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(Sample.logLayer, Sample.recorder, Authorization.layerPermissive),
+    ),
+    Layer.provide(OrgChart.layerEmpty),
+    Layer.provideMerge(storesIn(database)),
   );

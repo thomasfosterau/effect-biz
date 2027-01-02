@@ -22,11 +22,11 @@ import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import { ApprovalStores } from "./stores.js";
+import { WorkflowStores } from "./stores.js";
 
 const dependencies = Effect.all(
   {
-    stores: Effect.service(ApprovalStores),
+    stores: Effect.service(WorkflowStores),
     chart: Effect.service(OrgChart.OrgChart),
     tools: lifecycleTools,
   },

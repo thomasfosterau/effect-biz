@@ -76,6 +76,7 @@ export const HostApi = HttpApi.make("host")
   .add(DimensionsHttpApi.DimensionsGroup)
   .add(ImportsHttpApi.ImportsGroup)
   .add(WorkflowHttpApi.ApprovalGroup)
+  .add(WorkflowHttpApi.ProcessGroup)
   .annotate(OpenApi.Title, "effect-biz example host");
 
 /** Each group's handlers. */
@@ -225,5 +226,8 @@ export const layerHandlers = Layer.mergeAll(
   ),
   HttpApiBuilder.group(HostApi, "approvals", (handlers) =>
     handlers.handleAll(WorkflowHttpApi.approvalHandlers),
+  ),
+  HttpApiBuilder.group(HostApi, "processes", (handlers) =>
+    handlers.handleAll(WorkflowHttpApi.processHandlers),
   ),
 );

@@ -115,6 +115,7 @@ import * as TaxCodes from "@thomasfosterau/effect-biz/tax/TaxCodes";
 import * as TaxSettings from "@thomasfosterau/effect-biz/tax/TaxSettings";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import * as Approvals from "@thomasfosterau/effect-biz/workflow/Approvals";
+import * as Processes from "@thomasfosterau/effect-biz/workflow/Processes";
 import * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegations";
 import * as PartyDirectory from "@thomasfosterau/effect-biz-orm/party/PartyDirectory";
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
@@ -259,6 +260,7 @@ const everyday = [
   Planning.actions,
   Approvals.actions,
   Delegations.actions,
+  Processes.actions,
 ];
 
 /** Every action there is, so that a policy that misspells one stops the host from starting. */

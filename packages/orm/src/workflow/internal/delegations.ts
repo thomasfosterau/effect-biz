@@ -11,10 +11,10 @@ import type * as Delegations from "@thomasfosterau/effect-biz/workflow/Delegatio
 import { Delegating } from "@thomasfosterau/effect-biz/workflow/ProviderInternal";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import { ApprovalStores } from "./stores.js";
+import { WorkflowStores } from "./stores.js";
 
 const dependencies = Effect.all(
-  { repository: ApprovalStores.from("delegations"), tools: lifecycleTools },
+  { repository: WorkflowStores.from("delegations"), tools: lifecycleTools },
   { concurrency: 1 },
 );
 

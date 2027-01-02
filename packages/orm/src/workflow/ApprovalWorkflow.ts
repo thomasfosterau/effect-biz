@@ -30,7 +30,7 @@ import type * as WorkflowEngine from "effect/workflow/WorkflowEngine";
 import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
 import * as ApprovalRequest from "@thomasfosterau/effect-biz/workflow/ApprovalRequest";
 import { Requests } from "@thomasfosterau/effect-biz/workflow/ProviderInternal";
-import { ApprovalStores, type WithoutApprovals } from "./internal/stores.js";
+import { WorkflowStores, type WithoutApprovals } from "./internal/stores.js";
 import * as Step from "@thomasfosterau/effect-biz/workflow/Step";
 import * as TenantWorkflow from "@thomasfosterau/effect-biz/workflow/TenantWorkflow";
 import type * as WorkflowScope from "@thomasfosterau/effect-biz/workflow/WorkflowScope";
@@ -65,7 +65,7 @@ const readPlan = (requestId: ApprovalRequest.RequestId) =>
     name: "plan",
     success: Plan,
     execute: Effect.gen(function* () {
-      const requests = yield* ApprovalStores.from("requests");
+      const requests = yield* WorkflowStores.from("requests");
       const { steps } = yield* requests.get(requestId);
 
       return Array.map(steps, ({ escalation }) => Option.map(escalation, ({ after }) => after));
@@ -79,7 +79,7 @@ const escalate = (requestId: ApprovalRequest.RequestId, step: number) =>
   Step.once({
     name: `escalate/${step}`,
     execute: Effect.gen(function* () {
-      const requests = yield* ApprovalStores.from("requests");
+      const requests = yield* WorkflowStores.from("requests");
       const at = yield* DateTime.now;
       yield* requests.execute(Requests.aggregate, requestId, new Requests.Escalate({ at, step }));
     }).pipe(
@@ -145,7 +145,7 @@ export const layer: Layer.Layer<
       ),
     );
   }),
-).pipe(Layer.provide(ApprovalStores.layer));
+).pipe(Layer.provide(WorkflowStores.layer));
 
 const about = (
   scope: WorkflowScope.WorkflowScope,
