@@ -16,6 +16,7 @@ export {
   ReceivingRpcs,
   RequestRpcs,
   RequisitionRpcs,
+  ReturnRpcs,
   SuggestionRpcs,
 } from "./internal/rpcGroups.js";
 
@@ -180,6 +181,21 @@ export const layerReceiving = Groups.ReceivingRpcs.toLayer({
   "purchase-receiving.receiving.match-data": ({ id }) =>
     Internal.withReceiving((receiving) => receiving.matchData(id)),
   "purchase-receiving.receiving.received-not-billed": Internal.reportUnbilled,
+});
+
+/** The handlers of {@link ReturnRpcs}, over `PurchaseReturns`. */
+export const layerReturns = Groups.ReturnRpcs.toLayer({
+  "purchase-returns.purchase-return.create": (input) =>
+    Internal.withReturns((returns) => returns.create(input)),
+  "purchase-returns.purchase-return.get": ({ id }) =>
+    Internal.withReturns((returns) => returns.get(id)),
+  "purchase-returns.purchase-return.list": Internal.findReturns,
+  "purchase-returns.purchase-return.update": (payload) =>
+    Internal.withReturns((returns) => returns.update(payload.id, payload.input, payload.version)),
+  "purchase-returns.purchase-return.send": (payload) =>
+    Internal.withReturns((returns) => returns.send(payload.id, payload.version)),
+  "purchase-returns.purchase-return.cancel": (payload) =>
+    Internal.withReturns((returns) => returns.cancel(payload.id, payload.reason, payload.version)),
 });
 
 /** The handlers of {@link SuggestionRpcs}, over `Replenishment`. */

@@ -31,6 +31,8 @@ Use `requestPurchases`, or a [planning run](../purchasing/replenishment.md#runni
 
 `layerDeliveryPlaces` tells [printed orders](../purchasing/orders.md#printing) what a warehouse is called and where it is.
 
+`layerReturnedGoods` takes what [goes back to a supplier](../purchasing/returns.md) out of stock, in the transaction that sends the return. It answers purchasing's `ReturnedGoods`. The moves are the return's, so `Stock.reverse` refuses them.
+
 ## The catalogue
 
 From `CatalogueLink`:

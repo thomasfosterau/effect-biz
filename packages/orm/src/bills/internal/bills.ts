@@ -23,6 +23,7 @@ import {
   changer,
   type Decided,
   documents,
+  everyPage,
   expecting,
   fieldsOf,
   happened,
@@ -238,12 +239,18 @@ const serviceOf = ({
     };
   });
 
+  /** How far off the company lets a bill be. */
+  const tolerancesNow = Effect.fnUntraced(function* () {
+    const settings = yield* bills.settings.of(yield* Tenancy.currentCompany);
+
+    return Option.getOrElse(settings, () => Settings.unset).tolerances;
+  });
+
   /** What of a bill is further off than the company lets through, and what its orders were billed then. */
   const matchOf = Effect.fnUntraced(function* (bill: Parameters<typeof Rules.mismatchesOf>[0]) {
     const orderIds = Rules.orderIdsOf(bill.lines);
     const orders = yield* ordersOf(orderIds);
     const billed = yield* bills.billedOrders.among(orderIds);
-    const settings = yield* bills.settings.of(yield* Tenancy.currentCompany);
 
     return {
       billed,
@@ -251,9 +258,43 @@ const serviceOf = ({
         bill,
         orders,
         Array.flatMap(billed, ({ lines }) => lines),
-        Option.getOrElse(settings, () => Settings.unset).tolerances,
+        yield* tolerancesNow(),
       ),
     };
+  });
+
+  /** What of a credit note is further off from its return than the company lets through. */
+  const creditMatchOf = Effect.fnUntraced(function* (
+    credit: Pick<Bill.Bill, "kind" | "returnId" | "lines" | "tax" | "base">,
+  ) {
+    const orderIds = Rules.orderIdsOf(credit.lines);
+    const orders = yield* ordersOf(orderIds);
+    const back = yield* Effect.fromResult(Rules.returnedOf(credit, orders));
+    if (Option.isNone(back)) return Option.none();
+    // Read before the credits, so that whoever reads fewer of them conflicts.
+    const billed = yield* bills.billedOrders.among(orderIds);
+    const before = yield* everyPage((page) =>
+      bills.find({ eq: { status: "approved" }, returnIds: [back.value.returnId] }, page),
+    );
+
+    return Option.some({
+      billed,
+      mismatches: Rules.creditMismatchesOf(
+        credit,
+        back.value,
+        orders,
+        before,
+        yield* tolerancesNow(),
+      ),
+    });
+  });
+
+  /** Refuses a return that the supplier does not credit, or that none of the orders has. */
+  const checkReturn = Effect.fnUntraced(function* (
+    bill: Pick<Bill.Bill, "kind" | "returnId" | "lines">,
+  ) {
+    if (Option.isNone(bill.returnId)) return;
+    yield* Effect.fromResult(Rules.returnedOf(bill, yield* ordersOf(Rules.orderIdsOf(bill.lines))));
   });
 
   /** Refuses a bill that the company has already. */
@@ -307,8 +348,11 @@ const serviceOf = ({
             ),
           };
           const lines = yield* linesOf(header, inputs, company);
+          const returnId = Option.fromUndefinedOr(input.returnId);
+          yield* checkReturn({ kind: header.kind, returnId, lines });
           const next = Rules.derived({
             ...header,
+            returnId,
             ...(yield* amountsOf({ ...header, lines }, company)),
             id,
             number: yield* numbers.next(companyId, Bill.documentType),
@@ -349,6 +393,7 @@ const serviceOf = ({
             lines: inputs === undefined ? current.lines : yield* linesOf(current, inputs, company),
           };
           yield* checkNew(next, Option.some(id));
+          yield* checkReturn(next);
 
           return Rules.updated(current, {
             ...header,
@@ -364,14 +409,15 @@ const serviceOf = ({
         Effect.gen(function* () {
           yield* inState(current, ["draft"], "submit");
           const amounts = yield* amountsOf(current, company);
-          // A credit note is matched to nothing.
+          const { kind, returnId, lines } = current;
+          // A credit note that names no return is matched to nothing.
           const match =
-            current.kind === "bill"
-              ? Option.some(yield* matchOf({ lines: current.lines, ...amounts }))
-              : Option.none();
+            kind === "bill"
+              ? Option.some(yield* matchOf({ lines, ...amounts }))
+              : yield* creditMatchOf({ kind, returnId, lines, ...amounts });
           const mismatches = Option.map(match, (each) => each.mismatches);
           const changes = { ...amounts, mismatches };
-          // What was ordered and received needs nobody's yes.
+          // What was ordered and received, or went back, needs nobody's yes.
           if (Option.isSome(match) && Array.isReadonlyArrayEmpty(match.value.mismatches)) {
             const { billed } = match.value;
             return { ...Rules.approved(current, changes, yield* Audit.stamp), billed };

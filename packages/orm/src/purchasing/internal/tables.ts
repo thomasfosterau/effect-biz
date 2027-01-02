@@ -11,6 +11,7 @@ import * as PaymentTerm from "@thomasfosterau/effect-biz/payment-terms/PaymentTe
 import * as Document from "@thomasfosterau/effect-biz/purchasing/Document";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
+import * as PurchaseReturn from "@thomasfosterau/effect-biz/purchasing/PurchaseReturn";
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
 import * as Suggestion from "@thomasfosterau/effect-biz/purchasing/Suggestion";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
@@ -246,16 +247,59 @@ const first = Tables.make((declare) => {
   };
 });
 
+/** The columns of orders in the second version, which never change. */
+const paidOrderColumns = (declare: Tables.Declare) => ({
+  ...orderColumns(declare),
+  payments: declare.json(Schema.NonEmptyArray(PurchaseOrder.Payment)).nullable(),
+  paymentStatus: declare.text(PurchaseOrder.PaymentStatus).nullable(),
+});
+
 const second = Tables.make((declare) => ({
+  orders: declare.entity(
+    "purchase_orders",
+    PurchaseOrder.PurchaseOrderId,
+    paidOrderColumns(declare),
+  ),
+}));
+
+const declareReturns = (declare: Tables.Declare) => {
+  const { fields } = PurchaseReturn.PurchaseReturn;
+  const returns = declare.entity("purchase_returns", PurchaseReturn.PurchaseReturnId, {
+    ...ofCompany(declare),
+    number: declare.text(NumberSequence.DocumentNumber).named("document_number"),
+    orderId: declare.id(Document.PurchaseOrderId),
+    supplierId: declare.id(Party.PartyId),
+    supplierReference: said(declare),
+    warehouseId: said(declare),
+    status: declare.text(PurchaseReturn.Status),
+    resolution: declare.text(PurchaseReturn.Resolution),
+    lines: declare.json(fields.lines),
+    credit: declare.json(fields.credit),
+    sent: mark(declare),
+    cancelled: mark(declare),
+    credits: declare.json(Schema.NonEmptyArray(PurchaseReturn.Credit)).nullable(),
+  });
+  return {
+    returns,
+    returnIndexes: [
+      ...declare.findIndexes(returns, { supplierId: "id", orderId: "id", status: "text" }),
+      declare.index(returns, "number_key", [returns.tenantId, returns.companyId, returns.number], {
+        unique: true,
+      }),
+    ],
+  };
+};
+
+const third = Tables.make((declare) => ({
   orders: declare.entity("purchase_orders", PurchaseOrder.PurchaseOrderId, {
-    ...orderColumns(declare),
-    payments: declare.json(Schema.NonEmptyArray(PurchaseOrder.Payment)).nullable(),
-    paymentStatus: declare.text(PurchaseOrder.PaymentStatus).nullable(),
+    ...paidOrderColumns(declare),
+    returns: declare.json(Schema.NonEmptyArray(PurchaseOrder.Returned)).nullable(),
   }),
+  ...declareReturns(declare),
 }));
 
 /** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(first, second, (before, now) => ({ ...before, ...now }));
+export const tables = Effect.zipWith(first, third, (before, now) => ({ ...before, ...now }));
 
 /** All that a version declares. */
 const everything = ({
@@ -278,6 +322,17 @@ export const module = Migrations.make({
   dependsOn: ["core"],
   versions: [
     { id: "0001_create_purchasing", declared: Effect.map(first, everything) },
-    { id: "0002_add_order_payments", declared: Effect.map(tables, everything) },
+    {
+      id: "0002_add_order_payments",
+      declared: Effect.zipWith(first, second, (before, now) => everything({ ...before, ...now })),
+    },
+    {
+      id: "0003_add_returns",
+      declared: Effect.map(tables, (now) => [
+        ...everything(now),
+        now.returns,
+        ...now.returnIndexes,
+      ]),
+    },
   ],
 });

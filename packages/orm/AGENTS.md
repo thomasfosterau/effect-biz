@@ -56,6 +56,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **A suggestion is one per run, variant and warehouse**, and at most one of them is open for a variant and warehouse.
 - **A document names no merged party** once `PurchasingSubscriber.repointMerged` has run, unless it is archived. A new party field joins it.
 - **`internal/stores.ts` is not provided to the host**: `Purchasing.layer` and the subscribers build it for themselves, over the same database.
+- **`PurchaseReturns` is in `Purchasing.layerReturns`, apart from `Purchasing.layer`**: it asks for the `ReturnedGoods` port, whose stock moves join the unit of work that sends the return.
 - **`DropshipSubscriber` loads the sales module**, so it is a subpath of its own.
 
 ### Imports (`src/imports/`)

@@ -10,6 +10,7 @@ import type * as BizError from "../../BizError.js";
 import * as PurchaseOrderDocuments from "../PurchaseOrderDocuments.js";
 import * as PurchaseOrders from "../PurchaseOrders.js";
 import * as PurchaseRequisitions from "../PurchaseRequisitions.js";
+import * as PurchaseReturns from "../PurchaseReturns.js";
 import * as Receiving from "../Receiving.js";
 import * as Replenishment from "../Replenishment.js";
 import * as RequestsForQuotation from "../RequestsForQuotation.js";
@@ -40,6 +41,11 @@ export const withReceiving = <A, E extends BizError.BizError, R>(
   call: (receiving: Receiving.Service) => Effect.Effect<A, E, R>,
 ) => Authorization.withCallerPrincipal(Receiving.Receiving.use(call));
 
+/** Runs a call of the service of returns to suppliers as the caller. */
+export const withReturns = <A, E extends BizError.BizError, R>(
+  call: (returns: PurchaseReturns.Service) => Effect.Effect<A, E, R>,
+) => Authorization.withCallerPrincipal(PurchaseReturns.PurchaseReturns.use(call));
+
 /** Runs a call of the replenishment service as the caller. */
 export const withReplenishment = <A, E extends BizError.BizError, R>(
   call: (replenishment: Replenishment.Service) => Effect.Effect<A, E, R>,
@@ -56,6 +62,10 @@ export const findRequests = ({ query, page, holding }: Requests.SearchRequests) 
 /** Runs a list of orders. */
 export const findOrders = ({ query, page, holding }: Requests.SearchOrders) =>
   withOrders((orders) => orders.find({ ...query, ...holding }, page));
+
+/** Runs a list of returns to suppliers. */
+export const findReturns = ({ query, page }: Requests.SearchReturns) =>
+  withReturns((returns) => returns.find({ ...query }, page));
 
 /** Runs a list of suggestions. */
 export const findSuggestions = ({ query, page, holding }: Requests.SearchSuggestions) =>

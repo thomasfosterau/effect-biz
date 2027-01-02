@@ -105,6 +105,7 @@ const billsQuery = JsonApiQuery.schema(BillResource, {
   page: JsonApi.page,
   parameters: {
     orderId: Schema.optionalKey(Document.PurchaseOrderId),
+    returnId: Schema.optionalKey(Document.PurchaseReturnId),
     isDisputed: Schema.optionalKey(Flag),
   },
 });
@@ -224,12 +225,13 @@ export const billHandlers: JsonApi.HandlersOf<
   "bill.get": ({ params }) => Internal.withBills((bills) => bills.get(params.id)).pipe(document),
   "bill.list": ({ query }) =>
     Effect.gen(function* () {
-      const { orderId, isDisputed } = query;
+      const { orderId, returnId, isDisputed } = query;
       const request = yield* JsonApi.toListRequest(Internal.ListBills, query);
       const page = yield* Internal.findBills({
         ...request,
         holding: {
           ...(orderId !== undefined && { orderIds: [orderId] }),
+          ...(returnId !== undefined && { returnIds: [returnId] }),
           ...(isDisputed !== undefined && { isDisputed }),
         },
       });

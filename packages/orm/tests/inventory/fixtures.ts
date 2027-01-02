@@ -5,6 +5,7 @@ import { expect } from "vite-plus/test";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Inventory from "../../src/inventory/Inventory.ts";
+import * as PurchasingStorage from "../../src/purchasing/Purchasing.ts";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -89,7 +90,10 @@ export const servicesOver = <E>(
   more: typeof catalogues = [],
   others: Parameters<typeof Purchasing.servicesWith>[2] = [],
 ) =>
-  Inventory.layer.pipe(
+  Layer.merge(
+    Inventory.layer,
+    PurchasingStorage.layerReturns.pipe(Layer.provide(PurchasingLink.layerReturnedGoods)),
+  ).pipe(
     Layer.provideMerge(Layer.mergeAll(carriers, ShippingAddresses.layerNone)),
     Layer.provideMerge(
       Purchasing.servicesWith<Stores, E>(

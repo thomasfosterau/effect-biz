@@ -75,7 +75,7 @@ Approving does not ask the ledger first. When a purpose has no account the posti
 
 - **A bill ahead of the goods** debits the account until they come, and is put right as they do.
 - **What a change of the exchange rate makes** between the goods and their bill is a part of the variance.
-- **Goods that go back** count when the move says what they came for: post it with a `source` of kind `PurchaseOrder`, the order's `id` and its line's `lineId`. The credit note then clears them.
+- **Goods that go back** on a [return to the supplier](../purchasing/returns.md) are taken off what was received, and the credit note then clears them. A move that you post by hand counts too, when its `source` is of kind `PurchaseOrder`, with the order's `id` and its line's `lineId`.
 - **Goods that an inspection rejects** were received, and stay there until they are billed, or go back.
 
 Each difference is a journal of its own, for the purchase order. `clearReceipts` counts from the first event it is given: give it to the `Dispatcher` before the first receipt.

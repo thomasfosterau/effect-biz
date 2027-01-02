@@ -9,6 +9,9 @@ import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PaymentTermService from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import type * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
+import type * as PurchaseReturn from "@thomasfosterau/effect-biz/purchasing/PurchaseReturn";
+import * as PurchaseReturns from "@thomasfosterau/effect-biz/purchasing/PurchaseReturns";
+import * as ReturnedGoods from "@thomasfosterau/effect-biz/purchasing/ReturnedGoods";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
 import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as Foundation from "../../src/sql/Foundation.ts";
@@ -35,6 +38,7 @@ import * as BillStorage from "../../src/bills/Bills.ts";
 import * as Internal from "../../src/bills/internal/bills.ts";
 import { BillStore } from "../../src/bills/internal/stores.ts";
 import * as PaymentTerms from "../../src/payment-terms/PaymentTerms.ts";
+import * as Purchasing from "../../src/purchasing/Purchasing.ts";
 import * as Tax from "../../src/tax/Tax.ts";
 import type { On } from "../databases.ts";
 import {
@@ -61,7 +65,8 @@ import { storesIn } from "../purchasing/sql.ts";
 const USD = Currency.make("USD");
 
 const servicesOn = <E>(database: On<E>["database"]) =>
-  BillStorage.layer.pipe(
+  Layer.merge(BillStorage.layer, Purchasing.layerReturns).pipe(
+    Layer.provide(ReturnedGoods.layerUntracked),
     Layer.provideMerge(
       Taxes.layer.pipe(Layer.provideMerge(Layer.merge(Tax.layer, PaymentTerms.layer))),
     ),
@@ -573,6 +578,133 @@ export const billsSuite = <E>({ name, database, guard }: On<E>): void =>
         expect((yield* bills.submit(second.id)).status).toBe("approved");
         yield* Deferred.succeed(resumed, undefined);
         expect((yield* Fiber.join(submitting)).status).toBe("submitted");
+      }).pipe(inCompany),
+    );
+
+    it.effect("approves a credit note for what went back, and asks about the rest", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks("0");
+        const bills = yield* Bills.Bills;
+        const returns = yield* PurchaseReturns.PurchaseReturns;
+        const order = yield* sentOrder(supplierId, [hoursOf("10")]);
+        const line = at(order, 0);
+        yield* receive(order, "10", "GR-1");
+        const sendBack = (amount: string, input: Partial<PurchaseReturn.CreateInput> = {}) =>
+          returns
+            .create({
+              orderId: order.id,
+              lines: [{ lineId: line.id, quantity: hoursOf(amount).quantity, reason: "broken" }],
+              ...input,
+            })
+            .pipe(Effect.flatMap(({ id }) => returns.send(id)));
+        const creditFor = (
+          supplierNumber: string,
+          amount: string,
+          returnId: PurchaseReturn.PurchaseReturnId,
+          input: Partial<Bill.CreateInput> = {},
+        ) =>
+          bills.create(
+            billOf(supplierId, supplierNumber, {
+              kind: "credit",
+              returnId,
+              lines: [{ order: linkTo(order, line), ...hoursOf(amount) }],
+              ...input,
+            }),
+          );
+        const statusOf = (id: PurchaseReturn.PurchaseReturnId) =>
+          Effect.map(returns.get(id), ({ status }) => status);
+
+        const { id } = yield* sendBack("3");
+        const first = yield* Effect.flatMap(creditFor("CR-1", "2", id), (each) =>
+          bills.submit(each.id),
+        );
+        expect([first.status, reasonsOf(first)]).toEqual(["approved", Option.some([])]);
+        yield* recorded;
+        expect(yield* statusOf(id)).toBe("sent");
+
+        // More than is left of it, for less than it cost.
+        const draft = yield* creditFor("CR-2", "2", id, {
+          lines: [{ order: linkTo(order, line), ...hoursOf("2"), unitPrice: money("90") }],
+        });
+        const off = yield* bills.submit(draft.id);
+        expect([off.status, reasonsOf(off)]).toEqual([
+          "submitted",
+          Option.some(["quantity", "price"]),
+        ]);
+        yield* bills.revise(draft.id);
+        yield* bills.update(draft.id, {
+          lines: [{ order: linkTo(order, line), ...hoursOf("1") }],
+        });
+        expect((yield* bills.submit(draft.id)).status).toBe("approved");
+        yield* recorded;
+        expect(yield* statusOf(id)).toBe("credited");
+
+        const companyId = yield* Tenancy.currentCompany;
+        const found = yield* bills.find({ eq: { companyId }, returnIds: [id] });
+        expect(found.items).toHaveLength(2);
+        yield* bills.void(first.id);
+        yield* recorded;
+        const open = yield* returns.get(id);
+        expect([open.status, Option.map(open.credits, Array.length)]).toEqual([
+          "sent",
+          Option.some(1),
+        ]);
+
+        // A bill is for no return, and neither is a credit for what is replaced or is elsewhere.
+        const replaced = yield* sendBack("1", { resolution: "replacement" });
+        const elsewhere = yield* sentOrder(supplierId, [hoursOf("1")]);
+        const wrong = [
+          creditFor("CR-3", "1", replaced.id),
+          creditFor("CR-3", "1", id, { kind: "bill" }),
+          creditFor("CR-3", "1", id, {
+            lines: [{ order: linkTo(elsewhere, at(elsewhere, 0)), ...hoursOf("1") }],
+          }),
+          bills.update((yield* creditFor("CR-4", "1", id)).id, {
+            returnId: Option.some(replaced.id),
+          }),
+        ];
+        expect(yield* Effect.forEach(wrong, refusalOf, { concurrency: 1 })).toEqual([
+          "bills.return-replaced",
+          "ValidationError",
+          "NotFound",
+          "bills.return-replaced",
+        ]);
+      }).pipe(inCompany),
+    );
+
+    it.effect("approves no more credit notes at once than went back", (ctx) =>
+      Effect.gen(function* () {
+        yield* guard(ctx);
+        const supplierId = yield* newBooks("0");
+        const bills = yield* Bills.Bills;
+        const returns = yield* PurchaseReturns.PurchaseReturns;
+        const order = yield* sentOrder(supplierId, [hoursOf("10")]);
+        const line = at(order, 0);
+        yield* receive(order, "10", "GR-1");
+        const { id } = yield* returns.create({
+          orderId: order.id,
+          lines: [{ lineId: line.id, quantity: hoursOf("4").quantity, reason: "broken" }],
+        });
+        yield* returns.send(id);
+        const entered = yield* Effect.forEach(
+          ["CR-1", "CR-2", "CR-3"],
+          (number) =>
+            bills.create(
+              billOf(supplierId, number, {
+                kind: "credit",
+                returnId: id,
+                lines: [{ order: linkTo(order, line), ...hoursOf("2") }],
+              }),
+            ),
+          { concurrency: 1 },
+        );
+        const statuses = yield* Effect.forEach(
+          entered,
+          (each) => Effect.map(bills.submit(each.id), ({ status }) => status),
+          { concurrency: "unbounded" },
+        ).pipe(TestClock.withLive);
+        expect(Array.sort(statuses, O.String)).toEqual(["approved", "approved", "submitted"]);
       }).pipe(inCompany),
     );
 

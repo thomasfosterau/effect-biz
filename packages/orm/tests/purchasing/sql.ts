@@ -18,6 +18,7 @@ import { quotationsSuite } from "./quotationsSuite.ts";
 import { receivingSuite } from "./receivingSuite.ts";
 import { replenishmentSuite } from "./replenishmentSuite.ts";
 import { requisitionsSuite } from "./requisitionsSuite.ts";
+import { returnsSuite } from "./returnsSuite.ts";
 import type { Storage } from "./suites.ts";
 import * as PartyDirectory from "../../src/party/PartyDirectory.ts";
 
@@ -50,6 +51,7 @@ export const everySuite = <E>(storage: Storage<E>): void => {
   requisitionsSuite(storage);
   ordersSuite(storage);
   receivingSuite(storage);
+  returnsSuite(storage);
   quotationsSuite(storage);
   replenishmentSuite(storage);
 };

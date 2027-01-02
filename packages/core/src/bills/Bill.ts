@@ -135,6 +135,8 @@ export class Bill extends Schema.Class<Bill, { readonly brand: unique symbol }>(
   companyId: Tenancy.CompanyId,
   /** Whether it is a bill or a credit note. */
   kind: Kind,
+  /** The return to the supplier that a credit note is for. */
+  returnId: Schema.OptionFromNullOr(Document.PurchaseReturnId),
   /** The company's own number for it. */
   number: NumberSequence.DocumentNumber,
   /** The supplier. */
@@ -172,7 +174,8 @@ export class Bill extends Schema.Class<Bill, { readonly brand: unique symbol }>(
   /**
    * How it was further off from what was ordered and received than the company
    * lets through, when it was last submitted. `None` for a draft that changed
-   * since, and for a credit note, which is matched to nothing.
+   * since, and for a credit note that names no return, which is matched to
+   * nothing.
    */
   mismatches: Schema.OptionFromNullOr(Schema.Array(Matching.Mismatch)),
   /** The approval it waits for. */
@@ -267,6 +270,8 @@ const Lines = Schema.NonEmptyArray(LineInput).check(Schema.isMaxLength(Document.
 export const CreateInput = Schema.Struct({
   /** Whether it is a bill or a credit note: a bill unless given. */
   kind: Schema.optionalKey(Kind),
+  /** The return that a credit note is for, which its lines' order has to have. */
+  returnId: Schema.optionalKey(Document.PurchaseReturnId),
   /** The supplier. */
   supplierId: Party.PartyId,
   /** The supplier's own number for it. */
@@ -292,6 +297,8 @@ export type CreateInput = typeof CreateInput.Type;
 
 /** What of a draft can change. What is left out stays, and `None` unsets a field. */
 export const UpdateInput = Schema.Struct({
+  /** The return that a credit note is for. */
+  returnId: Schema.optionalKey(Schema.OptionFromNullOr(Document.PurchaseReturnId)),
   /** The supplier's own number for it. */
   supplierNumber: Schema.optionalKey(SupplierNumber),
   /** The day the supplier dated it. */
@@ -315,6 +322,8 @@ export type UpdateInput = typeof UpdateInput.Type;
 export interface BillQuery extends Query.Query<Bill> {
   /** A line charges for any of these orders. */
   readonly orderIds?: ReadonlyArray<string>;
+  /** It is a credit note for any of these returns. */
+  readonly returnIds?: ReadonlyArray<string>;
   /** Whether the company disputes it. */
   readonly isDisputed?: boolean;
 }

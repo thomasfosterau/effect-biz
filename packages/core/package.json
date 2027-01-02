@@ -1762,6 +1762,18 @@
       "types": "./dist/purchasing/PurchaseRequisitions.d.ts",
       "default": "./dist/purchasing/PurchaseRequisitions.js"
     },
+    "./purchasing/PurchaseReturn": {
+      "types": "./dist/purchasing/PurchaseReturn.d.ts",
+      "default": "./dist/purchasing/PurchaseReturn.js"
+    },
+    "./purchasing/PurchaseReturnEvent": {
+      "types": "./dist/purchasing/PurchaseReturnEvent.d.ts",
+      "default": "./dist/purchasing/PurchaseReturnEvent.js"
+    },
+    "./purchasing/PurchaseReturns": {
+      "types": "./dist/purchasing/PurchaseReturns.d.ts",
+      "default": "./dist/purchasing/PurchaseReturns.js"
+    },
     "./purchasing/Receiving": {
       "types": "./dist/purchasing/Receiving.d.ts",
       "default": "./dist/purchasing/Receiving.js"
@@ -1785,6 +1797,10 @@
     "./purchasing/RequestsForQuotation": {
       "types": "./dist/purchasing/RequestsForQuotation.d.ts",
       "default": "./dist/purchasing/RequestsForQuotation.js"
+    },
+    "./purchasing/ReturnedGoods": {
+      "types": "./dist/purchasing/ReturnedGoods.d.ts",
+      "default": "./dist/purchasing/ReturnedGoods.js"
     },
     "./purchasing/Rpc": {
       "types": "./dist/purchasing/Rpc.d.ts",

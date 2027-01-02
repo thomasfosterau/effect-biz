@@ -245,6 +245,8 @@ export const layer = Layer.mergeAll(
   Layer.mergeAll(
     Bills.layer,
     PurchaseOrderDocuments.layer.pipe(Layer.provide(PurchasingLink.layerDeliveryPlaces)),
+    // What goes back to a supplier leaves the stock.
+    Purchasing.layerReturns.pipe(Layer.provide(PurchasingLink.layerReturnedGoods)),
   ).pipe(Layer.provideMerge(Purchasing.layer)),
   TicketReports.layer.pipe(Layer.provideMerge(SqlTicketReports.layer)),
   StockReports.layer.pipe(Layer.provideMerge(SqlStockReports.layer)),

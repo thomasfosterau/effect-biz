@@ -12,6 +12,7 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Currency from "../Currency.js";
+import * as Decimal from "../Decimal.js";
 import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Party from "../party/Party.js";
@@ -19,8 +20,9 @@ import * as Quantity from "../Quantity.js";
 import * as Rounding from "../Rounding.js";
 import * as Tenancy from "../Tenancy.js";
 import { atLeastZero, netPriceOf, shareOf, totalOf } from "./internal/amounts.js";
-import { isOverBilled } from "./internal/orders.js";
+import { inUnitOf, isOverBilled, keptOf } from "./internal/orders.js";
 import { fieldsOf } from "../internal/copying.js";
+import * as Document from "./Document.js";
 import * as PurchaseOrder from "./PurchaseOrder.js";
 
 const line = PurchaseOrder.OrderLine.fields;
@@ -43,11 +45,13 @@ export const MatchLine = Schema.Struct({
   held: line.held,
   /** What was rejected. */
   rejected: line.rejected,
+  /** What of the accepted went back to the supplier. */
+  returned: line.returned,
   /** What was billed, less what was credited. */
   billed: line.billed,
   /** What that came to. */
   billedAmount: line.billedAmount,
-  /** What was accepted and is not billed. */
+  /** What was accepted, did not go back, and is not billed. */
   toBill: line.received,
   /** What one costs, without the discount. */
   unitPrice: line.unitPrice,
@@ -61,7 +65,7 @@ export const MatchLine = Schema.Struct({
   taxCategory: line.taxCategory,
   /** What else its figures are told apart by, such as a cost centre or a project. */
   dimensions: line.dimensions,
-  /** Whether more was billed than accepted. */
+  /** Whether more was billed than accepted and kept: after a return, until it is credited. */
   isOverBilled: Schema.Boolean,
 });
 
@@ -81,6 +85,19 @@ const order = {
   currency: Currency.CurrencyCode,
 };
 
+/** What a credit note for a return is matched against. */
+export const ReturnedOf = Schema.Struct({
+  /** The return. */
+  returnId: Document.PurchaseReturnId,
+  /** What the supplier is to do. */
+  resolution: Document.Resolution,
+  /** What of each line went back, in the line's own unit. */
+  lines: Schema.Array(Schema.Struct({ lineId: PurchaseOrder.LineId, returned: line.returned })),
+});
+
+/** What a credit note for a return is matched against. */
+export type ReturnedOf = typeof ReturnedOf.Type;
+
 /** What there is to match of an order. */
 export const MatchData = Schema.Struct({
   ...order,
@@ -88,7 +105,9 @@ export const MatchData = Schema.Struct({
   status: PurchaseOrder.Status,
   /** Its lines. */
   lines: Schema.Array(MatchLine),
-  /** Whether more was billed of any line than accepted. */
+  /** What went back to the supplier, return by return. */
+  returns: Schema.Array(ReturnedOf),
+  /** Whether more was billed of any line than accepted and kept. */
   isOverBilled: Schema.Boolean,
 });
 
@@ -134,7 +153,7 @@ export const UnbilledQuery = Schema.Struct({
 export type UnbilledQuery = typeof UnbilledQuery.Type;
 
 /**
- * How much of a line was accepted and is not billed.
+ * How much of a line was accepted, did not go back, and is not billed.
  *
  * @example
  * ```ts
@@ -152,8 +171,10 @@ export type UnbilledQuery = typeof UnbilledQuery.Type;
 export const outstandingOf = ({
   received,
   billed,
-}: Pick<PurchaseOrder.OrderLine, "received" | "billed">): BigDecimal.BigDecimal =>
-  atLeastZero(BigDecimal.subtract(received, billed));
+  returned = Decimal.zero,
+}: Pick<PurchaseOrder.OrderLine, "received" | "billed"> &
+  Partial<Pick<PurchaseOrder.OrderLine, "returned">>): BigDecimal.BigDecimal =>
+  atLeastZero(BigDecimal.subtract(keptOf({ received, returned }), billed));
 
 const named = ({ id, number, companyId, supplierId, currency }: PurchaseOrder.PurchaseOrder) => ({
   orderId: id,
@@ -176,6 +197,7 @@ export const of = (each: PurchaseOrder.PurchaseOrder): MatchData => ({
     received: one.received,
     held: one.held,
     rejected: one.rejected,
+    returned: one.returned,
     billed: one.billed,
     billedAmount: one.billedAmount,
     toBill: outstandingOf(one),
@@ -187,6 +209,27 @@ export const of = (each: PurchaseOrder.PurchaseOrder): MatchData => ({
     dimensions: one.dimensions,
     isOverBilled: isOverBilled(one),
   })),
+  returns: Array.map(
+    Option.getOrElse(each.returns, Array.empty<PurchaseOrder.Returned>),
+    ({ returnId, resolution, lines }) => ({
+      returnId,
+      resolution,
+      lines: Array.flatMap(each.lines, (one) => {
+        const back = Array.filter(lines, ({ lineId }) => lineId === one.id);
+        return Array.isReadonlyArrayNonEmpty(back)
+          ? [
+              {
+                lineId: one.id,
+                returned: inUnitOf(
+                  one,
+                  Array.map(back, ({ quantity }) => quantity),
+                ),
+              },
+            ]
+          : [];
+      }),
+    }),
+  ),
   isOverBilled: Array.some(each.lines, isOverBilled),
 });
 

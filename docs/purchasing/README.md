@@ -6,7 +6,7 @@ It buys what the [catalogue](../catalogue/README.md) has, on its [suppliers' ter
 
 Every command and read is authorised by effect-auth's `Authorizer`. Install `@thomasfosterau/effect-auth`, an optional peer of the package.
 
-The guides: [requisitions](requisitions.md), [requests for quotation](quotations.md), [purchase orders](orders.md), [receipts and bills](receiving.md), [replenishment](replenishment.md), [web APIs](apis.md).
+The guides: [requisitions](requisitions.md), [requests for quotation](quotations.md), [purchase orders](orders.md), [receipts and bills](receiving.md), [returns to suppliers](returns.md), [replenishment](replenishment.md), [web APIs](apis.md).
 
 ## Example
 
@@ -80,10 +80,11 @@ It says nothing of who keeps the documents. The host provides that:
 | --- | --- |
 | An [approval policy](../workflow/approvals.md) for `PurchaseRequisition.ENTITY` and one for `PurchaseOrder.ENTITY` | Who approves what. Without one nothing can be submitted (`approval.no-policy`); a rule with no steps approves at once. |
 | `./purchasing/ReplenishmentWorkflow`'s `ReplenishmentNeeds` | What a company needs, when a [planning run](replenishment.md) asks. |
+| `./purchasing/ReturnedGoods` | Takes what [goes back to a supplier](returns.md#the-goods) out of stock. `ReturnedGoods.layerUntracked` takes nothing. |
 | `./purchasing/PurchaseOrderDocuments`' `DeliveryPlaces` | Where a warehouse or a project is, for a [printed order](orders.md#printing). |
 | `ExchangeRate` | The rates that quotes in several currencies are compared at. |
 
-Give each company that buys a number sequence for `PurchaseRequisition.documentType`, `PurchaseOrder.documentType` and `RequestForQuotation.documentType`.
+Give each company that buys a number sequence for `PurchaseRequisition.documentType`, `PurchaseOrder.documentType`, `RequestForQuotation.documentType` and `PurchaseReturn.documentType`.
 
 ## What the host runs
 
@@ -106,12 +107,14 @@ They come with the provider: those named here are `@thomasfosterau/effect-biz-or
 | `./purchasing/PurchaseOrders` | The `PurchaseOrders` service: `create`, `createFromRequisition`, `submit`, `send`, `amend`, `cancel`, `close` and the rest. |
 | `./purchasing/PurchaseOrderDocuments`, `./purchasing/PurchaseOrderDocument` | What an order [prints](orders.md#printing), and the service that gives it. |
 | `./purchasing/Receiving` | The `Receiving` service: what arrived, was inspected and billed, `matchData` and `receivedNotBilled`. |
+| `./purchasing/PurchaseReturns` | The `PurchaseReturns` service: `create`, `update`, `send`, `cancel` and the reads. |
+| `./purchasing/ReturnedGoods` | The port that takes returned goods out of stock. |
 | `./purchasing/Replenishment` | The `Replenishment` service: `suggest`, `suggestions`, `accept` and `dismiss`. |
 | `./purchasing/ReplenishmentWorkflow` | The workflow of a planning run, and the port that knows what is needed. |
-| `./purchasing/PurchaseRequisition`, `./purchasing/RequestForQuotation`, `./purchasing/PurchaseOrder`, `./purchasing/Suggestion` | The entities, how their status follows from them, and the commands' inputs. |
+| `./purchasing/PurchaseRequisition`, `./purchasing/RequestForQuotation`, `./purchasing/PurchaseOrder`, `./purchasing/PurchaseReturn`, `./purchasing/Suggestion` | The entities, how their status follows from them, and the commands' inputs. |
 | `./purchasing/Document` | What they have in common: destinations, marks and links. |
 | `./purchasing/MatchData` | What a bill is matched against, and the lines of the report of what is not billed. |
-| `./purchasing/PurchaseRequisitionEvent`, `./purchasing/RequestForQuotationEvent`, `./purchasing/PurchaseOrderEvent`, `./purchasing/SuggestionEvent` | The domain events the commands record. |
+| `./purchasing/PurchaseRequisitionEvent`, `./purchasing/RequestForQuotationEvent`, `./purchasing/PurchaseOrderEvent`, `./purchasing/PurchaseReturnEvent`, `./purchasing/SuggestionEvent` | The domain events the commands record. |
 | `./purchasing/HttpApi` | The services over JSON:API, a group for each. Needs `@thomasfosterau/effect-jsonapi`. |
 | `./purchasing/Rpc` | The services over `effect/rpc`, a group for each. |
 | `./purchasing/Client` | Typed clients of both, for browsers. Needs `@thomasfosterau/effect-jsonapi`. |

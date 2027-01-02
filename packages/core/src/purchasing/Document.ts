@@ -73,18 +73,18 @@ export const Days = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 365
 /** How many days a supplier takes. */
 export type Days = typeof Days.Type;
 
-/** Why something was held or rejected: a code of the host's own, such as `damaged`. */
+/** Why something was held, rejected or sent back: a code of the host's own, such as `damaged`. */
 export const ReasonCode = Schema.String.check(
   Schema.isPattern(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   Schema.isMaxLength(50),
 ).annotate({
   identifier: "RejectionReason",
   title: "Reason",
-  description: "Why something was held or rejected: a code in lower case, with hyphens",
+  description: "Why something was held, rejected or sent back: a code in lower case, with hyphens",
   examples: ["damaged", "wrong-item"],
 });
 
-/** Why something was held or rejected. */
+/** Why something was held, rejected or sent back. */
 export type ReasonCode = typeof ReasonCode.Type;
 
 /** When something was done, by whom, and why. */
@@ -177,6 +177,15 @@ export const PurchaseOrderId = Id.make("PurchaseOrderId");
 
 /** A request for quotation's id. */
 export const RequestForQuotationId = Id.make("RequestForQuotationId");
+
+/** What a supplier is to do about goods that go back: take them off what is owed, or send the same again. */
+export const Resolution = Schema.Literals(["credit", "replacement"]);
+
+/** What a supplier is to do about goods that go back. */
+export type Resolution = typeof Resolution.Type;
+
+/** A return's id. */
+export const PurchaseReturnId = Id.make("PurchaseReturnId");
 
 /** The line of a requisition that something is bought for. */
 export const RequisitionLink = Schema.Struct({

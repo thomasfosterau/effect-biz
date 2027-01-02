@@ -3,6 +3,7 @@ import * as Auth from "@thomasfosterau/effect-auth";
 import type * as PurchaseOrderDocuments from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderDocuments";
 import type * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
 import type * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
+import type * as PurchaseReturns from "@thomasfosterau/effect-biz/purchasing/PurchaseReturns";
 import type * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
 import type * as Replenishment from "@thomasfosterau/effect-biz/purchasing/Replenishment";
 import type * as RequestsForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestsForQuotation";
@@ -31,6 +32,7 @@ type Services =
   | PurchaseOrderDocuments.PurchaseOrderDocuments
   | PurchaseOrders.PurchaseOrders
   | PurchaseRequisitions.PurchaseRequisitions
+  | PurchaseReturns.PurchaseReturns
   | Receiving.Receiving
   | Replenishment.Replenishment
   | RequestsForQuotation.RequestsForQuotation;
@@ -54,6 +56,9 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
       HttpApiBuilder.group(HostApi, "purchase-receiving", (handlers) =>
         handlers.handleAll(PurchasingHttpApi.receivingHandlers),
       ),
+      HttpApiBuilder.group(HostApi, "purchase-returns", (handlers) =>
+        handlers.handleAll(PurchasingHttpApi.returnHandlers),
+      ),
       HttpApiBuilder.group(HostApi, "purchase-suggestions", (handlers) =>
         handlers.handleAll(PurchasingHttpApi.suggestionHandlers),
       ),
@@ -63,6 +68,7 @@ export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
     PurchasingRpc.layerOrders,
     PurchasingRpc.layerOrderDocuments,
     PurchasingRpc.layerReceiving,
+    PurchasingRpc.layerReturns,
     PurchasingRpc.layerSuggestions,
   ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
@@ -75,6 +81,7 @@ export const clients = Effect.all(
       "purchase-orders",
       "purchase-order-documents",
       "purchase-receiving",
+      "purchase-returns",
       "purchase-suggestions",
     ]),
     rpc: RpcTest.makeClient(PurchasingClient.PurchasingRpcs),

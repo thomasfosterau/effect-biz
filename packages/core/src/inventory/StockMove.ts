@@ -49,6 +49,7 @@ export const documents: ReadonlyArray<string> = [
   "Shipment",
   "WorkOrder",
   CAPITALISED,
+  "PurchaseReturn",
 ];
 
 /** Why stock moves. */

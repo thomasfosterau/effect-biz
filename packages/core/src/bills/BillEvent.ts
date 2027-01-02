@@ -18,6 +18,7 @@ import * as DomainEvent from "../DomainEvent.js";
 import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
 import * as Party from "../party/Party.js";
+import * as Document from "../purchasing/Document.js";
 import * as Quantity from "../Quantity.js";
 import * as Tenancy from "../Tenancy.js";
 import * as ApprovalRequest from "../workflow/ApprovalRequest.js";
@@ -39,6 +40,8 @@ const Charged = Schema.Struct({
   dueOn: CalendarDate.CalendarDate,
   /** What it comes to, with the tax. */
   total: Money.Money,
+  /** The return to the supplier that a credit note is for, if it names one. */
+  returnId: Schema.optionalKey(Document.PurchaseReturnId),
   /** What of it is for orders. */
   ordered: Schema.Array(
     Schema.Struct({
@@ -65,6 +68,7 @@ export const chargedOf = (bill: Bill.Bill): typeof Charged.Type => ({
   date: bill.date,
   dueOn: bill.dueOn,
   total: bill.total,
+  ...(Option.isSome(bill.returnId) && { returnId: bill.returnId.value }),
   ordered: Array.flatMap(bill.lines, ({ id, order, quantity }) =>
     Option.toArray(
       Option.zipWith(

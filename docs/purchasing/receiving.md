@@ -14,7 +14,7 @@
 
 A quantity is in the line's unit or the product's base unit: 18 nibs of an order in dozens are 1.5 dozen. Several deliveries add up.
 
-`purchasing.order.return-requested` says what was rejected, for whoever sends it back.
+`purchasing.order.return-requested` says what was rejected, for whoever sends it back. Goods that were accepted first go back on a [return](returns.md).
 
 `confirmShipment` records what a supplier shipped [straight to a customer](orders.md#from-the-supplier-to-the-customer).
 
@@ -29,9 +29,9 @@ There are two ways to record them:
 
 ## Three-way match
 
-`matchData` puts the order, the receipts and the bills side by side. For each line it has its `kind`, what was ordered, `received`, `held`, `rejected` and `billed`, and `toBill`: what was accepted and is not billed yet.
+`matchData` puts the order, the receipts and the bills side by side. For each line it has its `kind`, what was ordered, `received`, `held`, `rejected`, `returned` and `billed`, and `toBill`: what was accepted, has not [gone back](returns.md) and is not billed yet.
 
-`recordBill` records a supplier's bill, or a credit note, which takes off what was billed. A bill for more than was accepted is recorded, sets `isOverBilled` and says so with `purchasing.order.over-billed`. This module pays nothing and holds no bill back: that is for [bills](../bills/README.md#matching), which tells the order what it approved.
+`recordBill` records a supplier's bill, or a credit note, which takes off what was billed and may name the [return](returns.md) it is for. A bill for more than was accepted and kept is recorded, sets `isOverBilled` and says so with `purchasing.order.over-billed`. This module pays nothing and holds no bill back: that is for [bills](../bills/README.md#matching), which tells the order what it approved.
 
 `receivedNotBilled` reports the orders that something was accepted of and not billed, with what it comes to at the order's prices and its share of the freight. It is what the company owes and has no bill for.
 

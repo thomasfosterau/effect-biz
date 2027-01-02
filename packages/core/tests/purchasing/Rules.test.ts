@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { describe, expect } from "vite-plus/test";
+import * as Product from "../../src/catalogue/Product.ts";
 import * as Company from "../../src/Company.ts";
 import * as Currency from "../../src/Currency.ts";
 import * as ExchangeRate from "../../src/ExchangeRate.ts";
@@ -18,9 +19,11 @@ import * as RequestForQuotationEvent from "../../src/purchasing/RequestForQuotat
 import * as Approving from "../../src/purchasing/internal/approving.ts";
 import * as Orders from "../../src/purchasing/internal/orders.ts";
 import * as Quoting from "../../src/purchasing/internal/quoting.ts";
+import * as Returns from "../../src/purchasing/internal/returns.ts";
 import * as Requisitions from "../../src/purchasing/internal/requisitions.ts";
 import * as PurchaseOrder from "../../src/purchasing/PurchaseOrder.ts";
 import * as PurchaseRequisition from "../../src/purchasing/PurchaseRequisition.ts";
+import * as PurchaseReturn from "../../src/purchasing/PurchaseReturn.ts";
 import * as RequestForQuotation from "../../src/purchasing/RequestForQuotation.ts";
 import * as Rate from "../../src/Rate.ts";
 import { AUD, day, decimal, money, quantity, show } from "../catalogue/fixtures.ts";
@@ -74,6 +77,7 @@ const sentOrder = Effect.fnUntraced(function* () {
     proposal: Option.none(),
     amendments: [],
     receipts: [],
+    returns: Option.none(),
     bills: [],
     payments: Option.none(),
   });
@@ -297,6 +301,198 @@ describe("what was paid of an order", () => {
       expect(voided.paymentStatus).toEqual(Option.some("paid"));
       const neither = yield* billed(voided, bill("B-1", "4", "credit"));
       expect(neither.paymentStatus).toEqual(Option.none());
+    }),
+  );
+});
+
+describe("a return to a supplier", () => {
+  /** An order of which ten pieces and two boxes of twelve were accepted, and a return of some. */
+  const receivedOrder = Effect.fnUntraced(function* () {
+    const order = yield* sentOrder();
+    const made = yield* stamp;
+    const [pieces, boxes] = [yield* lineAt(order, 0), yield* lineAt(order, 1)];
+    const one = yield* Effect.fromResult(
+      Orders.received(order, arrival("one", pieces, "10"), made, true),
+    );
+    const { next } = yield* Effect.fromResult(
+      Orders.received(one.next, arrival("two", boxes, "24"), made, true),
+    );
+
+    return { order: next, pieces, boxes, made };
+  });
+
+  const wanted = (
+    last: string,
+    { id: lineId }: PurchaseOrder.OrderLine,
+    amount: string,
+    unit = "EA",
+  ): Returns.LineBack => ({
+    id: PurchaseReturn.ReturnLineId.make(idOf(last)),
+    lineId,
+    quantity: quantity(amount, unit),
+    reason: "damaged",
+  });
+
+  it.effect("lowers what may be billed, and leaves the order received", () =>
+    Effect.gen(function* () {
+      const { order, pieces, boxes, made } = yield* receivedOrder();
+      const { lines, credit } = yield* Effect.fromResult(
+        Returns.linesOf(
+          order,
+          [wanted("3", pieces, "2"), wanted("4", boxes, "1", "DZN"), wanted("5", boxes, "3")],
+          "credit",
+          "half-from-zero",
+        ),
+      );
+      // Two at 4 AUD, a box at 24, and a quarter of one.
+      expect(Array.map(lines, (line) => show(line.credit))).toEqual(["8 AUD", "24 AUD", "6 AUD"]);
+      expect(show(credit)).toBe("38 AUD");
+      const back = {
+        id: PurchaseReturn.PurchaseReturnId.make(idOf("9")),
+        resolution: "credit" as const,
+        lines,
+      };
+      const next = yield* Effect.fromResult(Returns.without(order, back, made));
+      expect(next.status).toBe("received");
+      expect(MatchData.of(next).lines).toMatchObject([
+        { received: decimal("10"), returned: decimal("2"), toBill: decimal("8") },
+        { received: decimal("2"), returned: decimal("1.25"), toBill: decimal("0.75") },
+      ]);
+      expect(Returns.without(next, back, made)).toEqual(Result.succeed(next));
+      expect(
+        refusalOf(
+          Returns.without(
+            next,
+            {
+              id: PurchaseReturn.PurchaseReturnId.make(idOf("8")),
+              resolution: "credit" as const,
+              lines: [...lines, ...lines],
+            },
+            made,
+          ),
+        ),
+      ).toBe("purchasing.more-than-accepted");
+    }),
+  );
+
+  it.effect("makes room for what replaces it, and expects no credit for that", () =>
+    Effect.gen(function* () {
+      const { order, pieces, made } = yield* receivedOrder();
+      const { lines, credit } = yield* Effect.fromResult(
+        Returns.linesOf(order, [wanted("3", pieces, "2")], "replacement", "half-from-zero"),
+      );
+      expect(show(credit)).toBe("0 AUD");
+      const id = PurchaseReturn.PurchaseReturnId.make(idOf("9"));
+      const next = yield* Effect.fromResult(
+        Returns.without(order, { id, resolution: "replacement", lines }, made),
+      );
+      const again = (amount: string) =>
+        Orders.received(next, arrival("three", pieces, amount), made, true);
+      expect(refusalOf(again("3"))).toBe("purchasing.more-than-ordered");
+      const replaced = yield* Effect.fromResult(again("2"));
+      expect(MatchData.of(replaced.next).lines[0]).toMatchObject({
+        received: decimal("12"),
+        toBill: decimal("10"),
+      });
+    }),
+  );
+
+  it.effect("is over-billed until the supplier's credit, and then leaves nothing to bill", () =>
+    Effect.gen(function* () {
+      const { order, pieces, made } = yield* receivedOrder();
+      const billOf = (kind: PurchaseOrder.Bill["kind"], amount: string, net: string) => ({
+        kind,
+        reference: kind,
+        at: made.at,
+        lines: [{ lineId: pieces.id, quantity: quantity(amount), amount: money(net) }],
+      });
+      const billed = yield* Effect.fromResult(Orders.billed(order, billOf("bill", "10", "40")));
+      const { lines } = yield* Effect.fromResult(
+        Returns.linesOf(order, [wanted("3", pieces, "10")], "credit", "half-from-zero"),
+      );
+      const id = PurchaseReturn.PurchaseReturnId.make(idOf("9"));
+      const back = yield* Effect.fromResult(
+        Returns.without(billed.next, { id, resolution: "credit", lines }, made),
+      );
+      expect(Orders.isOverBilled(yield* lineAt(back, 0))).toBe(true);
+      const credited = yield* Effect.fromResult(Orders.billed(back, billOf("credit", "10", "40")));
+      const line = yield* lineAt(credited.next, 0);
+      expect(Orders.isOverBilled(line)).toBe(false);
+      expect(MatchData.outstandingOf(line)).toEqual(decimal("0"));
+    }),
+  );
+
+  it.effect("takes only goods out of stock, by the piece", () =>
+    Effect.gen(function* () {
+      const { order, pieces, boxes, made } = yield* receivedOrder();
+      const mug = yield* sampleOf(Product.VariantId);
+      const mixed = Orders.settled(order, {
+        lines: [
+          new PurchaseOrder.OrderLine({ ...fieldsOf(pieces), kind: "direct" }),
+          new PurchaseOrder.OrderLine({ ...fieldsOf(boxes), variantId: Option.some(mug) }),
+        ],
+      });
+      const parts = yield* Effect.fromResult(
+        Returns.linesOf(
+          mixed,
+          [wanted("3", pieces, "1"), wanted("4", boxes, "1", "DZN")],
+          "credit",
+          "half-from-zero",
+        ),
+      );
+      const draft = new PurchaseReturn.PurchaseReturn({
+        ...fieldsOf(yield* sampleOf(PurchaseReturn.PurchaseReturn)),
+        ...parts,
+        status: "draft",
+      });
+      expect(Returns.leavingOf(mixed, draft).lines).toMatchObject([
+        { variantId: mug, quantity: quantity("12") },
+      ]);
+      const { next, events } = Returns.sent(draft, mixed, made);
+      expect([next.status, ...typesOf(events)]).toEqual(["sent", "sent"]);
+      const given = Returns.givenUp(draft, Option.none(), made);
+      expect([given.next.status, ...typesOf(given.events)]).toEqual(["cancelled", "cancelled"]);
+      expect(
+        refusalOf(
+          Returns.linesOf(order, [wanted("3", pieces, "1", "KGM")], "credit", "half-from-zero"),
+        ),
+      ).toBe("purchasing.unit-mismatch");
+    }),
+  );
+
+  it.effect("is credited once credit notes have all that went back, each one once", () =>
+    Effect.gen(function* () {
+      const { order, pieces, made } = yield* receivedOrder();
+      const parts = yield* Effect.fromResult(
+        Returns.linesOf(order, [wanted("3", pieces, "3")], "credit", "half-from-zero"),
+      );
+      const sent = new PurchaseReturn.PurchaseReturn({
+        ...fieldsOf(yield* sampleOf(PurchaseReturn.PurchaseReturn)),
+        ...parts,
+        status: "sent",
+        credits: Option.none(),
+      });
+      const noted = (
+        self: PurchaseReturn.PurchaseReturn,
+        reference: string,
+        amount: string,
+        kind: PurchaseOrder.Bill["kind"] = "credit",
+      ) =>
+        Returns.creditSettled(self, order, {
+          kind,
+          reference,
+          at: made.at,
+          lines: [{ lineId: pieces.id, quantity: quantity(amount), amount: money("0") }],
+        });
+      const some = noted(sent, "CR-1", "2");
+      expect([some.next.status, ...typesOf(some.events)]).toEqual(["sent", "credited"]);
+      expect(noted(some.next, "CR-1", "2")).toEqual({ next: some.next, events: [] });
+      const all = noted(some.next, "CR-2", "1");
+      expect(all.next.status).toBe("credited");
+      const open = noted(all.next, "CR-1", "2", "bill");
+      expect([open.next.status, ...typesOf(open.events)]).toEqual(["sent", "credit-voided"]);
+      expect(noted(open.next, "CR-1", "2", "bill").events).toEqual([]);
+      expect(noted(open.next, "CR-2", "1", "bill").next.credits).toEqual(Option.none());
     }),
   );
 });

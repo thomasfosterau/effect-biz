@@ -4,6 +4,7 @@ import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import * as PurchaseOrder from "@thomasfosterau/effect-biz/purchasing/PurchaseOrder";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
+import * as PurchaseReturn from "@thomasfosterau/effect-biz/purchasing/PurchaseReturn";
 import * as RequestForQuotation from "@thomasfosterau/effect-biz/purchasing/RequestForQuotation";
 import * as Suggestion from "@thomasfosterau/effect-biz/purchasing/Suggestion";
 import { conditions, when } from "../../sql/internal/conditions.js";
@@ -38,6 +39,18 @@ const make = Effect.fnUntraced(function* () {
     table: tables.orders,
     entity: Entity.make(PurchaseOrder.ENTITY, PurchaseOrder.PurchaseOrder),
     filterable: { ...numbered, supplierId: "id", orderedOn: "text", hasUnbilled: "boolean" },
+    searchable: ["number"],
+  });
+  const returns = yield* Repository.make({
+    table: tables.returns,
+    entity: Entity.make(PurchaseReturn.ENTITY, PurchaseReturn.PurchaseReturn),
+    filterable: {
+      companyId: "id",
+      number: "text",
+      orderId: "id",
+      supplierId: "id",
+      status: "text",
+    },
     searchable: ["number"],
   });
   const suggestions = yield* Repository.make({
@@ -101,6 +114,7 @@ const make = Effect.fnUntraced(function* () {
           ...when(given(query.customerIds), (ids) => inside("deliver_to", ["partyId"], ids)),
         ]),
     },
+    returns,
     suggestions: {
       ...suggestions,
       find: (query: Suggestion.SuggestionQuery, request: Page.Request = {}) =>

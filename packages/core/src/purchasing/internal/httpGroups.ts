@@ -24,6 +24,7 @@ import * as MatchData from "../MatchData.js";
 import * as PurchaseOrder from "../PurchaseOrder.js";
 import { PurchaseOrderDocument } from "../PurchaseOrderDocument.js";
 import * as PurchaseRequisition from "../PurchaseRequisition.js";
+import * as PurchaseReturn from "../PurchaseReturn.js";
 import * as RequestForQuotation from "../RequestForQuotation.js";
 import * as Suggestion from "../Suggestion.js";
 import * as Requests from "./requests.js";
@@ -76,6 +77,21 @@ const OrderResource = Resource.make("purchase-orders", {
   meta: JsonApi.Meta,
 });
 
+const { fields: returnFields } = PurchaseReturn.PurchaseReturn;
+
+const ReturnResource = Resource.make("purchase-returns", {
+  id: PurchaseReturn.PurchaseReturnId,
+  attributes: {
+    ...Struct.omit(returnFields, ["id", "audit"]),
+    companyId: returnFields.companyId.pipe(equality),
+    number: returnFields.number.pipe(equality),
+    orderId: returnFields.orderId.pipe(equality),
+    supplierId: returnFields.supplierId.pipe(equality),
+    status: returnFields.status.pipe(equality),
+  },
+  meta: JsonApi.Meta,
+});
+
 const { fields: suggestionFields } = Suggestion.Suggestion;
 
 const SuggestionResource = Resource.make("purchase-suggestions", {
@@ -113,6 +129,7 @@ const RequisitionDocument = responseOf(
 const RequestDocument = responseOf("RequestForQuotationDocument", RequestResource.document());
 const OrderDocument = responseOf("PurchaseOrderDocument", OrderResource.document());
 const OrderList = responseOf("PurchaseOrderList", OrderResource.collection());
+const ReturnDocument = responseOf("PurchaseReturnDocument", ReturnResource.document());
 const SuggestionList = responseOf("PurchaseSuggestionList", SuggestionResource.collection());
 
 /** The payload that updates a resource, with the version it was read at. */
@@ -163,6 +180,14 @@ export const ordersQuery = JsonApiQuery.schema(OrderResource, {
     salesOrderId: Schema.optionalKey(Document.SalesLink.fields.orderId),
     customerId: party,
   },
+});
+
+/** The query parameters of the list of returns. */
+export const returnsQuery = JsonApiQuery.schema(ReturnResource, {
+  filter: true,
+  sort: ["number"],
+  page: JsonApi.page,
+  parameters: { archivedState },
 });
 
 /** The query parameters of the list of suggestions. */
@@ -522,6 +547,46 @@ export const ReceivingGroup = Group.make("purchase-receiving")
   .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
   .middleware(JsonApi.HttpContext);
 
+/** Every command and query of `PurchaseReturns`. */
+export const ReturnGroup = Group.make("purchase-returns")
+  .add(
+    Endpoint.create(ReturnResource, {
+      identifier: "purchase-return.create",
+      payload: JsonApi.createPayload("purchase-returns", PurchaseReturn.CreateInput),
+      idempotency: true,
+      error: ruleErrors,
+    }),
+    Endpoint.get(ReturnResource, { identifier: "purchase-return.get", error: JsonApi.NotFound }),
+    Endpoint.list(ReturnResource, {
+      identifier: "purchase-return.list",
+      query: returnsQuery,
+      error: JsonApi.InvalidQuery,
+    }),
+    Endpoint.update(ReturnResource, {
+      identifier: "purchase-return.update",
+      payload: updatePayload(
+        "purchase-returns",
+        PurchaseReturn.PurchaseReturnId,
+        PurchaseReturn.UpdateInput,
+      ),
+      error: ruleErrors,
+    }),
+    Endpoint.action(ReturnResource, "purchase-return.send", {
+      path: "/purchase-returns/:id/send",
+      payload: JsonApi.VersionPayload,
+      success: ReturnDocument,
+      error: ruleErrors,
+    }),
+    Endpoint.action(ReturnResource, "purchase-return.cancel", {
+      path: "/purchase-returns/:id/cancel",
+      payload: JsonApi.actionPayload({ reason: Schema.optionalKey(Document.Text), version }),
+      success: ReturnDocument,
+      error: ruleErrors,
+    }),
+  )
+  .annotate(HttpApi.PayloadParseOptions, Api.requestOptions)
+  .middleware(JsonApi.HttpContext);
+
 /** Every command and query of `Replenishment`. */
 export const SuggestionGroup = Group.make("purchase-suggestions")
   .add(
@@ -566,6 +631,7 @@ export const PurchasingApi: HttpApi.HttpApi<
   | typeof ReceivingGroup
   | typeof RequestGroup
   | typeof RequisitionGroup
+  | typeof ReturnGroup
   | typeof SuggestionGroup
 > = HttpApi.make("purchasing")
   .add(RequisitionGroup)
@@ -573,4 +639,5 @@ export const PurchasingApi: HttpApi.HttpApi<
   .add(OrderGroup)
   .add(OrderDocumentGroup)
   .add(ReceivingGroup)
+  .add(ReturnGroup)
   .add(SuggestionGroup);
