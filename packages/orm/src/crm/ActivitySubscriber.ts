@@ -7,11 +7,12 @@
  * @module
  */
 
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import { partiesAs } from "../party/internal/reading.js";
+import { crmLookUp } from "./internal/lookUp.js";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
-import { survivorOf } from "../party/internal/reads.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { CrmStores, type WithoutCrm } from "./internal/stores.js";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -52,36 +53,42 @@ const reassociate = Effect.fnUntraced(function* (
  * console.log(Effect.isEffect(subscribers)); // true
  * ```
  */
-export const repointMerged: Effect.Effect<Subscriber.Subscriber, never, Requirements> =
-  Subscriber.make("crm.repoint-merged-activities", [PartyEvent.Merged], ({ payload }) =>
-    Effect.gen(function* () {
-      const parties = yield* PartyStores.from("parties");
-      const { mergedIds } = payload;
-      const { id } = yield* survivorOf(parties, payload.partyId);
-      yield* reassociate(
-        { partyIds: mergedIds },
-        new Commands.Reassociate({ remove: mergedIds, add: [id] }),
-      );
-    }),
-  ).pipe(CrmStores.provide, PartyStores.provide);
+export const repointMerged: Effect.Effect<
+  Subscriber.Subscriber,
+  never,
+  Requirements | Parties.Parties
+> = Subscriber.make("crm.repoint-merged-activities", [PartyEvent.Merged], ({ payload }) =>
+  Effect.gen(function* () {
+    const parties = yield* partiesAs(crmLookUp);
+    const { mergedIds } = payload;
+    const { id } = yield* parties.get(payload.partyId);
+    yield* reassociate(
+      { partyIds: mergedIds },
+      new Commands.Reassociate({ remove: mergedIds, add: [id] }),
+    );
+  }),
+).pipe(CrmStores.provide);
 
 /**
  * Adds the parties a lead became (`crm.lead.converted`) to the activities
  * about the lead, so that they are on those parties' timelines.
  */
-export const followConverted: Effect.Effect<Subscriber.Subscriber, never, Requirements> =
-  Subscriber.make("crm.follow-converted-leads", [LeadEvent.Converted], ({ payload }) =>
-    Effect.gen(function* () {
-      const parties = yield* PartyStores.from("parties");
-      const { leadId, partyId, contactId } = payload;
-      const add = yield* Effect.forEach(
-        Array.prepend(Option.toArray(contactId), partyId),
-        (id) => Effect.map(survivorOf(parties, id), (party) => party.id),
-        { concurrency: 1 },
-      );
-      yield* reassociate(
-        { relatedTo: { type: Lead.ENTITY, id: leadId } },
-        new Commands.Reassociate({ remove: [], add }),
-      );
-    }),
-  ).pipe(CrmStores.provide, PartyStores.provide);
+export const followConverted: Effect.Effect<
+  Subscriber.Subscriber,
+  never,
+  Requirements | Parties.Parties
+> = Subscriber.make("crm.follow-converted-leads", [LeadEvent.Converted], ({ payload }) =>
+  Effect.gen(function* () {
+    const parties = yield* partiesAs(crmLookUp);
+    const { leadId, partyId, contactId } = payload;
+    const add = yield* Effect.forEach(
+      Array.prepend(Option.toArray(contactId), partyId),
+      (id) => Effect.map(parties.get(id), (party) => party.id),
+      { concurrency: 1 },
+    );
+    yield* reassociate(
+      { relatedTo: { type: Lead.ENTITY, id: leadId } },
+      new Commands.Reassociate({ remove: [], add }),
+    );
+  }),
+).pipe(CrmStores.provide);

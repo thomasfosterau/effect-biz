@@ -1,11 +1,8 @@
 /** What `WorkOrders` does, over its store, with what it asks of the bills, the routings and inventory. */
 
 import { productsOf, unitsIn } from "../../catalogue/internal/reads.js";
-import { CatalogueStores } from "../../catalogue/internal/stores.js";
-import * as Auth from "@thomasfosterau/effect-auth";
+import { productsAs, unitsAs } from "../../catalogue/internal/reading.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
-import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
-import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Unit from "@thomasfosterau/effect-biz/catalogue/Unit";
@@ -43,6 +40,8 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
+import { asSystem } from "../../internal/asSystem.js";
+import { manufacturingLookUp } from "./lookUp.js";
 import { billsOfMaterials } from "./billsOfMaterials.js";
 import { routings } from "./routings.js";
 import { workOrderStore } from "./stores.js";
@@ -52,8 +51,8 @@ const dependencies = Effect.all(
     repository: workOrderStore,
     bills: billsOfMaterials,
     routes: routings,
-    products: CatalogueStores.from("products"),
-    units: CatalogueStores.from("units"),
+    products: productsAs(manufacturingLookUp),
+    units: unitsAs(manufacturingLookUp),
     companies: Company.CompanyRepository,
     recorder: EventRecorder.EventRecorder,
     registry: Extension.ExtensionRegistry,
@@ -71,14 +70,7 @@ const dependencies = Effect.all(
 const given = Option.fromUndefinedOr;
 
 /** Asks inventory as the system principal: whoever runs orders may have nothing to do with the stock. */
-const asSystem =
-  (service: string) =>
-  <A, E extends BizError.BizError, R>(self: Effect.Effect<A, E | BizError.Forbidden, R>) =>
-    self.pipe(
-      Effect.catchTag("Forbidden", () => Effect.fail(new BizError.Unavailable({ service }))),
-      Authorization.withActor(),
-      Auth.System.provide(WorkOrders.NAME),
-    );
+const asOrders = (service: string) => asSystem(WorkOrders.NAME, service);
 
 /** Which days an order was given. */
 interface Days {
@@ -153,7 +145,7 @@ const serviceOf = ({
 
   /** Refuses a warehouse that the company does not use. */
   const checkWarehouse = Effect.fnUntraced(function* (warehouseId: Location.WarehouseId) {
-    const warehouse = yield* warehouses.get(warehouseId).pipe(asSystem("Warehouses"));
+    const warehouse = yield* warehouses.get(warehouseId).pipe(asOrders("Warehouses"));
     const companyId = yield* Tenancy.currentCompany;
     yield* refuseIf(warehouse.companyId !== companyId || Audit.isArchived(warehouse), () =>
       Rules.violation("warehouse", "It is no active warehouse of the company", { warehouseId }),
@@ -305,7 +297,7 @@ const serviceOf = ({
     const { companyId, id: documentId } = order;
     const promised = yield* everyPage((page) =>
       reservations.find({ eq: { companyId, demand: "work-order", documentId } }, page),
-    ).pipe(asSystem("Reservations"));
+    ).pipe(asOrders("Reservations"));
 
     return yield* Effect.fromResult(Doing.takingMoves(order, promised, wanted));
   });
@@ -319,8 +311,8 @@ const serviceOf = ({
     const { companyId, id: documentId, warehouseId } = order;
     const expected = yield* everyPage((page) =>
       arrivals.find({ eq: { companyId, supply: "work-order", documentId } }, page),
-    ).pipe(asSystem("Arrivals"));
-    const { defaults } = yield* warehouses.get(warehouseId).pipe(asSystem("Warehouses"));
+    ).pipe(asOrders("Arrivals"));
+    const { defaults } = yield* warehouses.get(warehouseId).pipe(asOrders("Warehouses"));
 
     return Doing.makingMoves(order, expected, defaults.stock, outputs);
   });
@@ -330,10 +322,10 @@ const serviceOf = ({
     const document = { companyId, documentId: id };
     yield* reservations
       .release({ ...document, demand: "work-order" })
-      .pipe(asSystem("Reservations"));
+      .pipe(asOrders("Reservations"));
     yield* arrivals
       .expect({ ...document, supply: "work-order", lines: [] })
-      .pipe(asSystem("Arrivals"));
+      .pipe(asOrders("Arrivals"));
   });
 
   /** Posts what moves for an order, if anything does. */
@@ -346,7 +338,7 @@ const serviceOf = ({
     yield* Effect.fromResult(Doing.checkMoves(lines));
     const posting = yield* stock
       .post({ companyId, kind, source: { kind: WorkOrder.ENTITY, id }, lines })
-      .pipe(asSystem("Stock"));
+      .pipe(asOrders("Stock"));
 
     return Option.some(posting.id);
   });
@@ -448,10 +440,10 @@ const serviceOf = ({
           const plan = yield* planFor(current, current.startsOn > today ? current.startsOn : today);
           yield* reservations
             .request(Ordering.demandOf(current, plan))
-            .pipe(asSystem("Reservations"));
+            .pipe(asOrders("Reservations"));
           yield* arrivals
             .expect(Ordering.supplyOf(current, plan, yield* unitCostsFor(current, plan)))
-            .pipe(asSystem("Arrivals"));
+            .pipe(asOrders("Arrivals"));
 
           return Ordering.released(current, plan, {
             ...(yield* Audit.stamp),

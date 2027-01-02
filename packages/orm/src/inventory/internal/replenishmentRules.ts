@@ -1,6 +1,7 @@
 /** What `ReplenishmentRules` does, over the stores. */
 
-import { CatalogueStores } from "../../catalogue/internal/stores.js";
+import { productsAs } from "../../catalogue/internal/reading.js";
+import { inventoryLookUp } from "./lookUp.js";
 import { replenishing } from "./replenishing.js";
 import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
@@ -23,7 +24,7 @@ const dependencies = Effect.all(
   {
     repository: InventoryStores.from("rules"),
     warehouses: InventoryStores.from("warehouses"),
-    products: CatalogueStores.from("products"),
+    products: productsAs(inventoryLookUp),
     looking: replenishing,
     tools: lifecycleTools,
   },

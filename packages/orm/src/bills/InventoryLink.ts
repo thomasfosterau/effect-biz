@@ -8,6 +8,11 @@
  * @module
  */
 
+import type { LookUp } from "../LookUp.js";
+import { asSystem } from "../internal/asSystem.js";
+import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
+import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
+import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
 import * as BillEvent from "@thomasfosterau/effect-biz/bills/BillEvent";
 import type * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
@@ -38,13 +43,21 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import { InventoryStores, type InventoryNeeds } from "../inventory/internal/stores.js";
-import { PurchasingStores, type WithoutPurchasing } from "../purchasing/internal/stores.js";
 import { type ClearingLine, OrderClearing } from "./internal/clearing.js";
 import { BillStore, type WithoutBills } from "./internal/stores.js";
 
-/** The subscriber's name. */
+/** The subscriber's name, and that of the system principal it reads as. */
 export const NAME = "bills.clear-receipts";
+
+/** What this link asks of purchasing and inventory. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = {
+  name: NAME,
+  actions: [
+    PurchaseOrders.actions.action("read"),
+    Receipts.actions.action("read"),
+    Stock.actions.action("read"),
+  ],
+};
 
 /** Goods of an order's line that came, or went back. */
 interface Arrived {
@@ -67,9 +80,9 @@ const ordersOf = (ordered: ReadonlyArray<Bill.OrderLink>) =>
 const dependencies = Effect.all(
   {
     bills: BillStore,
-    orders: PurchasingStores.from("orders"),
-    receipts: InventoryStores.from("receipts"),
-    moves: InventoryStores.from("moves"),
+    orders: Effect.service(PurchaseOrders.PurchaseOrders),
+    receipts: Effect.service(Receipts.Receipts),
+    stock: Effect.service(Stock.Stock),
     companies: Company.CompanyRepository,
     recorder: EventRecorder.EventRecorder,
   },
@@ -78,7 +91,7 @@ const dependencies = Effect.all(
 
 const clearing = Effect.map(
   dependencies,
-  ({ bills, orders, receipts, moves, companies, recorder }) => {
+  ({ bills, orders, receipts, stock, companies, recorder }) => {
     /** The order's line that a move is for: that of its receipt, or the one that the move itself names. */
     const orderLineOf = Effect.fnUntraced(function* ({ source }: StockMove.StockMove) {
       const named = Option.flatMap(source, ({ kind, id, lineId }) =>
@@ -89,12 +102,18 @@ const clearing = Effect.map(
       if (kind === PurchaseOrder.ENTITY) {
         return Option.all({ orderId: orderNamed(id), lineId: lineNamed(line) });
       }
-      const found = yield* receipts.getMany(
-        kind === StockReceipt.ENTITY ? Option.toArray(receiptNamed(id)) : [],
+      const receiptId = kind === StockReceipt.ENTITY ? receiptNamed(id) : Option.none();
+      if (Option.isNone(receiptId)) return Option.none();
+      const found = yield* asSystem(
+        NAME,
+        "Receipts",
+      )(receipts.get(receiptId.value)).pipe(
+        Effect.asSome,
+        Effect.catchTag("NotFound", () => Effect.succeedNone),
       );
 
       return Option.gen(function* () {
-        const receipt = yield* Array.head(found);
+        const receipt = yield* found;
         const origin = yield* Option.filter(
           receipt.origin,
           (each) => each.kind === "purchase-order",
@@ -114,11 +133,14 @@ const clearing = Effect.map(
         ReturnType<typeof ValuationEvent.Posted.decode>
       >["payload"]["entries"],
     ) {
-      const found = yield* moves.getMany(
-        Array.flatMap(entries, ({ kind, moveId }) =>
-          kind === "in" || kind === "out" ? Option.toArray(moveId) : [],
-        ),
+      const wanted = Array.flatMap(entries, ({ kind, moveId }) =>
+        kind === "in" || kind === "out" ? Option.toArray(moveId) : [],
       );
+      const found = Array.isReadonlyArrayNonEmpty(wanted)
+        ? yield* everyPage((page) =>
+            asSystem(NAME, "Stock")(stock.moves({ in: { id: wanted } }, page)),
+          ).pipe(Effect.catchTag("ValidationError", Effect.die))
+        : [];
       const supplied = Array.filter(found, ({ from, to }) => isSupplier(from) || isSupplier(to));
       const arrived = yield* Effect.forEach(
         supplied,
@@ -155,7 +177,7 @@ const clearing = Effect.map(
         company: Company.Company,
       ) => Effect.Effect<CalendarDate.CalendarDate, BizError.BusinessRuleViolation>,
     ) {
-      const order = yield* orders.get(orderId);
+      const order = yield* asSystem(NAME, "PurchaseOrders")(orders.get(orderId));
       // Read before the bills, so that whoever reads fewer of them conflicts.
       const current = yield* bills.clearings.of(orderId);
       const found = yield* everyPage((page) =>
@@ -264,7 +286,7 @@ const clearing = Effect.map(
 export const clearReceipts: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<WithoutBills<WithoutPurchasing<InventoryNeeds<typeof clearing>>>>
+  Subscriber.Requirements<WithoutBills<Effect.Services<typeof clearing>>>
 > = Subscriber.make(
   NAME,
   [BillEvent.Approved, BillEvent.Voided, ValuationEvent.Posted],
@@ -296,7 +318,7 @@ export const clearReceipts: Effect.Effect<
       }),
     );
   }),
-).pipe(BillStore.provide, PurchasingStores.provide, InventoryStores.provide);
+).pipe(BillStore.provide);
 
 /**
  * The subscriber's place in the host's `WaitingPostings.layer`, so that no

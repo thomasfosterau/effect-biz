@@ -4,13 +4,14 @@ Stores effect-biz's records in the host's database, on [effect-orm](https://gith
 
 ## Boundary
 
-Imports core's foundation, `./ProviderInternal` included, the module a directory stores, and those it reads or joins; core never imports this package. A module's storage is a directory, `src/<module>/`, with its tables, migrations and service layers. A rule that is true whatever keeps the records stays in core; a decision made on what is stored is made here. effect-orm's types may appear in this package's declarations, never in core's.
+Imports core's foundation, `./ProviderInternal` included, the module a directory stores, and those whose services it asks; core never imports this package. A module's storage is a directory, `src/<module>/`, with its tables, migrations and service layers. A rule that is true whatever keeps the records stays in core; a decision made on what is stored is made here. effect-orm's types may appear in this package's declarations, never in core's.
 
 ## Invariants
 
 - **One declaration.** A table is declared once, with `Tables.make`; its migrations, repository and queries all come from it. No hand-written `CREATE TABLE`.
 - **A shipped version never changes.** `Migrator` checks a checksum of the SQL, which effect-orm renders, so effect-orm is pinned exactly, and `tests/Migrations.test.ts` holds what it renders. Never update those snapshots to make an upgrade pass. A new version declares the whole schema again and is a diff from the one before.
 - **Writes go through the unit of work only**: `Repository`, its `alongside`, or `Statements.statement` staged as a guarded write. effect-orm's `db.batch`, `db.transaction` and live migrator are not used: on D1 a stale update in `db.batch` commits the rest of the batch, and the other two need an interactive transaction.
+- **A module reads another through its services, never its stores** or tables, as the system principal of its `lookUp` (`internal/lookUp.ts`, or a link's own), with `asSystem` or the readers in `party/internal/reading.ts` and `catalogue/internal/reading.ts`. An action that it starts to use joins its `lookUp`, or hosts answer `Unavailable`. What it changes for the caller it changes as the caller.
 - **Reads go through `Statements.read`**, so an outage is `Unavailable` and anything else a defect. Every query of a tenant's rows filters by `tenantId`: effect-orm does not add it, and the suites fail one that does not (see [Tests](#tests)).
 - **At most 100 parameters a statement** (D1): insert many rows with `Statements.insertAll`.
 - **Exact numbers.** A decimal is `declare.decimal`, a whole number that may pass 2^53 `declare.wholeNumber`, and a sum `Statements.sum`: each travels as text.
@@ -53,7 +54,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **The unit of work that puts a requisition's line on an order or in a request marks it**, and the one that takes it off frees it.
 - **A suggestion is one per run, variant and warehouse**, and at most one of them is open for a variant and warehouse.
 - **A document names no merged party** once `PurchasingSubscriber.repointMerged` has run, unless it is archived. A new party field joins it.
-- **`internal/stores.ts` is not provided to the host**: `Purchasing.layer`, the subscribers and inventory's `PurchasingLink` build it for themselves, over the same database.
+- **`internal/stores.ts` is not provided to the host**: `Purchasing.layer` and the subscribers build it for themselves, over the same database.
 - **`DropshipSubscriber` loads the sales module**, so it is a subpath of its own.
 
 ### Imports (`src/imports/`)
@@ -89,7 +90,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **A document names no merged party** once `SalesSubscriber.repointMerged` has run, unless it is archived. A new party field joins it.
 - **A return and its order commit as one** (`internal/returnWriting.ts`).
 - **A condition of `QuotationQuery` or `SalesOrderQuery` is a case of its suite in `tests/sales/`**, and a list that a screen shows has an index.
-- **`internal/stores.ts` is not provided to the host**: `Sales.layer`, the subscribers, and inventory's and purchasing's links build it for themselves, over the same database.
+- **`internal/stores.ts` is not provided to the host**: `Sales.layer` and the subscribers build it for themselves, over the same database.
 
 ### The catalogue (`src/catalogue/`)
 
@@ -98,7 +99,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **A SKU and a barcode are one product's alone.** The service checks for a precise error; the unique index holds it for commands that run at once. A field that is to be unique joins `lookupsOf` and that index.
 - **`Pricing.quote` reads everything first**, in a number of statements that does not grow with the lines (`tests/catalogue/Catalogue.test.ts` counts them), and core's engine decides.
 - **A price list, a rule and a supplier's terms name no merged party** once the subscribers have run. A new party field joins them.
-- **`internal/stores.ts` is not provided to the host**: `Catalogue.layer`, `SupplierCosts.layer`, the subscribers, and the other modules that read products build it for themselves, over the same database.
+- **`internal/stores.ts` is not provided to the host**: `Catalogue.layer`, `SupplierCosts.layer` and the subscribers build it for themselves, over the same database.
 
 ### Parties (`src/party/`)
 
@@ -107,7 +108,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **One party holds an identifier, and one an account.** The service checks it, and a unique index holds it, since two concurrent commands can both pass the check.
 - **A merge stages the tombstone's write first**, so that the unique index sees an identifier given up before it is taken. All of it commits as one.
 - **An archived person's account resolves to nobody.**
-- **`internal/stores.ts` is not provided to the host**: `PartyDirectory.layer`, `PartyDirectory.resolver`, and the other modules that read parties build it for themselves, over the same database.
+- **`internal/stores.ts` is not provided to the host**: `PartyDirectory.layer` and `PartyDirectory.resolver` build it for themselves, over the same database.
 
 ### Approvals and the workflow engine (`src/workflow/`)
 

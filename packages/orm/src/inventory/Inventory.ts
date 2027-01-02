@@ -11,7 +11,10 @@
  * @module
  */
 
-import { CatalogueStores } from "../catalogue/internal/stores.js";
+import type * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import type * as Units from "@thomasfosterau/effect-biz/catalogue/Units";
+import { inventoryLookUp } from "./internal/lookUp.js";
+import type { LookUp } from "../LookUp.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as Address from "@thomasfosterau/effect-biz/Address";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
@@ -92,7 +95,12 @@ export type Dependencies =
   | ExchangeRate.ExchangeRates
   | Id.IdGenerator
   | NumberSequence.NumberSequences
-  | ShippingAddresses.ShippingAddresses;
+  | ShippingAddresses.ShippingAddresses
+  | Products.Products
+  | Units.Units;
+
+/** What the module asks of others. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = inventoryLookUp;
 
 /**
  * The tables of inventory, for `Migrator.run`: list it with
@@ -142,4 +150,4 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   Layer.effect(Transfers.Transfers, Effect.flatMap(transfers, Transfers.make)),
   Layer.effect(Valuations.Valuations, Effect.flatMap(valuations, Valuations.make)),
   Layer.effect(Warehouses.Warehouses, Effect.flatMap(warehouses, Warehouses.make)),
-).pipe(Layer.provide([InventoryStores.layer, CatalogueStores.layer]));
+).pipe(Layer.provide(InventoryStores.layer));

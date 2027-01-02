@@ -5,13 +5,29 @@
  * `x-user-id` header, so never serve it to anybody. The second is effect-auth's
  * policies over every module's actions, which a real application writes too.
  */
+import * as LookUp from "@thomasfosterau/effect-biz-orm/LookUp";
+import * as CatalogueStorage from "@thomasfosterau/effect-biz-orm/catalogue/Catalogue";
+import * as Crm from "@thomasfosterau/effect-biz-orm/crm/Crm";
+import * as SalesStorage from "@thomasfosterau/effect-biz-orm/sales/Sales";
+import * as PurchasingStorage from "@thomasfosterau/effect-biz-orm/purchasing/Purchasing";
+import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
+import * as InventoryStorage from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
+import * as SalesLink from "@thomasfosterau/effect-biz-orm/inventory/SalesLink";
+import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/inventory/PurchasingLink";
+import * as BillStorage from "@thomasfosterau/effect-biz-orm/bills/Bills";
+import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
+import * as PayableStorage from "@thomasfosterau/effect-biz-orm/payables/Payables";
+import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
+import * as PayablesPurchasingLink from "@thomasfosterau/effect-biz-orm/payables/PurchasingLink";
+import * as InvoiceStorage from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
+import * as Manufacturing from "@thomasfosterau/effect-biz-orm/manufacturing/Manufacturing";
+import * as Hr from "@thomasfosterau/effect-biz-orm/hr/Hr";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Api from "@thomasfosterau/effect-biz/Api";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
-import * as InvoiceWorkings from "@thomasfosterau/effect-biz-orm/invoicing/Invoicing";
 import * as Bills from "@thomasfosterau/effect-biz/bills/Bills";
 import * as BillLedgerLink from "@thomasfosterau/effect-biz/bills/LedgerLink";
 import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
@@ -276,7 +292,6 @@ const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
 const invoiceRaiser = eq(Auth.System.ref(InvoiceSalesLink.NAME));
 const stockReporter = eq(Auth.System.ref(StockReports.NAME));
 const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
-const invoiceWorker = eq(Auth.System.ref(InvoiceWorkings.NAME));
 const orderRunner = eq(Auth.System.ref(WorkOrders.NAME));
 const taxEstimator = eq(Auth.System.ref(SalesTax.NAME));
 
@@ -355,10 +370,26 @@ const policies = [
   ...Array.map([...taxReads, Profiles.customerActions.action("read")], (id) =>
     permit({ id: `tax-estimate-${id}`, principal: taxEstimator, action: action(id) }),
   ),
-  // What works out the tax on an invoice, and when it is due.
-  ...Array.map([...taxReads, PaymentTerms.actions.action("read")], (id) =>
-    permit({ id: `invoice-works-out-${id}`, principal: invoiceWorker, action: action(id) }),
-  ),
+  // What the modules read of each other, so that whoever places an order needs no more than that.
+  ...LookUp.policies([
+    CatalogueStorage.lookUp,
+    Crm.lookUp,
+    Service.lookUp,
+    SalesStorage.lookUp,
+    PurchasingStorage.lookUp,
+    PurchasingSubscriber.lastPrices,
+    InventoryStorage.lookUp,
+    SalesLink.lookUp,
+    PurchasingLink.lookUp,
+    BillStorage.lookUp,
+    BillsInventoryLink.lookUp,
+    PayableStorage.lookUp,
+    BillsLink.lookUp,
+    PayablesPurchasingLink.lookUp,
+    InvoiceStorage.lookUp,
+    Manufacturing.lookUp,
+    Hr.lookUp,
+  ]),
   // What reserves the components of a work order, and expects what it makes.
   ...Array.map(
     [

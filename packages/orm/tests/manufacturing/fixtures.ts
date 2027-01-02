@@ -74,6 +74,7 @@ export const calendars = Localisation.layer([
 export const servicesOn = <E>(database: Layer.Layer<Database, E>) =>
   Manufacturing.layer.pipe(
     Layer.provideMerge(Catalogue.layer({ rounding: "half-from-zero" })),
+    Layer.provideMerge(PartyDirectory.layer),
     Layer.provide([InventoryUsage.layerNone, ExchangeRate.layer([]), tenEach]),
     Layer.provideMerge(
       Layer.mergeAll(Authorization.layerPermissive, EventRecorder.layer, SqlNumberSequences.layer),

@@ -132,12 +132,9 @@ const program = Effect.gen(function* () {
 
 const layer = Purchasing.layer.pipe(
   Layer.provideMerge(
-    Layer.mergeAll(
-      PartyDirectory.layer,
-      Catalogue.layer({ rounding: "half-from-zero" }),
-      Workflow.layer,
-    ),
+    Layer.mergeAll(Catalogue.layer({ rounding: "half-from-zero" }), Workflow.layer),
   ),
+  Layer.provideMerge(PartyDirectory.layer),
   Layer.provide([
     InventoryUsage.layerNone, // `CatalogueLink.layerUsage`, of inventory
     ProductCosts.layerNone, // `CatalogueLink.layerCosts`
@@ -164,7 +161,7 @@ Effect.runPromise(
 ).then(console.log); // PO-0001: received, 1 to bill
 ```
 
-Run the migrations with those of the host's other modules, before anything uses purchasing ([Migrations](../sql/migrations.md)). It reads parties, products and units from their modules' tables, and asks `Approvals` and `SupplierProducts` as the caller.
+Run the migrations with those of the host's other modules, before anything uses purchasing ([Migrations](../sql/migrations.md)). It reads parties, suppliers' terms, products and units through their services, [as a system principal](reading-others.md): allow `purchasing.look-up` `party:read`, `supplier-profile:read`, `product:list`, `unit:list` and `supplier-product:list`, which `Purchasing.lookUp` lists. It asks `Approvals`, and changes a supplier's terms, as the caller.
 
 ## Subscribers
 

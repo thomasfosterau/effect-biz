@@ -11,7 +11,10 @@
  * @module
  */
 
-import { PartyStores } from "../party/internal/stores.js";
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import type * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import { catalogueLookUp } from "./internal/lookUp.js";
+import type { LookUp } from "../LookUp.js";
 import { attributes } from "./internal/attributes.js";
 import { categories } from "./internal/categories.js";
 import { discountRules } from "./internal/discountRules.js";
@@ -69,7 +72,12 @@ export type Dependencies =
   | Extension.ExtensionRegistry
   | Id.IdGenerator
   | InventoryUsage.InventoryUsage
-  | ProductCosts.ProductCosts;
+  | ProductCosts.ProductCosts
+  | Parties.Parties
+  | Profiles.Profiles;
+
+/** What the module asks of others. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = catalogueLookUp;
 
 /** The tables of the catalogue, for `Migrator.run`: list it with `Foundation.module`. */
 export const module: Migrator.Module = Internal.module;
@@ -124,4 +132,4 @@ export const layer = (settings: Pricing.Settings): Layer.Layer<Services, never, 
       Effect.flatMap(supplierProducts, SupplierProducts.make),
     ),
     Layer.effect(Units.Units, Effect.flatMap(units, Units.make)),
-  ).pipe(Layer.provide([CatalogueStores.layer, PartyStores.layer]));
+  ).pipe(Layer.provide(CatalogueStores.layer));

@@ -109,7 +109,7 @@ Effect.runPromise(
 ).then(console.log); // ["Acme Pty Ltd", "Sam Lee"]
 ```
 
-Run the migrations with those of the host's other modules, before anything uses the CRM ([Migrations](../sql/migrations.md)). It reads parties and their profiles from [their tables](party.md), and changes them through `Parties`.
+Run the migrations with those of the host's other modules, before anything uses the CRM ([Migrations](../sql/migrations.md)). It reads [parties](party.md) and their profiles through their services, [as a system principal](reading-others.md): allow `crm.look-up` `party:read`, `party:list` and `customer-profile:list`, which `Crm.lookUp` lists. It changes them as the caller.
 
 ## The timeline
 

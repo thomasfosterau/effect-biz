@@ -12,6 +12,8 @@
  * @module
  */
 
+import { hrLookUp } from "./internal/lookUp.js";
+import type { LookUp } from "../LookUp.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
@@ -62,6 +64,9 @@ export type Dependencies =
   | Id.IdGenerator
   | NumberSequence.NumberSequences
   | Parties.Parties;
+
+/** What the module asks of others. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = hrLookUp;
 
 /** The module's tables, for `Migrator.run`: list it with `Foundation.module`. */
 export const module: Migrator.Module = Internal.module;

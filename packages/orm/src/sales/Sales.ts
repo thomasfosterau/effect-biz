@@ -10,8 +10,10 @@
  * @module
  */
 
-import { PartyStores } from "../party/internal/stores.js";
-import { CatalogueStores } from "../catalogue/internal/stores.js";
+import type * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import type * as Products from "@thomasfosterau/effect-biz/catalogue/Products";
+import { salesLookUp } from "./internal/lookUp.js";
+import type { LookUp } from "../LookUp.js";
 import { invoicing } from "./internal/invoicing.js";
 import { quotations } from "./internal/quotations.js";
 import { salesOrders } from "./internal/salesOrders.js";
@@ -63,7 +65,12 @@ export type Dependencies =
   | NumberSequence.NumberSequences
   | Parties.Parties
   | Pricing.Pricing
-  | TaxEstimates.TaxEstimates;
+  | TaxEstimates.TaxEstimates
+  | Profiles.Profiles
+  | Products.Products;
+
+/** What the module asks of others. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = salesLookUp;
 
 /** The tables of sales, for `Migrator.run`: list it with `Foundation.module`. */
 export const module: Migrator.Module = Internal.module;
@@ -101,4 +108,4 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   Layer.effect(Quotations.Quotations, Effect.flatMap(quotations, Quotations.make)),
   Layer.effect(SalesOrders.SalesOrders, Effect.flatMap(salesOrders, SalesOrders.make)),
   Layer.effect(SalesReturns.SalesReturns, Effect.flatMap(salesReturns, SalesReturns.make)),
-).pipe(Layer.provide([SalesStores.layer, CatalogueStores.layer, PartyStores.layer]));
+).pipe(Layer.provide(SalesStores.layer));

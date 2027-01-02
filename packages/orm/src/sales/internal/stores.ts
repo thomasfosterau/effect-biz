@@ -1,6 +1,5 @@
 /** The repositories of sales: they check no policy or rule and record no event. */
 
-import { CatalogueStores } from "../../catalogue/internal/stores.js";
 import * as Entity from "@thomasfosterau/effect-biz/Entity";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
 import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
@@ -105,6 +104,4 @@ export class SalesStores extends Context.Service<SalesStores, Repositories>()(
 }
 
 /** What the host gives once an effect that asks for `R` has the stores. */
-export type WithoutSales<R> =
-  | Exclude<R, SalesStores | CatalogueStores>
-  | Layer.Services<typeof SalesStores.layer>;
+export type WithoutSales<R> = Exclude<R, SalesStores> | Layer.Services<typeof SalesStores.layer>;

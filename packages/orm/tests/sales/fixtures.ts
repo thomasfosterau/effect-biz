@@ -1,3 +1,4 @@
+import * as LookUp from "../../src/LookUp.ts";
 import { expect } from "vite-plus/test";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Address from "@thomasfosterau/effect-biz/Address";
@@ -190,9 +191,10 @@ const policies = [
         resource: isType(entityType),
       }),
   ),
+  ...LookUp.policies([Sales.lookUp, CatalogueStorage.lookUp]),
 ];
 
-const model = Authorization.model({ principals: ["User"], catalogues });
+const model = Authorization.model({ principals: ["User", Auth.System.entityType], catalogues });
 
 /** Where a suite keeps its data. */
 export type Stores =
@@ -216,7 +218,9 @@ export const rates = [
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
   Layer.merge(Sales.layer, CustomerOrders.layerLastOrders).pipe(
     Layer.provideMerge(
-      Layer.mergeAll(CatalogueStorage.layer({ rounding: "half-from-zero" }), PartyDirectory.layer),
+      CatalogueStorage.layer({ rounding: "half-from-zero" }).pipe(
+        Layer.provideMerge(PartyDirectory.layer),
+      ),
     ),
     Layer.provideMerge(ports),
     Layer.provideMerge(Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model }))),

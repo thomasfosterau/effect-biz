@@ -23,6 +23,8 @@ The modules whose storage is here:
 
 Beside them, `WebhookInbox` keeps which [incoming webhooks](../core/webhooks.md#in-your-database) were acted on.
 
+What each asks of the others, and the policies that allow it, is in [Modules that read each other](reading-others.md).
+
 ## A module
 
 An entity's row, a table of lines beside it, and a query over the lines:

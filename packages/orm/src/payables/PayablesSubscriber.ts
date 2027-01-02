@@ -6,6 +6,9 @@
  * @module
  */
 
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import { partiesAs } from "../party/internal/reading.js";
+import { payablesLookUp } from "./internal/lookUp.js";
 import * as Payable from "@thomasfosterau/effect-biz/payables/Payable";
 import * as PaymentBatch from "@thomasfosterau/effect-biz/payables/PaymentBatch";
 import { Batches } from "@thomasfosterau/effect-biz/payables/ProviderInternal";
@@ -15,8 +18,6 @@ import { everyPage, fieldsOf } from "@thomasfosterau/effect-biz/ProviderInternal
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as ApprovalEvent from "@thomasfosterau/effect-biz/workflow/ApprovalEvent";
 import * as Effect from "effect/Effect";
-import { survivorOf } from "../party/internal/reads.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { changingBatches } from "./internal/batches.js";
 import {
   PayableStore,
@@ -32,15 +33,15 @@ import {
 export const repointMerged: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<WithoutPayables<never>>
+  Subscriber.Requirements<WithoutPayables<never>> | Parties.Parties
 > = Subscriber.make(
   "payables.repoint-merged-parties",
   [PartyEvent.Merged],
   ({ payload: { partyId, mergedIds } }) =>
     Effect.gen(function* () {
       const payables = yield* PayableStore;
-      const parties = yield* PartyStores.from("parties").pipe(PartyStores.provide);
-      const { id: payeeId } = yield* survivorOf(parties, partyId);
+      const parties = yield* partiesAs(payablesLookUp);
+      const { id: payeeId } = yield* parties.get(partyId);
       yield* Effect.forEach(
         yield* everyPage((page) => payables.find({ in: { payeeId: mergedIds } }, page)),
         (each) => payables.update(new Payable.Payable({ ...fieldsOf(each), payeeId })),

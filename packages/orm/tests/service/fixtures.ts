@@ -1,3 +1,4 @@
+import * as LookUp from "../../src/LookUp.ts";
 import { eventsOf } from "../../../core/tests/trail.fixtures.ts";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Attachments from "@thomasfosterau/effect-biz/Attachments";
@@ -20,6 +21,7 @@ import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as LeadScoring from "@thomasfosterau/effect-biz/crm/LeadScoring";
 import * as LastOrders from "@thomasfosterau/effect-biz/party/LastOrders";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
 import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyAccess from "@thomasfosterau/effect-biz/party/PartyAccess";
@@ -81,11 +83,12 @@ const policies = [
     resource: Auth.Policy.isType(Ticket.ENTITY),
   }),
   ...TicketAccess.policies,
+  ...LookUp.policies([Service.lookUp, Crm.lookUp]),
 ];
 
 const model = Authorization.model({
   principals: ["User", "System"],
-  catalogues: [Parties.actions, TicketAccess.actions],
+  catalogues: [Parties.actions, Profiles.customerActions, TicketAccess.actions],
   entities: { User: PartyAccess.declaration },
 });
 
@@ -118,7 +121,8 @@ const layerCrm = Layer.merge(
 
 /** Both ticket services over `stores`, under the policies above, with everything beneath them exposed. */
 export const servicesOver = <R, E, In>(stores: Layer.Layer<Stores | R, E, In>) =>
-  Layer.merge(Service.layer(), PartyDirectory.layer).pipe(
+  Service.layer().pipe(
+    Layer.provideMerge(PartyDirectory.layer),
     Layer.provideMerge(Attachments.layer().pipe(Layer.provide(BlobStore.layerMemory))),
     Layer.provideMerge(
       Layer.orDie(Auth.Authorizer.Authorizer.layer({ policies, model })).pipe(

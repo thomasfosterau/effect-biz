@@ -10,6 +10,8 @@
  * @module
  */
 
+import { billsLookUp } from "./internal/lookUp.js";
+import type { LookUp } from "../LookUp.js";
 import type * as Auth from "@thomasfosterau/effect-auth";
 import * as BillSettings from "@thomasfosterau/effect-biz/bills/BillSettings";
 import * as BillService from "@thomasfosterau/effect-biz/bills/Bills";
@@ -58,6 +60,9 @@ export type Dependencies =
   | Profiles.Profiles
   | Receiving.Receiving
   | Taxes.Taxes;
+
+/** What the module asks of others. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = billsLookUp;
 
 /** The module's tables, for `Migrator.run`: list it with `Foundation.module`. */
 export const module: Migrator.Module = Internal.module;

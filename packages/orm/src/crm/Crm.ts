@@ -11,8 +11,11 @@
  * @module
  */
 
+import type * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import type { LookUp } from "../LookUp.js";
+import { partiesAs } from "../party/internal/reading.js";
+import { crmLookUp } from "./internal/lookUp.js";
 import { mergedWith } from "../party/internal/reads.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { activities } from "./internal/activities.js";
 import { activitySource } from "./internal/activitySource.js";
 import { consents } from "./internal/consents.js";
@@ -62,7 +65,11 @@ export type Dependencies =
   | Id.IdGenerator
   | LastOrders.LastOrders
   | LeadScoring.LeadScoring
-  | Parties.Parties;
+  | Parties.Parties
+  | Profiles.Profiles;
+
+/** What the module asks of others. Allow it with `LookUp.policies`. */
+export const lookUp: LookUp = crmLookUp;
 
 /** The tables of the CRM, for `Migrator.run`: list it with `Foundation.module`. */
 export const module: Migrator.Module = Internal.module;
@@ -103,7 +110,7 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
   Layer.effect(Segments.Segments, Effect.flatMap(segments, Segments.make)),
 ).pipe(
   Layer.provideMerge(Layer.effect(Leads.Leads, Effect.flatMap(leads, Leads.make))),
-  Layer.provide([CrmStores.layer, PartyStores.layer]),
+  Layer.provide(CrmStores.layer),
 );
 
 /**
@@ -124,12 +131,16 @@ export const layer: Layer.Layer<Services, never, Dependencies> = Layer.mergeAll(
  */
 export const layerTimeline = <E, R>(
   sources: Effect.Effect<ReadonlyArray<TimelineSource.TimelineSource>, E, R>,
-): Layer.Layer<Timeline.Timeline, E, R | WithoutCrm<never> | Auth.Authorizer.Authorizer> =>
+): Layer.Layer<
+  Timeline.Timeline,
+  E,
+  R | WithoutCrm<never> | Auth.Authorizer.Authorizer | Parties.Parties
+> =>
   Layer.effect(
     Timeline.Timeline,
     Effect.gen(function* () {
       const own = yield* CrmStores.from("activities").pipe(CrmStores.provide);
-      const parties = yield* PartyStores.from("parties").pipe(PartyStores.provide);
+      const parties = yield* partiesAs(crmLookUp);
       return yield* Timeline.make(
         Array.prepend(yield* sources, activitySource(own)),
         mergedWith(parties),

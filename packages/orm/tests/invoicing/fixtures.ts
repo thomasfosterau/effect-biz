@@ -1,3 +1,4 @@
+import * as LookUp from "../../src/LookUp.ts";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import type * as BizError from "@thomasfosterau/effect-biz/BizError";
@@ -147,11 +148,7 @@ const policies = [
   }),
   // Kim writes credit notes, and sees no invoice.
   ...permit("kim", Auth.Entity.ref("User", "kim"), typesOf([CreditNotes.actions])),
-  ...permit(
-    "working-out",
-    Auth.System.ref(Invoicing.NAME),
-    typesOf([PaymentTerms.actions, TaxCodes.actions, TaxSettings.actions]),
-  ),
+  ...LookUp.policies([Invoicing.lookUp, Catalogue.lookUp, SalesProvider.lookUp]),
 ];
 
 const authorizer = Layer.orDie(
@@ -180,8 +177,9 @@ const beneath = <E>(database: Layer.Layer<Database, E>) =>
       Layer.mergeAll(
         Tax.layer,
         SqlPaymentTerms.layer,
-        PartyDirectory.layer,
-        Catalogue.layer({ rounding: "half-from-zero" }),
+        Catalogue.layer({ rounding: "half-from-zero" }).pipe(
+          Layer.provideMerge(PartyDirectory.layer),
+        ),
       ),
     ),
     Layer.provide([InventoryUsage.layerNone, ProductCosts.layerNone]),

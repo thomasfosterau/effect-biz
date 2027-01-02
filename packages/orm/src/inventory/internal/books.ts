@@ -6,7 +6,8 @@
  * out again in between does not matter.
  */
 
-import { CatalogueStores } from "../../catalogue/internal/stores.js";
+import { productsAs, unitsAs } from "../../catalogue/internal/reading.js";
+import { inventoryLookUp } from "./lookUp.js";
 import { shelfFor } from "./shelf.js";
 import { InventoryStores } from "./stores.js";
 import * as Audit from "@thomasfosterau/effect-biz/Audit";
@@ -93,8 +94,8 @@ export const rowsOf = <A, R>(
 const dependencies = Effect.all(
   {
     companies: Company.CompanyRepository,
-    products: CatalogueStores.from("products"),
-    units: CatalogueStores.from("units"),
+    products: productsAs(inventoryLookUp),
+    units: unitsAs(inventoryLookUp),
     warehouses: InventoryStores.from("warehouses"),
     locations: InventoryStores.from("locations"),
     settings: InventoryStores.from("settings"),

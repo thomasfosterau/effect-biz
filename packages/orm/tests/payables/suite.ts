@@ -1,3 +1,4 @@
+import * as LookUp from "../../src/LookUp.ts";
 import { layer } from "@effect/vitest";
 import * as Auth from "@thomasfosterau/effect-auth";
 import * as Bill from "@thomasfosterau/effect-biz/bills/Bill";
@@ -127,6 +128,12 @@ const servicesOn = <E>(database: On<E>["database"]) =>
             ),
             resource: Auth.Policy.isType(PayeeAccount.ENTITY),
           }),
+          ...LookUp.policies([
+            PayableStorage.lookUp,
+            BillStorage.lookUp,
+            BillsLink.lookUp,
+            PurchasingLink.lookUp,
+          ]),
         ],
       ),
     ),

@@ -111,6 +111,7 @@ const program = Effect.gen(function* () {
 
 const layer = Manufacturing.layer.pipe(
   Layer.provideMerge(Catalogue.layer({ rounding: "half-from-zero" })),
+  Layer.provide(PartyDirectory.layer),
   Layer.provide([
     InventoryUsage.layerNone,
     ExchangeRate.layer([]),
@@ -135,7 +136,7 @@ Effect.runPromise(
 ).then(console.log); // Revision 1 is active
 ```
 
-Run the migrations with those of the host's other modules, before anything uses the services ([Migrations](../sql/migrations.md)).
+Run the migrations with those of the host's other modules, before anything uses the services ([Migrations](../sql/migrations.md)). It reads products and units through their services, [as a system principal](reading-others.md): allow `manufacturing.look-up` `product:list` and `unit:list`, which `Manufacturing.lookUp` lists.
 
 ## Work orders
 

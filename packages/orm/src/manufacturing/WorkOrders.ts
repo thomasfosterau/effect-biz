@@ -16,7 +16,6 @@ import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders
 import type * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { CatalogueStores } from "../catalogue/internal/stores.js";
 import { workOrders } from "./internal/workOrders.js";
 import type * as Manufacturing from "./Manufacturing.js";
 
@@ -55,4 +54,4 @@ export type Dependencies =
 export const layer: Layer.Layer<WorkOrders.WorkOrders, never, Dependencies> = Layer.effect(
   WorkOrders.WorkOrders,
   Effect.flatMap(workOrders, WorkOrders.make),
-).pipe(Layer.provide(CatalogueStores.layer));
+);

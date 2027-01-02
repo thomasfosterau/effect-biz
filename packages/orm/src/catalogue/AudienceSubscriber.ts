@@ -7,12 +7,13 @@
  * @module
  */
 
+import type * as Parties from "@thomasfosterau/effect-biz/party/Parties";
+import { partiesAs } from "../party/internal/reading.js";
+import { catalogueLookUp } from "./internal/lookUp.js";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import * as PartyEvent from "@thomasfosterau/effect-biz/party/PartyEvent";
-import { survivorOf } from "../party/internal/reads.js";
-import { PartyStores } from "../party/internal/stores.js";
 import { CatalogueStores, type WithoutCatalogue } from "./internal/stores.js";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -54,48 +55,51 @@ const repointed = (
  * console.log(Effect.isEffect(subscribers)); // true
  * ```
  */
-export const repointMerged: Effect.Effect<Subscriber.Subscriber, never, Requirements> =
-  Subscriber.make("catalogue.repoint-merged-customers", [PartyEvent.Merged], ({ payload }) =>
-    Effect.gen(function* () {
-      const lists = yield* CatalogueStores.from("priceLists");
-      const rules = yield* CatalogueStores.from("discountRules");
-      const parties = yield* PartyStores.from("parties");
-      const survivor = yield* survivorOf(parties, payload.partyId);
-      const isNamed = ({ audience }: { readonly audience: Audience.Audience }) =>
-        Array.some(payload.mergedIds, (id) => audience.customerIds.includes(id));
-      yield* Effect.forEach(
-        Array.filter(yield* everyPage((request) => lists.find({}, request)), isNamed),
-        (each) =>
-          Effect.gen(function* () {
-            const audience = repointed(each.audience, payload.mergedIds, survivor.id);
-            const { id, companyId, audit } = yield* lists.update(
-              new PriceList.PriceList(patched(each, { audience })),
-            );
-            yield* EventRecorder.record(
-              PriceListEvent.Updated.of({
-                aggregate: { kind: PriceList.ENTITY, id, version: audit.version },
-                payload: { priceListId: id, companyId },
-              }),
-            );
-          }),
-        { concurrency: 1, discard: true },
-      );
-      yield* Effect.forEach(
-        Array.filter(yield* everyPage((request) => rules.find({}, request)), isNamed),
-        (each) =>
-          Effect.gen(function* () {
-            const audience = repointed(each.audience, payload.mergedIds, survivor.id);
-            const { id, companyId, audit } = yield* rules.update(
-              new DiscountRule.DiscountRule(patched(each, { audience })),
-            );
-            yield* EventRecorder.record(
-              DiscountRuleEvent.Updated.of({
-                aggregate: { kind: DiscountRule.ENTITY, id, version: audit.version },
-                payload: { discountRuleId: id, companyId },
-              }),
-            );
-          }),
-        { concurrency: 1, discard: true },
-      );
-    }),
-  ).pipe(CatalogueStores.provide, PartyStores.provide);
+export const repointMerged: Effect.Effect<
+  Subscriber.Subscriber,
+  never,
+  Requirements | Parties.Parties
+> = Subscriber.make("catalogue.repoint-merged-customers", [PartyEvent.Merged], ({ payload }) =>
+  Effect.gen(function* () {
+    const lists = yield* CatalogueStores.from("priceLists");
+    const rules = yield* CatalogueStores.from("discountRules");
+    const parties = yield* partiesAs(catalogueLookUp);
+    const survivor = yield* parties.get(payload.partyId);
+    const isNamed = ({ audience }: { readonly audience: Audience.Audience }) =>
+      Array.some(payload.mergedIds, (id) => audience.customerIds.includes(id));
+    yield* Effect.forEach(
+      Array.filter(yield* everyPage((request) => lists.find({}, request)), isNamed),
+      (each) =>
+        Effect.gen(function* () {
+          const audience = repointed(each.audience, payload.mergedIds, survivor.id);
+          const { id, companyId, audit } = yield* lists.update(
+            new PriceList.PriceList(patched(each, { audience })),
+          );
+          yield* EventRecorder.record(
+            PriceListEvent.Updated.of({
+              aggregate: { kind: PriceList.ENTITY, id, version: audit.version },
+              payload: { priceListId: id, companyId },
+            }),
+          );
+        }),
+      { concurrency: 1, discard: true },
+    );
+    yield* Effect.forEach(
+      Array.filter(yield* everyPage((request) => rules.find({}, request)), isNamed),
+      (each) =>
+        Effect.gen(function* () {
+          const audience = repointed(each.audience, payload.mergedIds, survivor.id);
+          const { id, companyId, audit } = yield* rules.update(
+            new DiscountRule.DiscountRule(patched(each, { audience })),
+          );
+          yield* EventRecorder.record(
+            DiscountRuleEvent.Updated.of({
+              aggregate: { kind: DiscountRule.ENTITY, id, version: audit.version },
+              payload: { discountRuleId: id, companyId },
+            }),
+          );
+        }),
+      { concurrency: 1, discard: true },
+    );
+  }),
+).pipe(CatalogueStores.provide);
