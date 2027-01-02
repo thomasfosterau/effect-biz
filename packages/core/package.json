@@ -726,6 +726,14 @@
       "types": "./dist/au/AbnLookup.d.ts",
       "default": "./dist/au/AbnLookup.js"
     },
+    "./au/ActivityStatement": {
+      "types": "./dist/au/ActivityStatement.d.ts",
+      "default": "./dist/au/ActivityStatement.js"
+    },
+    "./au/ActivityStatements": {
+      "types": "./dist/au/ActivityStatements.d.ts",
+      "default": "./dist/au/ActivityStatements.js"
+    },
     "./au/Addresses": {
       "types": "./dist/au/Addresses.d.ts",
       "default": "./dist/au/Addresses.js"
@@ -734,6 +742,14 @@
       "types": "./dist/au/Australia.d.ts",
       "default": "./dist/au/Australia.js"
     },
+    "./au/ChartOfAccounts": {
+      "types": "./dist/au/ChartOfAccounts.d.ts",
+      "default": "./dist/au/ChartOfAccounts.js"
+    },
+    "./au/GstCodes": {
+      "types": "./dist/au/GstCodes.d.ts",
+      "default": "./dist/au/GstCodes.js"
+    },
     "./au/Holidays": {
       "types": "./dist/au/Holidays.d.ts",
       "default": "./dist/au/Holidays.js"
@@ -741,6 +757,10 @@
     "./au/Identifiers": {
       "types": "./dist/au/Identifiers.d.ts",
       "default": "./dist/au/Identifiers.js"
+    },
+    "./au/Starter": {
+      "types": "./dist/au/Starter.d.ts",
+      "default": "./dist/au/Starter.js"
     },
     "./bills": {
       "types": "./dist/bills/index.d.ts",

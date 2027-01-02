@@ -6,7 +6,7 @@ Australia's rules, for core's localisation ports and a host to use. Guide: [`doc
 
 Rules and ports: no entity and no state. Not a domain module, so `scripts/new-module.ts` did not make it.
 
-Imports core's foundation, and may import a domain module whose port it fills. **No module imports it**: a neutral module asks a port, and the host provides Australia's answer.
+Imports core's foundation, and the domain modules that it has rules for: `tax`, `ledger`, `invoicing` and `bills`. `./ActivityStatement`, `./ActivityStatements` and `./Starter` load those, and what they need, so they stay out of the barrel. **No module imports it**: a neutral module asks a port, and the host provides Australia's answer.
 
 Only rules that a law or a register sets go here: identifiers, addresses, holidays, leave, tax, payroll. A feed from outside, such as a bank's exchange rates, does not: that is a port, which the host fills.
 
@@ -17,9 +17,16 @@ Only rules that a law or a register sets go here: identifiers, addresses, holida
 - **What fills a localisation port is in `Australia.locale`**, so that a host gets all of it from one layer.
 - **Holidays are rules, and a table only for what no rule gives.** A new year's published lists go in `tests/au/locale.test.ts` with their sources; a day that a government declares goes in `DECLARED`. What only a region observes is the host's to add.
 - **A rule that changes by date says from when**, and cites its source beside it.
+- **A statement never guesses.** A tax code that has no labels is refused, and so is a company that does not report in dollars.
+- **What a period's 1A less 1B comes to, before the cents go, is what its documents move the GST accounts by**, on the accruals basis with nothing late. `tests/au/ActivityStatement.test.ts` holds that for generated quarters: a new rule has to keep it.
+- **Every figure is the sum of its entries**, each of which names its document.
+- **Every purpose that a module posts has an account in `ChartOfAccounts.rules`**, which `tests/au/Starter.test.ts` checks: add a new module's `needs` there, and its accounts to the chart.
 
 ## Terms
 
 - **ABN** — Australian Business Number: who a business is to the tax office and its customers.
 - **ACN**, **ARBN** — what ASIC registers a company, or a body formed elsewhere, under: here an **ASIC number**.
 - **TFN** — tax file number: who a person or an organisation is to the tax office alone.
+- **Activity statement** (BAS) — what a business reports to the tax office for a month or a quarter. Its boxes are **labels** (`G1`, `1A`).
+- **Adjustment** — a change to the GST of something that an earlier statement had.
+- **Input-taxed** — sold without GST, and nothing bought for it can be claimed.

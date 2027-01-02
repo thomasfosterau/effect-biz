@@ -76,7 +76,7 @@ Leaving a service out is a compile error that names it. Leaving a subscriber out
 ## Before a real one
 
 - **Sign-in.** Fill `Api.RequestContext` from your own sessions or tokens. Keep its checks that the user belongs to the tenant and the company is the tenant's.
-- **Tax.** [Seed.ts](src/Seed.ts) has a rate for each country as an example. Check yours, and its other codes, before anybody relies on them.
+- **Tax.** The Australian company starts with [core's GST codes and accounts](../../docs/au/gst.md). For New Zealand, [Seed.ts](src/Seed.ts) has one rate as an example. Check your own country's, and its other codes, before anybody relies on them.
 - **Policies.** These let staff do almost anything but close the books, change how things are taxed or what figures are told apart by, pay a customer back, and see or change who works there, in any of the tenant's companies. A list covers all of the companies unless its query names one.
 - **Repeated requests.** `Idempotency.memoryStore` forgets when the process ends, and is not shared between processes.
 - **Paying.** Write [BankFiles.ts](src/BankFiles.ts) in the layout that your bank takes.

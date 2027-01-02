@@ -1,6 +1,6 @@
 # Australia
 
-Australia's rules for a host that does business there. Core's modules know no country: they ask its [localisation ports](../core/localisation.md), and this is what answers for Australia. Nothing uses it until you provide it.
+Australia's rules for a host that does business there. Core's modules know no country: they ask its [localisation ports](../core/localisation.md), and this is what answers for Australia. [GST, the activity statement and the accounts to start with](gst.md) are in a guide of their own. Nothing uses it until you provide it.
 
 | Module | What it has |
 | --- | --- |
@@ -8,6 +8,11 @@ Australia's rules for a host that does business there. Core's modules know no co
 | `./au/Identifiers` | ABN, ACN, ARBN and tax file number: checking and writing them |
 | `./au/Addresses` | The states and territories, their postcodes, and the address as Australia Post asks for it |
 | `./au/Holidays` | Public holidays by state and territory |
+| `./au/GstCodes` | The [GST codes](gst.md#gst-codes), which lines get them, and where each is reported |
+| `./au/ChartOfAccounts` | A [chart of accounts](gst.md#accounts) for a small business, and what each module posts to |
+| `./au/Starter` | Creates both for a company |
+| `./au/ActivityStatement` | The GST figures of an [activity statement](gst.md#the-activity-statement), from documents you give it |
+| `./au/ActivityStatements` | The same, from the company's own invoices, credit notes and bills |
 | `./au/AbnLookup` | The port that asks the Australian Business Register who an ABN belongs to |
 
 ## Example

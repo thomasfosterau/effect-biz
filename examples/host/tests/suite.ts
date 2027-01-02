@@ -11,6 +11,7 @@ import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as Percentage from "@thomasfosterau/effect-biz/Percentage";
 import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as ActivityStatements from "@thomasfosterau/effect-biz/au/ActivityStatements";
 import * as Authorization from "@thomasfosterau/effect-biz/Authorization";
 import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
@@ -350,6 +351,27 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         ),
       ).toEqual([["1408", "0"]]);
 
+      // The quarter's activity statement has what was billed, less what was credited in it.
+      const activity = yield* ActivityStatements.prepare({
+        from: CalendarDate.CalendarDate.make("2028-01-01"),
+        to: CalendarDate.CalendarDate.make("2028-03-31"),
+      }).pipe(
+        Authorization.withActor(),
+        Auth.Authorizer.CurrentPrincipal.provide(Demo.lee),
+        Tenancy.withCompany(Demo.australia),
+        Tenancy.withTenant(Demo.tenantId),
+      );
+      expect(
+        Array.flatMap(activity.figures, ({ label, reported, entries }) =>
+          Array.isReadonlyArrayNonEmpty(entries)
+            ? [[label, BigDecimal.format(reported.amount), entries.length]]
+            : [],
+        ),
+      ).toEqual([
+        ["G1", "1408", 2],
+        ["1A", "128", 2],
+      ]);
+
       const { data: levels } = yield* lee.inventory["stock.levels"]({ query: {} });
       expect(Array.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
         "18",
@@ -515,7 +537,8 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         Effect.filterOrFail(({ meta: posted }) =>
           Array.some(
             posted.rows,
-            ({ code, credit }) => code === "2000" && BigDecimal.format(credit.amount) === "329.97",
+            ({ code, credit }) =>
+              code === "2-1100" && BigDecimal.format(credit.amount) === "329.97",
           ),
         ),
         eventually,
@@ -574,8 +597,8 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
             Array.some(
               posted.rows,
               ({ code, credit }) =>
-                code === "1000" && BigDecimal.format(credit.amount) === "329.97",
-            ) && !Array.some(posted.rows, ({ code }) => code === "2000"),
+                code === "1-1100" && BigDecimal.format(credit.amount) === "329.97",
+            ) && !Array.some(posted.rows, ({ code }) => code === "2-1100"),
         ),
         eventually,
       );
@@ -907,17 +930,17 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       }).pipe(
         Effect.map(({ meta }) =>
           Array.flatMap(meta.rows, ({ code, debit, credit }) =>
-            Array.contains(["1210", "5200", "5300"], code)
+            Array.contains(["1-1400", "5-1500", "5-1600"], code)
               ? [[code, BigDecimal.format(BigDecimal.subtract(debit.amount, credit.amount))]]
               : [],
           ),
         ),
-        Effect.filterOrFail((rows) => Array.some(rows, ([code]) => code === "5200")),
+        Effect.filterOrFail((rows) => Array.some(rows, ([code]) => code === "5-1600")),
         eventually,
       );
       expect(yield* ledgerOf).toEqual([
-        ["5200", "20"],
-        ["5300", "-60"],
+        ["5-1500", "-60"],
+        ["5-1600", "20"],
       ]);
     }),
   );
@@ -980,7 +1003,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
             amount: Money.make(Decimal.make("5000"), Currency.make("AUD")),
           }),
         );
-      const lines = yield* Effect.all([line("1000", "debit"), line("3000", "credit")], {
+      const lines = yield* Effect.all([line("1-1100", "debit"), line("3-1100", "credit")], {
         concurrency: 1,
       });
       const date = CalendarDate.CalendarDate.make("2026-07-01");
@@ -1004,7 +1027,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
           });
 
           return Array.flatMap(meta.rows, ({ code, debit }) =>
-            code === "1000" ? [BigDecimal.format(debit.amount)] : [],
+            code === "1-1100" ? [BigDecimal.format(debit.amount)] : [],
           );
         });
       expect(yield* bankOf(Demo.australia)).toEqual(["5000"]);
@@ -1013,7 +1036,10 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
       const { meta: sheet } = yield* ledger["account.balance-sheet"]({
         payload: { meta: { asAt: date } },
       });
-      expect(Array.map(sheet.equity.rows, ({ name }) => name)).toEqual(["Share capital"]);
+      expect(Array.map(sheet.equity.rows, ({ name }) => name)).toEqual([
+        "Equity",
+        "Owner's capital",
+      ]);
       expect(Array.map(sheet.totalEquity, ({ amount }) => BigDecimal.format(amount))).toEqual(
         Array.map(sheet.netAssets, ({ amount }) => BigDecimal.format(amount)),
       );
@@ -1056,7 +1082,7 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
               amount: Money.make(Decimal.make("100"), Currency.make("AUD")),
             }),
           );
-        const lines = yield* Effect.all([line("6000", "debit"), line("1000", "credit")], {
+        const lines = yield* Effect.all([line("6-1150", "debit"), line("1-1100", "credit")], {
           concurrency: 1,
         });
         const { data: draft } = yield* lee["journal.create"]({
