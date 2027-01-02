@@ -278,6 +278,26 @@ export const WorkOrderRpcs = RpcGroup.make(
     success: WorkOrder.WorkOrder,
     error,
   }),
+  Rpc.make("work-order.consume", {
+    payload: { id: WorkOrder.WorkOrderId, input: WorkOrder.ConsumeInput, version },
+    success: WorkOrder.WorkOrder,
+    error,
+  }),
+  Rpc.make("work-order.report", {
+    payload: { id: WorkOrder.WorkOrderId, input: WorkOrder.ReportInput, version },
+    success: WorkOrder.WorkOrder,
+    error,
+  }),
+  Rpc.make("work-order.produce", {
+    payload: { id: WorkOrder.WorkOrderId, input: WorkOrder.ProduceInput, version },
+    success: WorkOrder.WorkOrder,
+    error,
+  }),
+  Rpc.make("work-order.complete", {
+    payload: { id: WorkOrder.WorkOrderId, version },
+    success: WorkOrder.WorkOrder,
+    error,
+  }),
   Rpc.make("work-order.cancel", {
     payload: {
       id: WorkOrder.WorkOrderId,
@@ -303,6 +323,14 @@ export const layerWorkOrders = WorkOrderRpcs.toLayer({
     Internal.withWorkOrders((orders) => orders.update(payload.id, payload.input, payload.version)),
   "work-orders.work-order.release": (payload) =>
     Internal.withWorkOrders((orders) => orders.release(payload.id, payload.version)),
+  "work-orders.work-order.consume": (payload) =>
+    Internal.withWorkOrders((orders) => orders.consume(payload.id, payload.input, payload.version)),
+  "work-orders.work-order.report": (payload) =>
+    Internal.withWorkOrders((orders) => orders.report(payload.id, payload.input, payload.version)),
+  "work-orders.work-order.produce": (payload) =>
+    Internal.withWorkOrders((orders) => orders.produce(payload.id, payload.input, payload.version)),
+  "work-orders.work-order.complete": (payload) =>
+    Internal.withWorkOrders((orders) => orders.complete(payload.id, payload.version)),
   "work-orders.work-order.cancel": (payload) =>
     Internal.withWorkOrders((orders) => orders.cancel(payload.id, payload.reason, payload.version)),
 });

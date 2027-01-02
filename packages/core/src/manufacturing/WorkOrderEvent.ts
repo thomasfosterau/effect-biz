@@ -10,6 +10,7 @@
 import * as Schema from "effect/Schema";
 import * as AuditTrail from "../AuditTrail.js";
 import * as DomainEvent from "../DomainEvent.js";
+import * as StockMove from "../inventory/StockMove.js";
 import * as WorkOrder from "./WorkOrder.js";
 
 const { fields } = WorkOrder.WorkOrder;
@@ -81,6 +82,72 @@ export const Updated = DomainEvent.make("manufacturing.work-order.updated", Payl
  */
 export const Released = DomainEvent.make("manufacturing.work-order.released", Payload);
 
+/** How much was done of a line of an order. */
+export const Line = Schema.Struct({
+  /** The line. */
+  lineId: WorkOrder.LineId,
+  /** What it is of. */
+  variantId: fields.variantId,
+  /** How much, in its product's own unit. */
+  quantity: WorkOrder.Done.fields.quantity,
+});
+
+/** How much was done of a line of an order. */
+export type Line = typeof Line.Type;
+
+const postingId = Schema.OptionFromNullOr(StockMove.PostingId);
+
+/** Components were taken for a work order. */
+export const Consumed = DomainEvent.make(
+  "manufacturing.work-order.consumed",
+  Schema.Struct({
+    ...Payload.fields,
+    /** The posting that took them out of stock; `None` when inventory keeps none of them. */
+    postingId,
+    /** What was taken. */
+    lines: Schema.Array(Line),
+  }),
+);
+
+/** Time was reported of an operation. */
+export const Reported = DomainEvent.make(
+  "manufacturing.work-order.reported",
+  Schema.Struct({
+    ...Payload.fields,
+    ...WorkOrder.ReportInput.fields,
+  }),
+);
+
+const made = WorkOrder.Progress.fields.made;
+
+/** Something was made for a work order. */
+export const Produced = DomainEvent.make(
+  "manufacturing.work-order.produced",
+  Schema.Struct({
+    ...Payload.fields,
+    /** The posting that put it into stock; `None` when nothing went there. */
+    postingId,
+    /** How much was made this time that is good. */
+    made,
+    /** How much was made this time that is not. */
+    scrapped: made,
+    /** What came of its by-products. */
+    byProducts: Schema.Array(Line),
+  }),
+);
+
+/** A work order was completed: nothing more is made for it, and what it still had reserved is free. */
+export const Completed = DomainEvent.make(
+  "manufacturing.work-order.completed",
+  Schema.Struct({
+    ...Payload.fields,
+    /** How much was made in all that is good. */
+    made,
+    /** How much was made in all that is not. */
+    scrapped: made,
+  }),
+);
+
 /** A work order was cancelled, and what it had reserved is free again. */
 export const Cancelled = DomainEvent.make("manufacturing.work-order.cancelled", Payload);
 
@@ -89,5 +156,9 @@ export const auditTrail: ReadonlyArray<AuditTrail.Tracked> = AuditTrail.trackedA
   Created,
   Updated,
   Released,
+  Consumed,
+  Reported,
+  Produced,
+  Completed,
   Cancelled,
 ]);

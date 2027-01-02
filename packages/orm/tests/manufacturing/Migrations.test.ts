@@ -141,6 +141,10 @@ layer(writing("sqlite"))("the migrations of manufacturing on SQLite and D1", (it
             "CREATE INDEX "effect_biz_manufacturing_work_orders_due_on_idx" ON "effect_biz_manufacturing_work_orders" ("tenant_id", "due_on", "id")",
             "CREATE UNIQUE INDEX "effect_biz_manufacturing_work_orders_number_key" ON "effect_biz_manufacturing_work_orders" ("tenant_id", "company_id", "number")",
           ],
+          [
+            "ALTER TABLE "effect_biz_manufacturing_work_orders" ADD COLUMN "progress" text",
+            "ALTER TABLE "effect_biz_manufacturing_work_orders" ADD COLUMN "completed" text",
+          ],
         ]
       `);
     }),
@@ -285,6 +289,10 @@ layer(writing("postgres"))("the migrations of manufacturing on Postgres", (it) =
             "CREATE INDEX "effect_biz_manufacturing_work_orders_due_on_idx" ON "effect_biz_manufacturing_work_orders" ("tenant_id", "due_on" COLLATE "C", "id")",
             "CREATE UNIQUE INDEX "effect_biz_manufacturing_work_orders_number_key" ON "effect_biz_manufacturing_work_orders" ("tenant_id", "company_id", "number")",
             "CREATE INDEX "effect_biz_manufacturing_work_orders_extensions_idx" ON "effect_biz_manufacturing_work_orders" USING gin ("extensions" jsonb_path_ops)",
+          ],
+          [
+            "ALTER TABLE "effect_biz_manufacturing_work_orders" ADD COLUMN "progress" jsonb",
+            "ALTER TABLE "effect_biz_manufacturing_work_orders" ADD COLUMN "completed" jsonb",
           ],
         ]
       `);

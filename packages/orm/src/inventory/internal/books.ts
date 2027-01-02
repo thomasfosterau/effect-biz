@@ -61,10 +61,6 @@ import * as Ref from "effect/Ref";
 
 /** Something to move, as the module's own documents ask for it. */
 export interface Line extends StockMove.Line {
-  /** Why it moves, where the lines of a posting differ. */
-  readonly kind?: StockMove.Kind;
-  /** The line of the document it is for. */
-  readonly sourceLineId?: string;
   /** How much of it was set aside where it is, in the base unit. */
   readonly reserved?: BigDecimal.BigDecimal;
   /** The move it takes back. */

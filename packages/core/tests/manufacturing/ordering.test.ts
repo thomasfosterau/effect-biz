@@ -9,6 +9,7 @@ import { describe, expect } from "vite-plus/test";
 import * as Audit from "../../src/Audit.ts";
 import * as Product from "../../src/catalogue/Product.ts";
 import { fieldsOf } from "../../src/internal/copying.ts";
+import * as StockRecord from "../../src/inventory/StockRecord.ts";
 import * as BillOfMaterials from "../../src/manufacturing/BillOfMaterials.ts";
 import type * as Explosion from "../../src/manufacturing/Explosion.ts";
 import type * as LeadTime from "../../src/manufacturing/LeadTime.ts";
@@ -16,7 +17,7 @@ import * as Ordering from "../../src/manufacturing/internal/ordering.ts";
 import * as Routing from "../../src/manufacturing/Routing.ts";
 import * as WorkCentre from "../../src/manufacturing/WorkCentre.ts";
 import * as WorkOrder from "../../src/manufacturing/WorkOrder.ts";
-import { day, decimal, percent, quantity, show } from "../catalogue/fixtures.ts";
+import { day, decimal, money, percent, quantity, show } from "../catalogue/fixtures.ts";
 import { sampleOf } from "../provider.fixtures.ts";
 
 const idOf = (kind: number, last: number) =>
@@ -143,12 +144,17 @@ describe("the plan of an order", () => {
       // All of it comes when the work can be done, which is later than it is due.
       expect(
         Array.map(
-          Ordering.supplyOf(order, plan).lines,
-          ({ lineId, quantity: made, expectedOn }) => [lineId, show(made), expectedOn],
+          Ordering.supplyOf(order, plan, HashMap.make([table, money("82")])).lines,
+          ({ lineId, quantity: made, expectedOn, unitCost }) => [
+            lineId,
+            show(made),
+            expectedOn,
+            unitCost,
+          ],
         ),
       ).toEqual([
-        [order.id, "5 EA", "2026-07-08"],
-        [line(10), "2 EA", "2026-07-08"],
+        [order.id, "5 EA", "2026-07-08", money("82")],
+        [line(10), "2 EA", "2026-07-08", undefined],
       ]);
     }),
   );
@@ -222,6 +228,70 @@ describe("what may be ordered", () => {
         );
       expect(phantom(false)).toEqual(Option.none());
       expect(phantom(true)).toEqual(Option.some("manufacturing.phantom"));
+    }),
+  );
+});
+
+describe("what an order makes is to cost", () => {
+  it.effect("by its bill's batch, with what a by-product bears shared over all of it", () =>
+    Effect.gen(function* () {
+      const { productId } = yield* sampleOf(WorkOrder.ByProduct);
+      const bearing = (last: number, cost: string) => ({
+        variantId: variant(last),
+        productId,
+        quantity: quantity("1"),
+        cost: money(cost),
+      });
+      const leftOver = (last: number, amount: string) => ({
+        variantId: variant(last),
+        quantity: quantity(amount),
+      });
+      // Thirty by a bill for ten: three times what its two lines of offcuts bear, over nine.
+      const costs = Ordering.unitCostsOf(
+        { variantId: table, quantity: quantity("30") },
+        [leftOver(4, "4"), leftOver(4, "5"), leftOver(5, "1")],
+        quantity("10"),
+        { unitCost: money("82"), byProducts: [bearing(4, "2"), bearing(4, "1")] },
+      );
+      expect(Array.map([0, 4, 5], (each) => HashMap.get(costs, variant(each)))).toEqual([
+        Option.some(money("82")),
+        Option.some(money("1")),
+        // The roll-up says nothing of it.
+        Option.none(),
+      ]);
+    }),
+  );
+});
+
+describe("the life of an order", () => {
+  it.effect("is told by an event of each step, with what the order then says", () =>
+    Effect.gen(function* () {
+      const order = yield* sampleOf(WorkOrder.WorkOrder);
+      const plan = yield* sampleOf(WorkOrder.Plan);
+      const mark = yield* sampleOf(StockRecord.Mark);
+      const planned = Ordering.created(Ordering.revised(order, { status: "planned" }));
+      const moved = Ordering.updated(planned.next, { dueOn: day("2026-08-01") });
+      const released = Ordering.released(moved.next, plan, mark);
+      const cancelled = Ordering.cancelled(released.next, mark);
+      expect(
+        Array.map([planned, moved, released, cancelled], ({ next, events }) => [
+          next.status,
+          ...Array.map(
+            events,
+            (event) => event({ kind: WorkOrder.ENTITY, id: next.id, version: 1 }).type,
+          ),
+        ]),
+      ).toEqual([
+        ["planned", "manufacturing.work-order.created"],
+        ["planned", "manufacturing.work-order.updated"],
+        ["released", "manufacturing.work-order.released"],
+        ["cancelled", "manufacturing.work-order.cancelled"],
+      ]);
+      expect([cancelled.next.dueOn, cancelled.next.released, cancelled.next.cancelled]).toEqual([
+        "2026-08-01",
+        Option.some(mark),
+        Option.some(mark),
+      ]);
     }),
   );
 });

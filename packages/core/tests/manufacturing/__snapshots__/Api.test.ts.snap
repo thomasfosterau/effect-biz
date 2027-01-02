@@ -1425,6 +1425,9 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
         "type": "object",
       },
+      "ReportedMinutesEncoded": {
+        "type": "string",
+      },
       "RoutingDocument": {
         "additionalProperties": false,
         "properties": {
@@ -1749,6 +1752,22 @@ exports[`the contract > is this OpenAPI document 1`] = `
         },
         "maxItems": 200,
         "type": "array",
+      },
+      "StockCostAmountEncoded": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "type": "string",
+          },
+          "currency": {
+            "type": "string",
+          },
+        },
+        "required": [
+          "amount",
+          "currency",
+        ],
+        "type": "object",
       },
       "UnauthenticatedDocument": {
         "additionalProperties": false,
@@ -2380,6 +2399,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                     "type": "string",
                   },
+                  "completed": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                          },
+                          "by": {
+                            "type": "string",
+                          },
+                          "reason": {
+                            "anyOf": [
+                              {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              {
+                                "type": "null",
+                              },
+                            ],
+                          },
+                        },
+                        "required": [
+                          "at",
+                          "by",
+                          "reason",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "dueOn": {
                     "$ref": "#/components/schemas/CalendarDate_2",
                   },
@@ -2686,6 +2741,105 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                     "type": "string",
                   },
+                  "progress": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "byProducts": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "lineId": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                "quantity": {
+                                  "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                },
+                              },
+                              "required": [
+                                "lineId",
+                                "quantity",
+                              ],
+                              "type": "object",
+                            },
+                            "type": "array",
+                          },
+                          "components": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "lineId": {
+                                  "allOf": [
+                                    {
+                                      "pattern": "^[^A-Z]*$",
+                                    },
+                                  ],
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                  "type": "string",
+                                },
+                                "quantity": {
+                                  "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                },
+                              },
+                              "required": [
+                                "lineId",
+                                "quantity",
+                              ],
+                              "type": "object",
+                            },
+                            "type": "array",
+                          },
+                          "made": {
+                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                          },
+                          "operations": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "code": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                "minutes": {
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "code",
+                                "minutes",
+                              ],
+                              "type": "object",
+                            },
+                            "type": "array",
+                          },
+                          "scrapped": {
+                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                          },
+                        },
+                        "required": [
+                          "components",
+                          "operations",
+                          "made",
+                          "scrapped",
+                          "byProducts",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "quantity": {
                     "$ref": "#/components/schemas/MadeQuantityEncoded",
                   },
@@ -2749,6 +2903,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     "enum": [
                       "planned",
                       "released",
+                      "in-progress",
+                      "completed",
                       "cancelled",
                     ],
                     "type": "string",
@@ -2789,8 +2945,10 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "routingId",
                   "choices",
                   "plan",
+                  "progress",
                   "note",
                   "released",
+                  "completed",
                   "cancelled",
                   "extensions",
                 ],
@@ -12057,6 +12215,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "type": "string",
                               },
+                              "completed": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "type": "string",
+                                      },
+                                      "by": {
+                                        "type": "string",
+                                      },
+                                      "reason": {
+                                        "anyOf": [
+                                          {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          {
+                                            "type": "null",
+                                          },
+                                        ],
+                                      },
+                                    },
+                                    "required": [
+                                      "at",
+                                      "by",
+                                      "reason",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "dueOn": {
                                 "$ref": "#/components/schemas/CalendarDate_2",
                               },
@@ -12363,6 +12557,105 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "type": "string",
                               },
+                              "progress": {
+                                "anyOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "byProducts": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "lineId": {
+                                              "allOf": [
+                                                {
+                                                  "pattern": "^[^A-Z]*$",
+                                                },
+                                              ],
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                              "type": "string",
+                                            },
+                                            "quantity": {
+                                              "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                            },
+                                          },
+                                          "required": [
+                                            "lineId",
+                                            "quantity",
+                                          ],
+                                          "type": "object",
+                                        },
+                                        "type": "array",
+                                      },
+                                      "components": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "lineId": {
+                                              "allOf": [
+                                                {
+                                                  "pattern": "^[^A-Z]*$",
+                                                },
+                                              ],
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                              "type": "string",
+                                            },
+                                            "quantity": {
+                                              "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                            },
+                                          },
+                                          "required": [
+                                            "lineId",
+                                            "quantity",
+                                          ],
+                                          "type": "object",
+                                        },
+                                        "type": "array",
+                                      },
+                                      "made": {
+                                        "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                      },
+                                      "operations": {
+                                        "items": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "code": {
+                                              "minLength": 1,
+                                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                              "type": "string",
+                                            },
+                                            "minutes": {
+                                              "type": "string",
+                                            },
+                                          },
+                                          "required": [
+                                            "code",
+                                            "minutes",
+                                          ],
+                                          "type": "object",
+                                        },
+                                        "type": "array",
+                                      },
+                                      "scrapped": {
+                                        "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                      },
+                                    },
+                                    "required": [
+                                      "components",
+                                      "operations",
+                                      "made",
+                                      "scrapped",
+                                      "byProducts",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "quantity": {
                                 "$ref": "#/components/schemas/MadeQuantityEncoded",
                               },
@@ -12426,6 +12719,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                 "enum": [
                                   "planned",
                                   "released",
+                                  "in-progress",
+                                  "completed",
                                   "cancelled",
                                 ],
                                 "type": "string",
@@ -12466,8 +12761,10 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "routingId",
                               "choices",
                               "plan",
+                              "progress",
                               "note",
                               "released",
+                              "completed",
                               "cancelled",
                               "extensions",
                             ],
@@ -12889,6 +13186,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
                             },
+                            "completed": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "dueOn": {
                               "$ref": "#/components/schemas/CalendarDate_2",
                             },
@@ -13195,6 +13528,105 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
                             },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "byProducts": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "lineId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                        },
+                                        "required": [
+                                          "lineId",
+                                          "quantity",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "components": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "lineId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                        },
+                                        "required": [
+                                          "lineId",
+                                          "quantity",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "made": {
+                                      "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                    },
+                                    "operations": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "code": {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          "minutes": {
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "code",
+                                          "minutes",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "scrapped": {
+                                      "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "components",
+                                    "operations",
+                                    "made",
+                                    "scrapped",
+                                    "byProducts",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "quantity": {
                               "$ref": "#/components/schemas/MadeQuantityEncoded",
                             },
@@ -13258,6 +13690,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "enum": [
                                 "planned",
                                 "released",
+                                "in-progress",
+                                "completed",
                                 "cancelled",
                               ],
                               "type": "string",
@@ -13298,8 +13732,10 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "routingId",
                             "choices",
                             "plan",
+                            "progress",
                             "note",
                             "released",
+                            "completed",
                             "cancelled",
                             "extensions",
                           ],
@@ -13641,6 +14077,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
                             },
+                            "completed": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "dueOn": {
                               "$ref": "#/components/schemas/CalendarDate_2",
                             },
@@ -13947,6 +14419,105 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
                             },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "byProducts": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "lineId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                        },
+                                        "required": [
+                                          "lineId",
+                                          "quantity",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "components": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "lineId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                        },
+                                        "required": [
+                                          "lineId",
+                                          "quantity",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "made": {
+                                      "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                    },
+                                    "operations": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "code": {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          "minutes": {
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "code",
+                                          "minutes",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "scrapped": {
+                                      "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "components",
+                                    "operations",
+                                    "made",
+                                    "scrapped",
+                                    "byProducts",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "quantity": {
                               "$ref": "#/components/schemas/MadeQuantityEncoded",
                             },
@@ -14010,6 +14581,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "enum": [
                                 "planned",
                                 "released",
+                                "in-progress",
+                                "completed",
                                 "cancelled",
                               ],
                               "type": "string",
@@ -14050,8 +14623,10 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "routingId",
                             "choices",
                             "plan",
+                            "progress",
                             "note",
                             "released",
+                            "completed",
                             "cancelled",
                             "extensions",
                           ],
@@ -14486,6 +15061,42 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
                             },
+                            "completed": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "at": {
+                                      "type": "string",
+                                    },
+                                    "by": {
+                                      "type": "string",
+                                    },
+                                    "reason": {
+                                      "anyOf": [
+                                        {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        {
+                                          "type": "null",
+                                        },
+                                      ],
+                                    },
+                                  },
+                                  "required": [
+                                    "at",
+                                    "by",
+                                    "reason",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "dueOn": {
                               "$ref": "#/components/schemas/CalendarDate_2",
                             },
@@ -14792,6 +15403,105 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "type": "string",
                             },
+                            "progress": {
+                              "anyOf": [
+                                {
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "byProducts": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "lineId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                        },
+                                        "required": [
+                                          "lineId",
+                                          "quantity",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "components": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "lineId": {
+                                            "allOf": [
+                                              {
+                                                "pattern": "^[^A-Z]*$",
+                                              },
+                                            ],
+                                            "format": "uuid",
+                                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                            "type": "string",
+                                          },
+                                          "quantity": {
+                                            "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                          },
+                                        },
+                                        "required": [
+                                          "lineId",
+                                          "quantity",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "made": {
+                                      "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                    },
+                                    "operations": {
+                                      "items": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "code": {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          "minutes": {
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "code",
+                                          "minutes",
+                                        ],
+                                        "type": "object",
+                                      },
+                                      "type": "array",
+                                    },
+                                    "scrapped": {
+                                      "$ref": "#/components/schemas/_effect-biz_Quantity_QuantityEncoded",
+                                    },
+                                  },
+                                  "required": [
+                                    "components",
+                                    "operations",
+                                    "made",
+                                    "scrapped",
+                                    "byProducts",
+                                  ],
+                                  "type": "object",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "quantity": {
                               "$ref": "#/components/schemas/MadeQuantityEncoded",
                             },
@@ -14855,6 +15565,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "enum": [
                                 "planned",
                                 "released",
+                                "in-progress",
+                                "completed",
                                 "cancelled",
                               ],
                               "type": "string",
@@ -14895,8 +15607,10 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "routingId",
                             "choices",
                             "plan",
+                            "progress",
                             "note",
                             "released",
+                            "completed",
                             "cancelled",
                             "extensions",
                           ],
@@ -15310,6 +16024,717 @@ exports[`the contract > is this OpenAPI document 1`] = `
         ],
       },
     },
+    "/work-orders/{id}/complete": {
+      "post": {
+        "operationId": "work-orders.work-order.complete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDocument",
+                },
+              },
+            },
+            "description": "WorkOrderDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+    },
+    "/work-orders/{id}/consume": {
+      "post": {
+        "operationId": "work-orders.work-order.consume",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "lines": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "lineId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "locationId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "lotId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "$ref": "#/components/schemas/MadeQuantityEncoded",
+                            },
+                          },
+                          "required": [
+                            "lineId",
+                            "quantity",
+                          ],
+                          "type": "object",
+                        },
+                        "maxItems": 500,
+                        "minItems": 1,
+                        "type": "array",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDocument",
+                },
+              },
+            },
+            "description": "WorkOrderDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+    },
+    "/work-orders/{id}/produce": {
+      "post": {
+        "operationId": "work-orders.work-order.produce",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "byProducts": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "lineId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "locationId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "lot": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "code": {
+                                  "maxLength": 100,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                "expiresOn": {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                "manufacturedOn": {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                "supplierReference": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "code",
+                              ],
+                              "type": "object",
+                            },
+                            "lotId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "$ref": "#/components/schemas/MadeQuantityEncoded",
+                            },
+                            "unitCost": {
+                              "$ref": "#/components/schemas/StockCostAmountEncoded",
+                            },
+                          },
+                          "required": [
+                            "lineId",
+                            "quantity",
+                          ],
+                          "type": "object",
+                        },
+                        "maxItems": 500,
+                        "type": "array",
+                      },
+                      "lines": {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "locationId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "lot": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "code": {
+                                  "maxLength": 100,
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                "expiresOn": {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                "manufacturedOn": {
+                                  "$ref": "#/components/schemas/CalendarDate",
+                                },
+                                "supplierReference": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "code",
+                              ],
+                              "type": "object",
+                            },
+                            "lotId": {
+                              "allOf": [
+                                {
+                                  "pattern": "^[^A-Z]*$",
+                                },
+                              ],
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                              "type": "string",
+                            },
+                            "quantity": {
+                              "$ref": "#/components/schemas/MadeQuantityEncoded",
+                            },
+                            "unitCost": {
+                              "$ref": "#/components/schemas/StockCostAmountEncoded",
+                            },
+                          },
+                          "required": [
+                            "quantity",
+                          ],
+                          "type": "object",
+                        },
+                        "maxItems": 500,
+                        "type": "array",
+                      },
+                      "scrapped": {
+                        "$ref": "#/components/schemas/MadeQuantityEncoded",
+                      },
+                      "takesComponents": {
+                        "type": "boolean",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDocument",
+                },
+              },
+            },
+            "description": "WorkOrderDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+    },
     "/work-orders/{id}/release": {
       "post": {
         "operationId": "work-orders.work-order.release",
@@ -15346,6 +16771,188 @@ exports[`the contract > is this OpenAPI document 1`] = `
                       },
                     },
                     "required": [
+                      "version",
+                    ],
+                    "type": "object",
+                  },
+                },
+                "required": [
+                  "meta",
+                ],
+                "type": "object",
+              },
+            },
+          },
+          "required": true,
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderDocument",
+                },
+              },
+            },
+            "description": "WorkOrderDocument",
+          },
+          "400": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestEncoded",
+                },
+              },
+            },
+            "description": "BadRequest",
+          },
+          "401": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedDocument",
+                },
+              },
+            },
+            "description": "Unauthenticated",
+          },
+          "403": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenDocument",
+                },
+              },
+            },
+            "description": "Forbidden",
+          },
+          "404": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFoundDocument",
+                },
+              },
+            },
+            "description": "NotFound",
+          },
+          "406": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotAcceptableEncoded",
+                },
+              },
+            },
+            "description": "NotAcceptable",
+          },
+          "409": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ConcurrencyConflictDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/InvalidTransitionDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ConcurrencyConflict | InvalidTransition",
+          },
+          "415": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnsupportedMediaTypeEncoded",
+                },
+              },
+            },
+            "description": "UnsupportedMediaType",
+          },
+          "422": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrorDocument",
+                    },
+                    {
+                      "$ref": "#/components/schemas/BusinessRuleViolationDocument",
+                    },
+                  ],
+                },
+              },
+            },
+            "description": "ValidationError | BusinessRuleViolation",
+          },
+          "503": {
+            "content": {
+              "application/vnd.api+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnavailableDocument",
+                },
+              },
+            },
+            "description": "Unavailable",
+          },
+        },
+        "security": [],
+        "tags": [
+          "work-orders",
+        ],
+      },
+    },
+    "/work-orders/{id}/report": {
+      "post": {
+        "operationId": "work-orders.work-order.report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "allOf": [
+                {
+                  "pattern": "^[^A-Z]*$",
+                },
+              ],
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string",
+            },
+          },
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.api+json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "meta": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "minutes": {
+                        "$ref": "#/components/schemas/ReportedMinutesEncoded",
+                      },
+                      "operation": {
+                        "minLength": 1,
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "type": "string",
+                      },
+                      "version": {
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer",
+                      },
+                    },
+                    "required": [
+                      "operation",
+                      "minutes",
                       "version",
                     ],
                     "type": "object",

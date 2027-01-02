@@ -10,21 +10,26 @@ import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import * as Unit from "@thomasfosterau/effect-biz/catalogue/Unit";
 import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
 import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Arrivals from "@thomasfosterau/effect-biz/inventory/Arrivals";
 import type * as Location from "@thomasfosterau/effect-biz/inventory/Location";
 import * as Reservations from "@thomasfosterau/effect-biz/inventory/Reservations";
+import * as Stock from "@thomasfosterau/effect-biz/inventory/Stock";
+import type * as StockMove from "@thomasfosterau/effect-biz/inventory/StockMove";
 import * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouses";
 import type * as LeadTime from "@thomasfosterau/effect-biz/manufacturing/LeadTime";
-import { Ordering, Rules } from "@thomasfosterau/effect-biz/manufacturing/ProviderInternal";
+import { Doing, Ordering, Rules } from "@thomasfosterau/effect-biz/manufacturing/ProviderInternal";
 import * as WorkOrder from "@thomasfosterau/effect-biz/manufacturing/WorkOrder";
 import * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
+import type * as Money from "@thomasfosterau/effect-biz/Money";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
 import {
   changer,
   documents,
+  everyPage,
   expecting,
   fieldsOf,
   refuseIf,
@@ -34,7 +39,9 @@ import type * as Quantity from "@thomasfosterau/effect-biz/Quantity";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Array from "effect/Array";
+import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
+import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
 import { billsOfMaterials } from "./billsOfMaterials.js";
 import { routings } from "./routings.js";
@@ -56,6 +63,7 @@ const dependencies = Effect.all(
     warehouses: Warehouses.Warehouses,
     reservations: Reservations.Reservations,
     arrivals: Arrivals.Arrivals,
+    stock: Stock.Stock,
   },
   { concurrency: 1 },
 );
@@ -90,6 +98,9 @@ const inState = (
   command: string,
 ) => expecting(WorkOrder.ENTITY, order, allowed, command);
 
+/** The plan that an order was released with. */
+const planOf = ({ plan }: WorkOrder.WorkOrder) => Effect.orDie(Effect.fromOption(plan));
+
 const serviceOf = ({
   repository,
   bills,
@@ -105,6 +116,7 @@ const serviceOf = ({
   warehouses,
   reservations,
   arrivals,
+  stock,
 }: Effect.Success<typeof dependencies>): WorkOrders.Implementation => {
   const store = documents(WorkOrder.ENTITY, repository, recorder);
   const change = changer(store, companies, unitOfWork);
@@ -242,6 +254,103 @@ const serviceOf = ({
     };
   });
 
+  /**
+   * What one of each thing that an order makes is to cost; nothing when
+   * something that it takes has no cost.
+   */
+  const unitCostsFor = Effect.fnUntraced(function* (
+    { variantId, quantity, choices }: WorkOrder.WorkOrder,
+    { billOfMaterialsId, routingId, on, byProducts }: WorkOrder.Plan,
+  ) {
+    const rolled = yield* bills
+      .rollUpCost({
+        variantId,
+        on,
+        choices,
+        billOfMaterialsId,
+        ...(Option.isSome(routingId) && { routingId: routingId.value }),
+      })
+      .pipe(
+        Effect.asSome,
+        Effect.catchTag("BusinessRuleViolation", (error) =>
+          error.code === "manufacturing.no-cost" ? Effect.succeedNone : Effect.fail(error),
+        ),
+      );
+    if (Option.isNone(rolled)) return HashMap.empty<Product.VariantId, Money.Money>();
+    const bill = yield* bills.get(billOfMaterialsId);
+    const batch = yield* madeOf(variantId, bill.quantity);
+
+    return Ordering.unitCostsOf({ variantId, quantity }, byProducts, batch.quantity, rolled.value);
+  });
+
+  /** A quantity of something that a plan names, in its product's own unit. */
+  const inOwnUnit = Effect.fnUntraced(function* (
+    { variantId }: Pick<WorkOrder.Component, "variantId">,
+    quantity: Quantity.Quantity,
+  ) {
+    const found = yield* productsOf(products, [variantId]);
+    const product = yield* Effect.fromResult(Rules.productIn(found, variantId));
+
+    return yield* Effect.fromResult(
+      Unit.convert(yield* unitsIn(units), quantity, product.baseUnit, { packaging: product }),
+    );
+  });
+
+  /** The moves that take components for an order. */
+  const takingFor = Effect.fnUntraced(function* (
+    order: WorkOrder.WorkOrder,
+    wanted: ReadonlyArray<Doing.Wanted>,
+  ) {
+    if (!Array.some(wanted, ({ component }) => component.isStocked)) return [];
+    const { companyId, id: documentId } = order;
+    const promised = yield* everyPage((page) =>
+      reservations.find({ eq: { companyId, demand: "work-order", documentId } }, page),
+    ).pipe(asSystem("Reservations"));
+
+    return yield* Effect.fromResult(Doing.takingMoves(order, promised, wanted));
+  });
+
+  /** The moves that put what was made into stock. */
+  const makingFor = Effect.fnUntraced(function* (
+    order: WorkOrder.WorkOrder,
+    outputs: ReadonlyArray<Doing.Output>,
+  ) {
+    if (!Array.isReadonlyArrayNonEmpty(outputs)) return [];
+    const { companyId, id: documentId, warehouseId } = order;
+    const expected = yield* everyPage((page) =>
+      arrivals.find({ eq: { companyId, supply: "work-order", documentId } }, page),
+    ).pipe(asSystem("Arrivals"));
+    const { defaults } = yield* warehouses.get(warehouseId).pipe(asSystem("Warehouses"));
+
+    return Doing.makingMoves(order, expected, defaults.stock, outputs);
+  });
+
+  /** Gives up what is still reserved for an order, and expects nothing more of it. */
+  const freeStock = Effect.fnUntraced(function* ({ companyId, id }: WorkOrder.WorkOrder) {
+    const document = { companyId, documentId: id };
+    yield* reservations
+      .release({ ...document, demand: "work-order" })
+      .pipe(asSystem("Reservations"));
+    yield* arrivals
+      .expect({ ...document, supply: "work-order", lines: [] })
+      .pipe(asSystem("Arrivals"));
+  });
+
+  /** Posts what moves for an order, if anything does. */
+  const post = Effect.fnUntraced(function* (
+    { id, companyId }: WorkOrder.WorkOrder,
+    kind: StockMove.Kind,
+    lines: ReadonlyArray<StockMove.Line>,
+  ) {
+    if (!Array.isReadonlyArrayNonEmpty(lines)) return Option.none<StockMove.PostingId>();
+    yield* Effect.fromResult(Doing.checkMoves(lines));
+    const posting = yield* stock
+      .post({ companyId, kind, source: { kind: WorkOrder.ENTITY, id }, lines })
+      .pipe(asSystem("Stock"));
+
+    return Option.some(posting.id);
+  });
+
   return {
     create: Effect.fnUntraced(function* (input) {
       const id = yield* generate(WorkOrder.WorkOrderId);
@@ -275,8 +384,10 @@ const serviceOf = ({
                 status: "planned",
                 origin: given(input.origin),
                 plan: Option.none(),
+                progress: Option.none(),
                 note: given(input.note),
                 released: Option.none(),
+                completed: Option.none(),
                 cancelled: Option.none(),
                 extensions: yield* registry.validate(WorkOrder.ENTITY, input.extensions ?? {}),
                 audit: yield* Audit.created,
@@ -338,9 +449,128 @@ const serviceOf = ({
           yield* reservations
             .request(Ordering.demandOf(current, plan))
             .pipe(asSystem("Reservations"));
-          yield* arrivals.expect(Ordering.supplyOf(current, plan)).pipe(asSystem("Arrivals"));
+          yield* arrivals
+            .expect(Ordering.supplyOf(current, plan, yield* unitCostsFor(current, plan)))
+            .pipe(asSystem("Arrivals"));
 
           return Ordering.released(current, plan, {
+            ...(yield* Audit.stamp),
+            reason: Option.none(),
+          });
+        }),
+      );
+    }),
+    consume: Effect.fnUntraced(function* (id, { lines } = {}, version) {
+      return yield* change(store.load(id, version), (current) =>
+        Effect.gen(function* () {
+          yield* inState(current, ["released", "in-progress", "completed"], "consume");
+          const plan = yield* planOf(current);
+          const wanted = yield* lines === undefined
+            ? Effect.fromResult(Doing.restOf(current, plan))
+            : Effect.forEach(
+                lines,
+                Effect.fnUntraced(function* ({ lineId, quantity, lotId, locationId }) {
+                  const component = yield* Effect.fromResult(Doing.lineIn(plan.components, lineId));
+
+                  return {
+                    component,
+                    quantity: yield* inOwnUnit(component, quantity),
+                    lotId: given(lotId),
+                    locationId: given(locationId),
+                  };
+                }),
+                { concurrency: 1 },
+              );
+          const moves = yield* takingFor(current, wanted);
+
+          return Doing.consumed(current, wanted, yield* post(current, "production-consume", moves));
+        }),
+      );
+    }),
+    report: Effect.fnUntraced(function* (id, input, version) {
+      return yield* change(store.load(id, version), (current) =>
+        Effect.gen(function* () {
+          yield* inState(current, ["released", "in-progress", "completed"], "report");
+
+          return yield* Effect.fromResult(Doing.reported(current, yield* planOf(current), input));
+        }),
+      );
+    }),
+    produce: Effect.fnUntraced(function* (id, input, version) {
+      yield* Effect.fromResult(Doing.checkMade(input));
+      const { lines = [], byProducts = [], scrapped, takesComponents = false } = input;
+      return yield* change(store.load(id, version), (current) =>
+        Effect.gen(function* () {
+          yield* inState(current, ["released", "in-progress"], "produce");
+          const plan = yield* planOf(current);
+          const good = yield* Effect.forEach(
+            lines,
+            Effect.fnUntraced(function* (line) {
+              const { amount } = yield* inOwnUnit(current, line.quantity);
+
+              return { output: { ...line, lineId: id, variantId: current.variantId }, amount };
+            }),
+            { concurrency: 1 },
+          );
+          const others = yield* Effect.forEach(
+            byProducts,
+            Effect.fnUntraced(function* (line) {
+              const byProduct = yield* Effect.fromResult(
+                Doing.lineIn(plan.byProducts, line.lineId),
+              );
+
+              return {
+                byProduct,
+                output: { ...line, variantId: byProduct.variantId },
+                quantity: yield* inOwnUnit(byProduct, line.quantity),
+              };
+            }),
+            { concurrency: 1 },
+          );
+          const bad =
+            scrapped === undefined ? Decimal.zero : (yield* inOwnUnit(current, scrapped)).amount;
+          const made = BigDecimal.sumAll(Array.map(good, ({ amount }) => amount));
+          const wanted = takesComponents
+            ? yield* Effect.fromResult(
+                Doing.usedBy(yield* unitsIn(units), current, plan, BigDecimal.sum(made, bad)),
+              )
+            : [];
+          const outputs = [
+            ...(plan.isStocked ? Array.map(good, ({ output }) => output) : []),
+            ...Array.map(
+              Array.filter(others, ({ byProduct }) => byProduct.isStocked),
+              ({ output }) => output,
+            ),
+          ];
+          const moves = [
+            ...(yield* takingFor(current, wanted)),
+            ...(yield* makingFor(current, outputs)),
+          ];
+
+          return Doing.produced(
+            current,
+            {
+              good: made,
+              scrapped: bad,
+              byProducts: Array.map(others, ({ byProduct, quantity }) => ({
+                lineId: byProduct.id,
+                variantId: byProduct.variantId,
+                quantity,
+              })),
+              wanted,
+            },
+            yield* post(current, "production-output", moves),
+          );
+        }),
+      );
+    }),
+    complete: Effect.fnUntraced(function* (id, version) {
+      return yield* change(store.load(id, version), (current) =>
+        Effect.gen(function* () {
+          yield* inState(current, ["in-progress"], "complete");
+          yield* freeStock(current);
+
+          return Doing.completed(current, {
             ...(yield* Audit.stamp),
             reason: Option.none(),
           });
@@ -351,15 +581,7 @@ const serviceOf = ({
       return yield* change(store.load(id, version), (current) =>
         Effect.gen(function* () {
           yield* inState(current, ["planned", "released"], "cancel");
-          if (current.status === "released") {
-            const document = { companyId: current.companyId, documentId: id };
-            yield* reservations
-              .release({ ...document, demand: "work-order" })
-              .pipe(asSystem("Reservations"));
-            yield* arrivals
-              .expect({ ...document, supply: "work-order", lines: [] })
-              .pipe(asSystem("Arrivals"));
-          }
+          if (current.status === "released") yield* freeStock(current);
 
           return Ordering.cancelled(current, {
             ...(yield* Audit.stamp),

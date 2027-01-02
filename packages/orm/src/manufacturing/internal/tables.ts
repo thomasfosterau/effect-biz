@@ -125,8 +125,15 @@ const declareRoutings = (declare: Tables.Declare) => {
   };
 };
 
-const declareWorkOrders = (declare: Tables.Declare) => {
-  const mark = () => declare.json(StockRecord.Mark).nullable();
+const mark = (declare: Tables.Declare) => declare.json(StockRecord.Mark).nullable();
+
+/** What is kept of the work that was done for an order. */
+const declareWork = (declare: Tables.Declare) => ({
+  progress: declare.json(WorkOrder.Progress).nullable(),
+  completed: mark(declare),
+});
+
+const declareWorkOrders = <Added extends object>(declare: Tables.Declare, added: Added) => {
   const workOrders = declare.entity("manufacturing_work_orders", WorkOrder.WorkOrderId, {
     companyId: declare.id(orderFields.companyId),
     number: declare.text(orderFields.number),
@@ -143,9 +150,10 @@ const declareWorkOrders = (declare: Tables.Declare) => {
     choices: declare.json(orderFields.choices),
     plan: declare.json(WorkOrder.Plan).nullable(),
     note: declare.text(BillOfMaterials.Text).nullable(),
-    released: mark(),
-    cancelled: mark(),
+    released: mark(declare),
+    cancelled: mark(declare),
     extensions: declare.json(orderFields.extensions),
+    ...added,
   });
   return {
     workOrders,
@@ -179,7 +187,12 @@ const second = Tables.make((declare) => {
 });
 
 const third = Tables.make((declare) => {
-  const { workOrders, indexes } = declareWorkOrders(declare);
+  const { workOrders, indexes } = declareWorkOrders(declare, {});
+  return [workOrders, ...indexes];
+});
+
+const fourth = Tables.make((declare) => {
+  const { workOrders, indexes } = declareWorkOrders(declare, declareWork(declare));
   return [workOrders, ...indexes];
 });
 
@@ -189,7 +202,7 @@ const upToSecond = Effect.zipWith(first, second, (before, added) => [...before, 
 export const tables = Tables.make((declare) => {
   const { boms, uses } = declareBills(declare);
   const { workCentres, routings, routingCentres } = declareRoutings(declare);
-  const { workOrders } = declareWorkOrders(declare);
+  const { workOrders } = declareWorkOrders(declare, declareWork(declare));
   return { boms, uses, workCentres, routings, routingCentres, workOrders };
 });
 
@@ -203,6 +216,10 @@ export const module = Migrations.make({
     {
       id: "0003_create_work_orders",
       declared: Effect.zipWith(upToSecond, third, (before, added) => [...before, ...added]),
+    },
+    {
+      id: "0004_add_work_done",
+      declared: Effect.zipWith(upToSecond, fourth, (before, added) => [...before, ...added]),
     },
   ],
 });
