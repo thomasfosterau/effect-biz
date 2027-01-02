@@ -120,6 +120,9 @@ layer(writing("sqlite"))("the migrations of payables on SQLite and D1", (it) => 
           [
             "ALTER TABLE "effect_biz_payables" ADD COLUMN "disputed" text",
           ],
+          [
+            "ALTER TABLE "effect_biz_payables" ADD COLUMN "account_category" text",
+          ],
         ]
       `);
     }),
@@ -239,6 +242,9 @@ layer(writing("postgres"))("the migrations of payables on Postgres", (it) => {
           ],
           [
             "ALTER TABLE "effect_biz_payables" ADD COLUMN "disputed" jsonb",
+          ],
+          [
+            "ALTER TABLE "effect_biz_payables" ADD COLUMN "account_category" text",
           ],
         ]
       `);

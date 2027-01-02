@@ -62,6 +62,7 @@ const record = Effect.fnUntraced(function* (billId: Bill.BillId) {
       kind: bill.kind === "bill" ? "owed" : "credit",
       number: bill.number,
       reference: bill.supplierNumber,
+      accountCategory: bill.accountCategory,
       date: bill.date,
     },
     due,

@@ -136,18 +136,32 @@ const added = Tables.make((declare) => {
 /** What the first three versions declare. */
 const batched = Effect.zipWith(first, added, (before, now) => ({ ...before, ...now }));
 
-const disputable = Tables.make((declare) =>
-  declare.entity("payables", Payable.PayableId, {
-    ...payableColumnsInBatches(declare),
-    disputed: declare.json(Payable.Dispute).nullable(),
-  }),
+/** The columns of payables in the fourth version, which never change either. */
+const payableColumnsWithDisputes = (declare: Tables.Declare) => ({
+  ...payableColumnsInBatches(declare),
+  disputed: declare.json(Payable.Dispute).nullable(),
+});
+
+/** What the fourth version declares, which never changes. */
+const disputable = Effect.zipWith(
+  batched,
+  Tables.make((declare) =>
+    declare.entity("payables", Payable.PayableId, payableColumnsWithDisputes(declare)),
+  ),
+  (before, payables) => ({ ...before, payables }),
 );
 
 /** The tables as they are now, for the repositories. */
-export const tables = Effect.zipWith(batched, disputable, (before, payables) => ({
-  ...before,
-  payables,
-}));
+export const tables = Effect.zipWith(
+  batched,
+  Tables.make((declare) =>
+    declare.entity("payables", Payable.PayableId, {
+      ...payableColumnsWithDisputes(declare),
+      accountCategory: declare.text(Payable.Text).nullable(),
+    }),
+  ),
+  (before, payables) => ({ ...before, payables }),
+);
 
 /** What the first version declares. */
 const owed = ({
@@ -187,6 +201,7 @@ export const module = Migrations.make({
       declared: Effect.map(first, (declared) => [...owed(declared), ...accounted(declared)]),
     },
     { id: "0003_create_payment_batches", declared: Effect.map(batched, paid) },
-    { id: "0004_add_payable_disputes", declared: Effect.map(tables, paid) },
+    { id: "0004_add_payable_disputes", declared: Effect.map(disputable, paid) },
+    { id: "0005_add_account_category", declared: Effect.map(tables, paid) },
   ],
 });

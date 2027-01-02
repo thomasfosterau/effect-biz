@@ -20,6 +20,8 @@ import * as PaymentBatches from "@thomasfosterau/effect-biz/payables/PaymentBatc
 import * as PayeeAccount from "@thomasfosterau/effect-biz/payables/PayeeAccount";
 import * as PayeeAccountEvent from "@thomasfosterau/effect-biz/payables/PayeeAccountEvent";
 import * as PayeeAccounts from "@thomasfosterau/effect-biz/payables/PayeeAccounts";
+import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as PaymentTermService from "@thomasfosterau/effect-biz/payment-terms/PaymentTerms";
 import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseOrders";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
@@ -792,15 +794,27 @@ export const payablesSuite = <E>({ name, database, guard }: On<E>): void =>
     it.effect("is in credit with a supplier whose bill is voided after it was paid", (ctx) =>
       Effect.gen(function* () {
         yield* guard(ctx);
-        const { payeeId, bills } = yield* newPayee({ "INV-1": "100" });
+        const { payeeId } = yield* newPayee({});
+        const profiles = yield* Profiles.Profiles;
+        const companyId = yield* Tenancy.currentCompany;
+        yield* profiles.setSupplierProfile(companyId, payeeId, {
+          accountCategory: "related-party",
+        });
+        const bill = yield* approve(payeeId, "INV-1", "100");
+        yield* profiles.setSupplierProfile(companyId, payeeId, {});
+        yield* follow;
         const batches = yield* PaymentBatches.PaymentBatches;
         const batch = yield* payAll(payeeId);
         yield* batches.submit(batch.id);
         yield* batches.export(batch.id);
         yield* batches.confirm(batch.id);
-        yield* Bills.Bills.use((service) => service.void(first(bills).id));
+        yield* Bills.Bills.use((service) => service.void(bill.id));
         yield* follow;
         expect(yield* statusesOf(payeeId)).toEqual(["INV-1 cancelled 0 AUD", "INV-1 open 100 AUD"]);
+        // Both are on the account that the bill was.
+        expect(Array.map(yield* owedTo(payeeId), ({ accountCategory }) => accountCategory)).toEqual(
+          Array.makeBy(2, () => Option.some("related-party")),
+        );
         expect(yield* ageing({ asAt: day("2026-07-20"), bands: [30] })).toEqual([
           ["0 AUD", "-100 AUD", "0 AUD", "-100 AUD"],
         ]);

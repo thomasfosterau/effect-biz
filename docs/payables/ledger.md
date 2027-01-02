@@ -52,6 +52,6 @@ What is taken off is at the rate of the document, which is what was posted when 
 
 A payment that was rejected has no journal. One that came back is taken back whole, the exchange difference too, on that day.
 
-A rule for what was owed may depend on the kind of document, `Bill`, and one for the bank on `PaymentBatch`. What was paid of a bill that was voided since is posted as that bill was.
+A rule for what was owed may depend on the kind of document, `Bill`, and on what the supplier is in the accounts (`partyCategory`), which is as it was when the bill was approved, so that a payment comes off the account that the bill is on. One for the bank may depend on `PaymentBatch`. What was paid of a bill that was voided since is posted as that bill was.
 
 Confirming does not ask the ledger first. When a purpose has no account the posting fails (`ledger.account-mapping-missing`), and waits to be [sent again](../ledger/README.md#when-a-posting-does-not-arrive) once it has one. No period closes meanwhile.

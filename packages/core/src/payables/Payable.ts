@@ -152,6 +152,8 @@ export class Payable extends Schema.Class<Payable, { readonly brand: unique symb
   number: Text,
   /** What a payment of it quotes: the payee's own number for the document. */
   reference: Text,
+  /** What the payee is in the company's accounts, as the document had it, for the account it is owed on. */
+  accountCategory: Schema.OptionFromNullOr(Text),
   /** The currency it is to be paid in. */
   currency: Currency.CurrencyCode,
   /** What it came to when it was recorded: above zero, of a credit too. */

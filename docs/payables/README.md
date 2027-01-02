@@ -102,7 +102,7 @@ export const reimburse = ({ id, number, payeeId, amount }: Claim) =>
 - **A document is owed once.** Recording it again gives the payables there are, so an event that is delivered twice does no harm.
 - **`cancel`** says that it was taken back. What was paid of it by then is a credit of the payee's. A document that is not recorded yet is `NotFound`: try again later.
 - **It takes `payable:record`**, which nobody needs but the system principal of such a subscriber, and is not on the web APIs.
-- **Nothing here posts what is owed**: whatever owes it does, and the host says where to with [`postPayments`](ledger.md).
+- **Nothing here posts what is owed**: whatever owes it does, and the host says where to with [`postPayments`](ledger.md). Where the account depends on what the payee is in the accounts, give the same `accountCategory` here.
 
 ## Ageing
 

@@ -205,7 +205,7 @@ export const tables = Tables.make((declare) => {
 });
 
 /** The indexes as they have been since the third version. */
-const indexes = Effect.map(Effect.all([first, second, third], { concurrency: 1 }), (versions) =>
+const everyIndex = Effect.map(Effect.all([first, second, third], { concurrency: 1 }), (versions) =>
   Array.flatMap(versions, (each) => each.indexes),
 );
 
@@ -217,11 +217,15 @@ const declaredBy = <E, R>(
     R
   >,
 ) =>
-  Effect.zipWith(now, indexes, ({ invoices, creditNotes }, all): ReadonlyArray<Tables.Declared> => [
-    invoices,
-    creditNotes,
-    ...all,
-  ]);
+  Effect.zipWith(
+    now,
+    everyIndex,
+    ({ invoices, creditNotes }, all): ReadonlyArray<Tables.Declared> => [
+      invoices,
+      creditNotes,
+      ...all,
+    ],
+  );
 
 /** The migrations that make them. */
 export const module = Migrations.make({

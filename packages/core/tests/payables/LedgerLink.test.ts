@@ -45,8 +45,14 @@ const bill = Payable.PayableId.make(idOf("01"));
 /** What was paid of a bill that was voided, which is for that payable. */
 const counter = Payable.PayableId.make(idOf("02"));
 const wages = Payable.PayableId.make(idOf("03"));
-const documents: Readonly<Record<string, EntityRef.EntityRef>> = {
+const related = Payable.PayableId.make(idOf("04"));
+const documents: Readonly<Record<string, EntityRef.EntityRef & Partial<Payable.Payable>>> = {
   [bill]: { entityKind: "Bill", entityId: idOf("f1") },
+  [related]: {
+    entityKind: "Bill",
+    entityId: idOf("f4"),
+    accountCategory: Option.some("related-party"),
+  },
   [counter]: { entityKind: Payable.ENTITY, entityId: bill },
   [wages]: { entityKind: "Payslip", entityId: idOf("f3") },
 };
@@ -225,6 +231,29 @@ layer(services, { buildPerTest: true })("a payment in the ledger", (it) => {
           "bills.payable": "130",
           "payables.bank": "-128",
           "exchange.gain": "-2",
+        });
+      }),
+    ),
+  );
+
+  it.effect("comes off the account of what the payee is, and the rest off the other", () =>
+    inCompany(
+      Effect.gen(function* () {
+        yield* mapAccounts();
+        const { id: accountId } = yield* newAccount("related", "liability");
+        yield* AccountMappings.AccountMappings.use((mappings) =>
+          mappings.set({
+            rules: [{ purpose: billed, when: { partyCategory: "related-party" }, accountId }],
+          }),
+        );
+        const { batch } = yield* batchOf("128", [
+          { payableId: related, amount: "50", base: "80" },
+          { payableId: bill, amount: "30", base: "48" },
+        ]);
+        expect(yield* after(PaymentBatchEvent.Completed, completedOf(batch))).toEqual({
+          related: "80",
+          "bills.payable": "48",
+          "payables.bank": "-128",
         });
       }),
     ),

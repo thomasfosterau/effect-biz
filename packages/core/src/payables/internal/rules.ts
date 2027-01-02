@@ -340,7 +340,14 @@ export const countering = (
   fields: Pick<Fields, "id" | "instalment" | "audit">,
 ): Decided<Payable.Payable> =>
   recorded({
-    ...Struct.pick(payable, ["companyId", "payeeId", "number", "reference", "currency"]),
+    ...Struct.pick(payable, [
+      "companyId",
+      "payeeId",
+      "number",
+      "reference",
+      "accountCategory",
+      "currency",
+    ]),
     ...fields,
     ...counter,
     entityKind: Payable.ENTITY,
