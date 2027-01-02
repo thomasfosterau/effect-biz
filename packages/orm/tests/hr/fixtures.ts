@@ -27,7 +27,7 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import { inCompanyWith } from "../../../core/tests/sales/fixtures.ts";
+import { inCompanyWith } from "../sales/fixtures.ts";
 import * as Hr from "../../src/hr/Hr.ts";
 import * as OrgChart from "../../src/hr/OrgChart.ts";
 import type { Database } from "../databases.ts";

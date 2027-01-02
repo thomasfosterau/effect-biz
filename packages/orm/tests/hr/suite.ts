@@ -18,12 +18,7 @@ import * as O from "effect/Order";
 import * as Result from "effect/Result";
 import * as TestClock from "effect/testing/TestClock";
 import { expect } from "vite-plus/test";
-import {
-  handleAll,
-  inCompanyWith,
-  refusalOf,
-  takeEvents,
-} from "../../../core/tests/sales/fixtures.ts";
+import { handleAll, inCompanyWith, refusalOf, takeEvents } from "../sales/fixtures.ts";
 import * as HrSubscriber from "../../src/hr/HrSubscriber.ts";
 import type { On } from "../databases.ts";
 import {

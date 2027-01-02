@@ -11,13 +11,13 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
-import * as Invoicing from "../../src/sales/Invoicing.ts";
-import * as Quotations from "../../src/sales/Quotations.ts";
-import type * as SalesOrder from "../../src/sales/SalesOrder.ts";
-import * as SalesOrders from "../../src/sales/SalesOrders.ts";
-import * as SalesReturn from "../../src/sales/SalesReturn.ts";
-import * as SalesReturnEvent from "../../src/sales/SalesReturnEvent.ts";
-import * as SalesReturns from "../../src/sales/SalesReturns.ts";
+import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
+import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
+import type * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
+import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
+import * as SalesReturnEvent from "@thomasfosterau/effect-biz/sales/SalesReturnEvent";
+import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as SalesSubscriber from "../../src/sales/SalesSubscriber.ts";
 import {
   amountOf,

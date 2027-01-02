@@ -196,6 +196,18 @@
       "types": "./dist/purchasing/ReplenishmentRunner.d.ts",
       "default": "./dist/purchasing/ReplenishmentRunner.js"
     },
+    "./sales/CustomerOrders": {
+      "types": "./dist/sales/CustomerOrders.d.ts",
+      "default": "./dist/sales/CustomerOrders.js"
+    },
+    "./sales/Sales": {
+      "types": "./dist/sales/Sales.d.ts",
+      "default": "./dist/sales/Sales.js"
+    },
+    "./sales/SalesSubscriber": {
+      "types": "./dist/sales/SalesSubscriber.d.ts",
+      "default": "./dist/sales/SalesSubscriber.js"
+    },
     "./service/Service": {
       "types": "./dist/service/Service.d.ts",
       "default": "./dist/service/Service.js"

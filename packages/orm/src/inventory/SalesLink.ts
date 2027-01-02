@@ -28,13 +28,13 @@ import { happened } from "@thomasfosterau/effect-biz/ProviderInternal";
 import * as SalesLine from "@thomasfosterau/effect-biz/sales/Line";
 import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
-import * as SalesOrderRepository from "@thomasfosterau/effect-biz/sales/SalesOrderRepository";
 import type * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
 import * as SalesReturnEvent from "@thomasfosterau/effect-biz/sales/SalesReturnEvent";
-import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscriber";
+import * as SalesSubscriber from "../sales/SalesSubscriber.js";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import { InventoryStores, type InventoryNeeds } from "./internal/stores.js";
+import { SalesStores, type WithoutSales } from "../sales/internal/stores.js";
 import * as Array from "effect/Array";
 import * as BigDecimal from "effect/BigDecimal";
 import * as Effect from "effect/Effect";
@@ -61,7 +61,7 @@ const recipientOf = ({ shipTo }: SalesOrder.SalesOrder) => ({
 
 const reserving = Effect.all(
   {
-    orders: Effect.service(SalesOrderRepository.SalesOrderRepository),
+    orders: SalesStores.from("orders"),
     products: Effect.service(ProductRepository.ProductRepository),
     books: bookkeeping,
     warehouseOf: warehouseFinder,
@@ -97,7 +97,7 @@ const reserving = Effect.all(
 export const reserveOrders: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<InventoryNeeds<typeof reserving>>
+  Subscriber.Requirements<WithoutSales<InventoryNeeds<typeof reserving>>>
 > = Subscriber.make(
   "inventory.reserve-orders",
   [
@@ -163,7 +163,7 @@ export const reserveOrders: Effect.Effect<
         () => Effect.void,
       );
     }),
-).pipe(InventoryStores.provide);
+).pipe(InventoryStores.provide, SalesStores.provide);
 
 type Recorder = ReturnType<typeof SalesSubscriber.recordFulfilment>;
 
@@ -231,7 +231,7 @@ export const recordDeliveries: Recorder = SalesSubscriber.recordFulfilment(
 
 const returning = Effect.all(
   {
-    orders: Effect.service(SalesOrderRepository.SalesOrderRepository),
+    orders: SalesStores.from("orders"),
     warehouseOf: warehouseFinder,
     receiving,
   },
@@ -254,7 +254,7 @@ const outcomeOf = (disposition: SalesReturn.Disposition): StockReceipt.Outcome =
 export const receiveReturns: Effect.Effect<
   Subscriber.Subscriber,
   never,
-  Subscriber.Requirements<InventoryNeeds<typeof returning>>
+  Subscriber.Requirements<WithoutSales<InventoryNeeds<typeof returning>>>
 > = Subscriber.make(
   "inventory.receive-returns",
   [SalesReturnEvent.Received],
@@ -325,16 +325,16 @@ export const receiveReturns: Effect.Effect<
         )
         .pipe(Tenancy.withCompany(companyId));
     }),
-).pipe(InventoryStores.provide);
+).pipe(InventoryStores.provide, SalesStores.provide);
 
 /** Reads where the goods of a sales order go off the order itself, for shipments of it. */
 export const layerShippingAddresses: Layer.Layer<
   ShippingAddresses.ShippingAddresses,
   never,
-  SalesOrderRepository.SalesOrderRepository
+  WithoutSales<never>
 > = Layer.effect(
   ShippingAddresses.ShippingAddresses,
-  Effect.map(SalesOrderRepository.SalesOrderRepository, (orders) =>
+  Effect.map(SalesStores.from("orders"), (orders) =>
     ShippingAddresses.ShippingAddresses.of({
       shipTo: (documentId) =>
         Option.match(orderNamed(documentId), {
@@ -346,4 +346,4 @@ export const layerShippingAddresses: Layer.Layer<
         }),
     }),
   ),
-);
+).pipe(Layer.provide(SalesStores.layer));

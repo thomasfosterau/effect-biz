@@ -33,7 +33,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import { expect } from "vite-plus/test";
-import * as Sales from "../../../core/tests/sales/fixtures.ts";
+import * as Sales from "../sales/fixtures.ts";
 import * as BillStorage from "../../src/bills/Bills.ts";
 import * as InventoryLink from "../../src/bills/InventoryLink.ts";
 import * as PurchasingLink from "../../src/inventory/PurchasingLink.ts";

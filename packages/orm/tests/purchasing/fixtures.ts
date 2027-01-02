@@ -26,9 +26,7 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import type * as Party from "@thomasfosterau/effect-biz/party/Party";
 import type * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
-import type * as SalesOrderRepository from "@thomasfosterau/effect-biz/sales/SalesOrderRepository";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
-import type * as QuotationRepository from "@thomasfosterau/effect-biz/sales/QuotationRepository";
 import type * as Account from "@thomasfosterau/effect-biz/workflow/Account";
 import * as ApprovalPolicies from "@thomasfosterau/effect-biz/workflow/ApprovalPolicies";
 import type * as ApprovalPolicy from "@thomasfosterau/effect-biz/workflow/ApprovalPolicy";
@@ -57,7 +55,8 @@ import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
 import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import type * as SqlClient from "effect/sql/SqlClient";
 import * as Catalogue from "../../../core/tests/catalogue/fixtures.ts";
-import * as Sales from "../../../core/tests/sales/fixtures.ts";
+import * as Sales from "../sales/fixtures.ts";
+import * as SalesStorage from "../../src/sales/Sales.ts";
 
 export {
   AUD,
@@ -70,7 +69,7 @@ export {
   show,
   unit,
 } from "../../../core/tests/catalogue/fixtures.ts";
-export { amountOf, handleAll, refusalOf, takeEvents } from "../../../core/tests/sales/fixtures.ts";
+export { amountOf, handleAll, refusalOf, takeEvents } from "../sales/fixtures.ts";
 const { AUD, decimal, money } = Catalogue;
 
 /** An extension of the host's. */
@@ -157,8 +156,6 @@ export type Stores =
   | Company.CompanyRepository
   | NumberSequence.NumberSequences
   | NumberSequence.SequenceDefinitions
-  | QuotationRepository.QuotationRepository
-  | SalesOrderRepository.SalesOrderRepository
   | ApprovalPolicyRepository.ApprovalPolicyRepository
   | ApprovalRequestRepository.ApprovalRequestRepository
   | DelegationRepository.DelegationRepository
@@ -175,7 +172,7 @@ export const servicesWith = <Others, E>(
   more: typeof catalogues,
   others: ReadonlyArray<Auth.Policy.DeclarativePolicy> = [],
 ) =>
-  Layer.mergeAll(Purchasing.layer, SalesOrders.layer).pipe(
+  Layer.merge(Purchasing.layer, SalesStorage.layer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         Units.layer,

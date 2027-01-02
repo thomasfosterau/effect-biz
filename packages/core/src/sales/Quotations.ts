@@ -3,8 +3,8 @@
  * and takes them from a draft to an answer.
  *
  * Each command validates its input, asks effect-auth's `Authorizer` (one of
- * {@link actions}), and commits its change and its event (`./QuotationEvent`)
- * in one unit of work. `SalesOrders.createFromQuotation` turns an accepted one
+ * {@link actions}), and has the provider make its change and record its event
+ * (`./QuotationEvent`) as one. `SalesOrders.createFromQuotation` turns an accepted one
  * into an order.
  *
  * See {@link Quotations} for an example.
@@ -13,42 +13,18 @@
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
-import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
 import type * as BizError from "../BizError.js";
-import * as CalendarDate from "../CalendarDate.js";
-import * as Company from "../Company.js";
-import type * as DomainEvent from "../DomainEvent.js";
-import * as EventRecorder from "../EventRecorder.js";
-import * as NumberSequence from "../NumberSequence.js";
+import { authorizing, validated } from "../internal/service.js";
 import type * as Page from "../Page.js";
 import type * as Parties from "../party/Parties.js";
-import * as Tenancy from "../Tenancy.js";
-import * as UnitOfWork from "../UnitOfWork.js";
-import * as ApprovalGate from "./ApprovalGate.js";
+import type * as Tenancy from "../Tenancy.js";
 import * as Documents from "./internal/documents.js";
-import {
-  authorizing,
-  type Decided,
-  documents,
-  everyPage,
-  expecting,
-  happened,
-  todayAt,
-  validated,
-} from "../internal/service.js";
-import { violation } from "./internal/service.js";
 import * as Line from "./Line.js";
 import * as Quotation from "./Quotation.js";
-import * as QuotationEvent from "./QuotationEvent.js";
-import * as QuotationRepository from "./QuotationRepository.js";
-import * as SalesSettings from "./SalesSettings.js";
-import { fieldsOf } from "../internal/copying.js";
 
 const verbs = [
   "create",
@@ -102,7 +78,7 @@ export interface Service {
   ) => Effect.Effect<Quotation.Quotation, ReadError, Parties.CallContext>;
   /** One page of the tenant's that match. */
   readonly find: (
-    query: QuotationRepository.QuotationQuery,
+    query: Quotation.QuotationQuery,
     request?: Page.Request,
   ) => Effect.Effect<
     Page.Page<Quotation.Quotation>,
@@ -181,349 +157,91 @@ export class Quotations extends Context.Service<Quotations, Service>()(
   "@effect-biz/sales/Quotations/Quotations",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    repository: Effect.service(QuotationRepository.QuotationRepository),
-    drafts: Documents.make(Quotation.ENTITY),
-    companies: Effect.service(Company.CompanyRepository),
-    numbers: Effect.service(NumberSequence.NumberSequences),
-    gate: Effect.service(ApprovalGate.ApprovalGate),
-    settings: Effect.service(SalesSettings.SalesSettings),
-    unitOfWork: Effect.service(UnitOfWork.UnitOfWork),
-    recorder: Effect.service(EventRecorder.EventRecorder),
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-  },
-  { concurrency: 1 },
-);
+/**
+ * What a provider writes of {@link Quotations}. It keeps the caller's permission in
+ * its signature, as it reads parties and prices in the caller's name.
+ */
+export type Implementation = Service;
 
-const mark = (reason: Option.Option<string> = Option.none()) =>
-  Effect.map(Audit.stamp, (stamp) => Option.some({ ...stamp, reason }));
-
-/** Refuses a quotation whose last day has passed. */
-const checkValid = (quotation: Quotation.Quotation, company: Company.Company) =>
-  Effect.flatMap(todayAt(company), (today) =>
-    Quotation.isExpired(quotation, today)
-      ? Effect.fail(
-          violation("quotation-expired", "The quotation's last day has passed", {
-            validUntil: quotation.validUntil,
-          }),
-        )
-      : Effect.void,
-  );
-
-const serviceOf = ({
-  repository,
-  drafts,
-  companies,
-  numbers,
-  gate,
-  settings,
-  unitOfWork,
-  recorder,
-  authorizer,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-  const store = documents(Quotation.ENTITY, repository, recorder);
-
-  const namedOf = QuotationEvent.payloadOf;
-
-  /** Stores what is decided of a quotation that `load` reads, and records what happened. */
-  const change = <E, R>(
-    load: ReturnType<typeof store.load>,
-    decide: (
-      current: Quotation.Quotation,
-      company: Company.Company,
-    ) => Effect.Effect<Decided<Quotation.Quotation>, E, R>,
-  ) =>
-    UnitOfWork.within(
-      unitOfWork,
-      Effect.gen(function* () {
-        const current = yield* load;
-        const company = yield* companies.get(current.companyId);
-        return yield* Effect.flatMap(decide(current, company), (decided) =>
-          store.save(current, decided),
-        ).pipe(Tenancy.withCompany(current.companyId));
-      }),
-    );
-
-  const decided = (
-    current: Quotation.Quotation,
-    changes: Partial<Quotation.Quotation>,
-    event: DomainEvent.DomainEvent<string, ReturnType<typeof namedOf>, unknown>,
-  ): Decided<Quotation.Quotation> => {
-    const next = new Quotation.Quotation({ ...fieldsOf(current), ...changes });
-    return { next, events: [happened(event, namedOf(next))] };
-  };
-
-  /** Changes a draft. */
-  const edit = <E, R>(
-    load: ReturnType<typeof store.load>,
-    command: string,
-    changesOf: (
-      current: Quotation.Quotation,
-      company: Company.Company,
-    ) => Effect.Effect<Partial<Quotation.Quotation>, E, R>,
-  ) =>
-    change(load, (current, company) =>
-      expecting(Quotation.ENTITY, current, ["draft"], command).pipe(
-        Effect.andThen(changesOf(current, company)),
-        Effect.map((changes) => decided(current, changes, QuotationEvent.Updated)),
-      ),
-    );
-
-  const validFrom = (day: CalendarDate.CalendarDate) =>
-    CalendarDate.addDays(day, settings.quotationDays);
-
-  const setArchived = (verb: "archive" | "restore") =>
-    Effect.fnUntraced(function* (id: Quotation.QuotationId, version?: number) {
-      yield* authorize(verb, id);
-      return yield* UnitOfWork.within(
-        unitOfWork,
-        Effect.gen(function* () {
-          const current = yield* store.load(id, version);
-          const stored = yield* repository[verb](id, current.audit.version);
-          yield* store
-            .record(stored, [
-              happened(
-                verb === "archive" ? QuotationEvent.Archived : QuotationEvent.Restored,
-                namedOf(stored),
-              ),
-            ])
-            .pipe(Tenancy.withCompany(stored.companyId));
-
-          return stored;
-        }),
-      );
-    });
-
-  const expire = (id: Quotation.QuotationId) =>
-    change(store.load(id), (current, company) =>
-      Effect.gen(function* () {
-        const isDue =
-          current.status === "sent" && Quotation.isExpired(current, yield* todayAt(company));
-
-        // Answered, or expired by another run, since it was found.
-        return isDue
-          ? decided(current, { status: "expired", closed: yield* mark() }, QuotationEvent.Expired)
-          : { next: current, events: [] };
-      }),
-    );
-
-  return {
-    create: Effect.fn("Quotations.create")(function* (raw) {
-      const input = yield* validated(Quotation.CreateInput, raw);
-      yield* authorize("create", "*");
-      if (input.discount !== undefined || Documents.setsPrice(input.lines ?? [])) {
-        yield* authorize("override-price", "*");
-      }
-      const id = yield* drafts.generate(Quotation.QuotationId);
-      const companyId = yield* Tenancy.currentCompany;
-      return yield* UnitOfWork.within(
-        unitOfWork,
-        Effect.gen(function* () {
-          const company = yield* companies.get(companyId);
-          const today = yield* todayAt(company);
-          const { fields } = yield* drafts.opened(company, input, today);
-          const next = new Quotation.Quotation({
-            ...fields,
-            id,
-            number: yield* numbers.next(companyId, Quotation.documentType),
-            revision: 1,
-            validUntil: input.validUntil ?? validFrom(today),
-            terms: Option.fromUndefinedOr(input.terms),
-            status: "draft",
-            sent: Option.none(),
-            closed: Option.none(),
-            revisions: [],
-            orderId: Option.none(),
-            audit: yield* Audit.created,
-          });
-          return yield* store.insert({
-            next,
-            events: [happened(QuotationEvent.Created, namedOf(next))],
-          });
-        }),
-      );
-    }),
-    get: Effect.fn("Quotations.get")(function* (id) {
-      yield* authorize("read", id);
-      return yield* repository.get(id);
-    }),
-    find: Effect.fn("Quotations.find")(function* (query, request) {
-      yield* authorize("list", "*");
-      yield* drafts.checkConditions(query.extensions);
-      return yield* repository.find(query, request);
-    }),
-    update: Effect.fn("Quotations.update")(function* (id, raw, version) {
-      const { validUntil, terms, ...input } = yield* validated(Quotation.UpdateInput, raw);
-      yield* authorize("update", id);
-      if (input.discount !== undefined) yield* authorize("override-price", id);
-      return yield* edit(store.load(id, version), "update", (current, company) =>
-        Effect.map(drafts.updated(company, current, input), (next) => ({
-          ...next,
-          validUntil: validUntil ?? current.validUntil,
-          terms: terms ?? current.terms,
-        })),
-      );
-    }),
-    addLine: Effect.fn("Quotations.addLine")(function* (id, raw, version) {
-      const input = yield* validated(Line.LineInput, raw);
-      yield* authorize("update", id);
-      if (Documents.setsPrice([input])) yield* authorize("override-price", id);
-      return yield* edit(store.load(id, version), "add-line", (current, company) =>
-        drafts.withLines(company, current, [input]),
-      );
-    }),
-    updateLine: Effect.fn("Quotations.updateLine")(function* (id, lineId, raw, version) {
-      const input = yield* validated(Line.LineUpdate, raw);
-      yield* authorize("update", id);
-      if (input.unitPrice !== undefined) yield* authorize("override-price", id);
-      return yield* edit(store.load(id, version), "update-line", (current, company) =>
-        drafts.withLine(company, current, lineId, input),
-      );
-    }),
-    removeLine: Effect.fn("Quotations.removeLine")(function* (id, lineId, version) {
-      yield* authorize("update", id);
-      return yield* edit(store.load(id, version), "remove-line", (current, company) =>
-        drafts.withoutLine(company, current, lineId),
-      );
-    }),
-    reprice: Effect.fn("Quotations.reprice")(function* (id, version) {
-      yield* authorize("update", id);
-      return yield* edit(store.load(id, version), "reprice", (current, company) =>
-        Effect.flatMap(todayAt(company), (today) =>
-          drafts.priced(company, current, undefined, today),
-        ),
-      );
-    }),
-    send: Effect.fn("Quotations.send")(function* (id, version) {
-      yield* authorize("send", id);
-      const asked = yield* store.load(id, version);
-      const company = yield* companies.get(asked.companyId);
-      yield* expecting(Quotation.ENTITY, asked, ["draft"], "send");
-      if (!Array.isReadonlyArrayNonEmpty(asked.lines)) {
-        return yield* violation("no-lines", "There is nothing on it");
-      }
-      yield* checkValid(asked, company);
-      if (Line.needsApproval(asked.lines)) {
-        const answer = yield* gate.check({
-          step: "send-quotation",
-          entity: Quotation.ENTITY,
-          id,
-          version: asked.audit.version,
-          companyId: asked.companyId,
-          amount: asked.totals.payable,
-        });
-        if (answer === "pending") {
-          return yield* violation("approval-pending", "Its prices wait for approval");
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      create: Effect.fn("Quotations.create")(function* (raw) {
+        const input = yield* validated(Quotation.CreateInput, raw);
+        yield* authorize("create", "*");
+        if (input.discount !== undefined || Documents.setsPrice(input.lines ?? [])) {
+          yield* authorize("override-price", "*");
         }
-      }
-      // What was approved is what is sent.
-      return yield* change(store.load(id, asked.audit.version), (current) =>
-        Effect.gen(function* () {
-          const parties = yield* drafts.snapshots(company, {
-            billToId: current.billTo.partyId,
-            shipToId: current.shipTo.partyId,
-          });
-
-          return decided(
-            current,
-            {
-              ...parties,
-              status: "sent",
-              sent: yield* mark(),
-              lines: Array.map(current.lines, Line.approved),
-            },
-            QuotationEvent.Sent,
-          );
-        }),
-      );
-    }),
-    accept: Effect.fn("Quotations.accept")(function* (id, version) {
-      yield* authorize("answer", id);
-      return yield* change(store.load(id, version), (current, company) =>
-        Effect.gen(function* () {
-          yield* expecting(Quotation.ENTITY, current, ["sent"], "accept");
-          yield* checkValid(current, company);
-
-          return decided(
-            current,
-            { status: "accepted", closed: yield* mark() },
-            QuotationEvent.Accepted,
-          );
-        }),
-      );
-    }),
-    decline: Effect.fn("Quotations.decline")(function* (id, raw, version) {
-      const reason = yield* Effect.transposeOption(
-        Option.map(Option.fromUndefinedOr(raw), (text) => validated(Line.Text, text)),
-      );
-      yield* authorize("answer", id);
-      return yield* change(store.load(id, version), (current) =>
-        Effect.gen(function* () {
-          yield* expecting(Quotation.ENTITY, current, ["sent"], "decline");
-
-          return decided(
-            current,
-            { status: "declined", closed: yield* mark(reason) },
-            QuotationEvent.Declined,
-          );
-        }),
-      );
-    }),
-    expireDue: Effect.gen(function* () {
-      yield* authorize("expire", "*");
-      const companyId = yield* Tenancy.currentCompany;
-      const today = yield* todayAt(yield* companies.get(companyId));
-      const due = yield* everyPage((page) =>
-        repository.find(
-          { eq: { companyId, status: "sent" }, range: { validUntil: { lt: today } } },
-          page,
-        ),
-      );
-      const expired = yield* Effect.forEach(due, ({ id }) => expire(id), { concurrency: 1 });
-
-      return Array.map(
-        Array.filter(expired, ({ status }) => status === "expired"),
-        ({ id }) => id,
-      );
-    }).pipe(Effect.withSpan("Quotations.expireDue")),
-    revise: Effect.fn("Quotations.revise")(function* (id, version) {
-      yield* authorize("update", id);
-      return yield* change(store.load(id, version), (current, company) =>
-        Effect.gen(function* () {
-          yield* expecting(Quotation.ENTITY, current, ["sent", "declined", "expired"], "revise");
-          const today = yield* todayAt(company);
-          const { at, by } = yield* Audit.stamp;
-
-          return decided(
-            current,
-            {
-              status: "draft",
-              revision: current.revision + 1,
-              revisions: [
-                ...current.revisions,
-                new Quotation.Revision({ ...fieldsOf(current), revisedAt: at, revisedBy: by }),
-              ],
-              sent: Option.none(),
-              closed: Option.none(),
-              validUntil: Quotation.isExpired(current, today)
-                ? validFrom(today)
-                : current.validUntil,
-            },
-            QuotationEvent.Revised,
-          );
-        }),
-      );
-    }),
-    archive: Effect.fn("Quotations.archive")(setArchived("archive")),
-    restore: Effect.fn("Quotations.restore")(setArchived("restore")),
-  };
-};
-
-/** The {@link Quotations} service's layer. */
-export const layer: Layer.Layer<
-  Quotations,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(Quotations, Effect.map(dependencies, serviceOf));
+        return yield* provider.create(input);
+      }),
+      get: Effect.fn("Quotations.get")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.get(id);
+      }),
+      find: Effect.fn("Quotations.find")(function* (query, request) {
+        yield* authorize("list", "*");
+        return yield* provider.find(query, request);
+      }),
+      update: Effect.fn("Quotations.update")(function* (id, raw, version) {
+        const input = yield* validated(Quotation.UpdateInput, raw);
+        yield* authorize("update", id);
+        if (input.discount !== undefined) yield* authorize("override-price", id);
+        return yield* provider.update(id, input, version);
+      }),
+      addLine: Effect.fn("Quotations.addLine")(function* (id, raw, version) {
+        const input = yield* validated(Line.LineInput, raw);
+        yield* authorize("update", id);
+        if (Documents.setsPrice([input])) yield* authorize("override-price", id);
+        return yield* provider.addLine(id, input, version);
+      }),
+      updateLine: Effect.fn("Quotations.updateLine")(function* (id, lineId, raw, version) {
+        const input = yield* validated(Line.LineUpdate, raw);
+        yield* authorize("update", id);
+        if (input.unitPrice !== undefined) yield* authorize("override-price", id);
+        return yield* provider.updateLine(id, lineId, input, version);
+      }),
+      removeLine: Effect.fn("Quotations.removeLine")(function* (id, lineId, version) {
+        yield* authorize("update", id);
+        return yield* provider.removeLine(id, lineId, version);
+      }),
+      reprice: Effect.fn("Quotations.reprice")(function* (id, version) {
+        yield* authorize("update", id);
+        return yield* provider.reprice(id, version);
+      }),
+      send: Effect.fn("Quotations.send")(function* (id, version) {
+        yield* authorize("send", id);
+        return yield* provider.send(id, version);
+      }),
+      accept: Effect.fn("Quotations.accept")(function* (id, version) {
+        yield* authorize("answer", id);
+        return yield* provider.accept(id, version);
+      }),
+      decline: Effect.fn("Quotations.decline")(function* (id, raw, version) {
+        const reason = yield* Effect.transposeOption(
+          Option.map(Option.fromUndefinedOr(raw), (text) => validated(Line.Text, text)),
+        );
+        yield* authorize("answer", id);
+        return yield* provider.decline(id, Option.getOrUndefined(reason), version);
+      }),
+      expireDue: authorize("expire", "*").pipe(
+        Effect.andThen(provider.expireDue),
+        Effect.withSpan("Quotations.expireDue"),
+      ),
+      revise: Effect.fn("Quotations.revise")(function* (id, version) {
+        yield* authorize("update", id);
+        return yield* provider.revise(id, version);
+      }),
+      archive: Effect.fn("Quotations.archive")(function* (id, version) {
+        yield* authorize("archive", id);
+        return yield* provider.archive(id, version);
+      }),
+      restore: Effect.fn("Quotations.restore")(function* (id, version) {
+        yield* authorize("restore", id);
+        return yield* provider.restore(id, version);
+      }),
+    };
+  });

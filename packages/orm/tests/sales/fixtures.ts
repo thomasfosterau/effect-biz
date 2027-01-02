@@ -11,7 +11,6 @@ import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
 import * as ExchangeRate from "@thomasfosterau/effect-biz/ExchangeRate";
 import * as Extension from "@thomasfosterau/effect-biz/Extension";
 import * as Id from "@thomasfosterau/effect-biz/Id";
-import * as Identifier from "@thomasfosterau/effect-biz/Identifier";
 import * as Localisation from "@thomasfosterau/effect-biz/Localisation";
 import * as Money from "@thomasfosterau/effect-biz/Money";
 import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
@@ -36,8 +35,9 @@ import * as Parties from "@thomasfosterau/effect-biz/party/Parties";
 import * as Party from "@thomasfosterau/effect-biz/party/Party";
 import type * as Profile from "@thomasfosterau/effect-biz/party/Profile";
 import * as Profiles from "@thomasfosterau/effect-biz/party/Profiles";
+import type * as Dialect from "@thomasfosterau/effect-biz/sql/Dialect";
+import type * as SqlUnitOfWork from "@thomasfosterau/effect-biz/sql/SqlUnitOfWork";
 import * as Array from "effect/Array";
-import * as BigDecimal from "effect/BigDecimal";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
@@ -47,26 +47,41 @@ import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
+import type * as SqlClient from "effect/sql/SqlClient";
 import * as ApprovalGate from "@thomasfosterau/effect-biz/sales/ApprovalGate";
 import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
-import * as CustomerOrders from "@thomasfosterau/effect-biz/sales/CustomerOrders";
 import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
 import type * as Line from "@thomasfosterau/effect-biz/sales/Line";
 import * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
-import * as QuotationRepository from "@thomasfosterau/effect-biz/sales/QuotationRepository";
 import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import * as SalesSettings from "@thomasfosterau/effect-biz/sales/SalesSettings";
 import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
-import * as SalesOrderRepository from "@thomasfosterau/effect-biz/sales/SalesOrderRepository";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
-import * as SalesReturnRepository from "@thomasfosterau/effect-biz/sales/SalesReturnRepository";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as TaxEstimates from "@thomasfosterau/effect-biz/sales/TaxEstimates";
-import * as Catalogue from "../catalogue/fixtures.ts";
+import * as Sales from "../../src/sales/Sales.ts";
+import * as CustomerOrders from "../../src/sales/CustomerOrders.ts";
+import * as Catalogue from "../../../core/tests/catalogue/fixtures.ts";
+import { inCompanyWith, type Numbered } from "../../../core/tests/company.fixtures.ts";
 
-export { AUD, day, decimal, money, quantity, show, unit } from "../catalogue/fixtures.ts";
-const { AUD, day, decimal, money, quantity, unit, tenant } = Catalogue;
+export {
+  amountOf,
+  asIn,
+  asKim,
+  asLee,
+  inCompanyWith,
+} from "../../../core/tests/company.fixtures.ts";
+export {
+  AUD,
+  day,
+  decimal,
+  money,
+  quantity,
+  show,
+  unit,
+} from "../../../core/tests/catalogue/fixtures.ts";
+const { AUD, day, decimal, money, quantity, unit } = Catalogue;
 
 /** What the host's ports answer, which a case sets. */
 export class Host extends Context.Service<
@@ -187,9 +202,9 @@ export type Stores =
   | Company.CompanyRepository
   | NumberSequence.NumberSequences
   | NumberSequence.SequenceDefinitions
-  | QuotationRepository.QuotationRepository
-  | SalesOrderRepository.SalesOrderRepository
-  | SalesReturnRepository.SalesReturnRepository;
+  | SqlClient.SqlClient
+  | Dialect.Dialect
+  | SqlUnitOfWork.Committer;
 
 /** One and a half Australian dollars to the US dollar, always. */
 export const rates = [
@@ -204,13 +219,7 @@ export const rates = [
 
 /** The sales services over `stores`, with everything beneath them exposed. */
 export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
-  Layer.mergeAll(
-    Quotations.layer,
-    SalesOrders.layer,
-    Invoicing.layer,
-    SalesReturns.layer,
-    CustomerOrders.layerLastOrders,
-  ).pipe(
+  Layer.merge(Sales.layer, CustomerOrders.layerLastOrders).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         Units.layer,
@@ -242,75 +251,15 @@ export const servicesOver = <E>(stores: Layer.Layer<Stores, E>) =>
 /** What {@link servicesOver} gives. */
 export type Services = Layer.Success<ReturnType<typeof servicesOver>>;
 
-/** Everything in memory. */
-export const storesMemory = Layer.mergeAll(
-  QuotationRepository.layerMemory,
-  SalesOrderRepository.layerMemory,
-  SalesReturnRepository.layerMemory,
-  NumberSequence.layerMemory,
-).pipe(Layer.provideMerge(Layer.merge(Company.layerMemory, Catalogue.storesMemory)));
-
-/** Runs an effect as a user, for the tenant. */
-export const asIn =
-  (user: string, companyId: Tenancy.CompanyId) =>
-  <A, E, R>(self: Effect.Effect<A, E, R>) =>
-    self.pipe(
-      Authorization.withActor(),
-      Auth.Authorizer.CurrentPrincipal.provide(Auth.Entity.ref("User", user)),
-      Tenancy.withCompany(companyId),
-      Tenancy.withTenant(tenant),
-    );
-
-const pattern = (prefix: string) => NumberSequence.Pattern.make(`${prefix}-{#}`);
-
 /** The documents of sales that a company numbers, each with its prefix. */
-export const numbered: ReadonlyArray<readonly [string, NumberSequence.DocumentType]> = [
+export const numbered: Numbered = [
   ["Q", Quotation.documentType],
   ["SO", SalesOrder.documentType],
   ["R", SalesReturn.documentType],
 ];
 
-/** A company that numbers its documents, and sells what a case adds. */
-const newCompany = Effect.fnUntraced(function* (documents: typeof numbered) {
-  const { id } = yield* Company.create({
-    legalName: "Example Pty Ltd",
-    tradingName: Option.none(),
-    registrations: [],
-    baseCurrency: AUD,
-    country: Country.CountryCode.make("AU"),
-    locale: "en-AU",
-    timeZone: "Australia/Sydney",
-    fiscalYearStart: new Company.FiscalYearStart({ month: 7, day: 1 }),
-    rounding: new Rounding.RoundingPolicy({ mode: "half-from-zero", scale: 2 }),
-  }).pipe(Effect.provideService(Identifier.IdentifierSchemes, Identifier.makeSchemes([])));
-  yield* Effect.forEach(
-    documents,
-    ([prefix, documentType]) =>
-      NumberSequence.define({ companyId: id, documentType, pattern: pattern(prefix) }),
-    { concurrency: 1, discard: true },
-  );
-
-  return id;
-});
-
-/** Runs a case as Ana, for a new company that numbers these documents. */
-export const inCompanyWith =
-  (documents: typeof numbered) =>
-  <A, E, R>(self: Effect.Effect<A, E, R>) =>
-    Effect.flatMap(newCompany(documents), (id) => asIn("ana", id)(self)).pipe(
-      asIn("ana", Tenancy.CompanyId.make("0190a6e4-1c2d-7abc-8def-0000000000c1")),
-    );
-
 /** Runs a case as Ana, for a new company. */
 export const inCompany = inCompanyWith(numbered);
-
-/** Runs part of a case as Lee, who may not set a price. */
-export const asLee = <A, E, R>(self: Effect.Effect<A, E, R>) =>
-  Effect.flatMap(Tenancy.currentCompany, (id) => asIn("lee", id)(self));
-
-/** Runs part of a case as Kim, whom the suites that need a third person say what they may do. */
-export const asKim = <A, E, R>(self: Effect.Effect<A, E, R>) =>
-  Effect.flatMap(Tenancy.currentCompany, (id) => asIn("kim", id)(self));
 
 /** An address in Sydney. */
 const address = (line: string) =>
@@ -439,10 +388,6 @@ export const refusalOf = <A, E extends BizError.BizError, R>(call: Effect.Effect
     onSuccess: () => "Accepted",
     onFailure: (error: BizError.BizError) => ("code" in error ? error.code : error._tag),
   });
-
-/** An amount as text, without its currency. */
-export const amountOf = ({ amount }: { readonly amount: BigDecimal.BigDecimal }) =>
-  BigDecimal.format(amount);
 
 /** A line of a document by its place. */
 export const at = <L extends Line.Line | SalesOrder.OrderLine>(

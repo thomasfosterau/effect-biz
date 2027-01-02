@@ -5,11 +5,7 @@ import * as BigDecimal from "effect/BigDecimal";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as SalesOrder from "../../src/sales/SalesOrder.ts";
-import { ordersSuite } from "./ordersSuite.ts";
-import { memory } from "./suites.ts";
-import { decimal, quantity } from "./fixtures.ts";
-
-ordersSuite(memory);
+import { decimal, quantity } from "../catalogue/fixtures.ts";
 
 type Row = Pick<SalesOrder.OrderLine, "kind" | "parts" | "quantity">;
 

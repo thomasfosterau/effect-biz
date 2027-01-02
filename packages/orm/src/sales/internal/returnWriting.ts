@@ -1,23 +1,23 @@
 /** Writes returns with their orders: what the service and the subscribers share. */
 
 import * as Effect from "effect/Effect";
-import type * as Company from "../../Company.js";
-import * as EventRecorder from "../../EventRecorder.js";
-import * as Tenancy from "../../Tenancy.js";
-import * as UnitOfWork from "../../UnitOfWork.js";
-import type * as SalesOrder from "../SalesOrder.js";
-import * as SalesReturn from "../SalesReturn.js";
-import * as SalesReturnRepository from "../SalesReturnRepository.js";
+import type * as Company from "@thomasfosterau/effect-biz/Company";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import type * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
+import * as SalesReturn from "@thomasfosterau/effect-biz/sales/SalesReturn";
+import type { Returns } from "@thomasfosterau/effect-biz/sales/ProviderInternal";
+import { SalesStores } from "./stores.js";
 import * as Writing from "./orderWriting.js";
-import type * as Returns from "./returns.js";
-import { documents, expecting } from "../../internal/service.js";
+import { documents, expecting } from "@thomasfosterau/effect-biz/ProviderInternal";
 
 /** What changes a return that is stored. */
 export const changingReturns = Effect.map(
   Effect.all(
     {
-      orders: Writing.changing,
-      repository: SalesReturnRepository.SalesReturnRepository,
+      orders: Writing.changingOrders,
+      repository: SalesStores.from("returns"),
       recorder: EventRecorder.EventRecorder,
     },
     { concurrency: 1 },

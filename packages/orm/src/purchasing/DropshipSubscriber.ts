@@ -16,7 +16,7 @@ import * as Company from "@thomasfosterau/effect-biz/Company";
 import * as PurchaseOrderEvent from "@thomasfosterau/effect-biz/purchasing/PurchaseOrderEvent";
 import * as PurchaseRequisition from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisition";
 import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
-import * as SalesSubscriber from "@thomasfosterau/effect-biz/sales/SalesSubscriber";
+import * as SalesSubscriber from "../sales/SalesSubscriber.js";
 import * as Subscriber from "@thomasfosterau/effect-biz/Subscriber";
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as Array from "effect/Array";

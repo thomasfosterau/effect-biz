@@ -55,13 +55,9 @@ import * as Purchasing from "@thomasfosterau/effect-biz-orm/purchasing/Purchasin
 import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as TicketTimeline from "@thomasfosterau/effect-biz-orm/service/TicketTimeline";
 import * as CreditExposure from "@thomasfosterau/effect-biz/sales/CreditExposure";
-import * as CustomerOrders from "@thomasfosterau/effect-biz/sales/CustomerOrders";
-import * as SalesInvoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
-import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
-import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
-import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
+import * as CustomerOrders from "@thomasfosterau/effect-biz-orm/sales/CustomerOrders";
 import * as SalesSettings from "@thomasfosterau/effect-biz/sales/SalesSettings";
-import * as SalesSql from "@thomasfosterau/effect-biz/sales/Sql";
+import * as Sales from "@thomasfosterau/effect-biz-orm/sales/Sales";
 import * as SqlAttachments from "@thomasfosterau/effect-biz/sql/SqlAttachments";
 import * as SqlAuditTrail from "@thomasfosterau/effect-biz/sql/SqlAuditTrail";
 import * as SqlCompanies from "@thomasfosterau/effect-biz/sql/SqlCompanies";
@@ -96,7 +92,6 @@ const stores = Layer.mergeAll(
   PartySql.layer,
   CatalogueSql.layer,
   WorkflowSql.layer,
-  SalesSql.layer,
 ).pipe(Layer.provideMerge(Database.layerMigrated));
 
 /** What an application decides for the modules, or answers them with. */
@@ -188,10 +183,7 @@ export const layer = Layer.mergeAll(
   Service.layer(),
   ApprovalPolicies.layer,
   Delegations.layer,
-  Quotations.layer,
-  SalesOrders.layer,
-  SalesInvoicing.layer,
-  SalesReturns.layer,
+  Sales.layer,
   // Bills read the orders that they are for.
   Layer.mergeAll(
     Bills.layer,

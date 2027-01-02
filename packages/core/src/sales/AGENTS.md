@@ -4,25 +4,21 @@ Sales: quotations, sales orders, what of them is fulfilled and invoiced, and ret
 
 ## Boundary
 
-Imports only core, the party, catalogue and payment terms modules (the last for the code that a document names terms by), the SQL module (from `./Sql` alone), effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). Never inventory, purchasing, finance, the CRM or workflow: what sales needs of them is a port the host fills (`ApprovalGate`, `CreditExposure`, `TaxEstimates`), and what it learns of them comes through a subscriber the host makes (`SalesSubscriber.recordFulfilment`, `recordReceipts`). It raises no invoice and works out no tax.
+Imports only core, the party, catalogue and payment terms modules (the last for the code that a document names terms by), effect-jsonapi (an optional peer, from `./HttpApi` alone), effect-domain and effect-auth (an optional peer of core, which this module needs: the services authorise their own commands). It keeps nothing: a provider does, over each service's `make` (`packages/orm/src/sales` is one), and shares the rules in `./ProviderInternal`. Never inventory, purchasing, finance, the CRM or workflow: what sales needs of them is a port the host fills (`ApprovalGate`, `CreditExposure`, `TaxEstimates`), and what it learns of them comes through a provider's subscribers. It raises no invoice and works out no tax.
 
 ## Invariants
 
 - **An event carries ids, quantities, amounts and codes**, never a name, an address or what somebody wrote. A document's own names and addresses are snapshots, and stay when a party is merged or renamed.
 - **An order's status is always `SalesOrder.statusOf` it.** Change what it follows from, through `settled` in `internal/orders.ts`, and never the status.
-- **The status functions and `Invoicing`'s arithmetic are pure**, in `internal/`. A change to when something may be invoiced changes the table in `packages/core/tests/sales/invoicingSuite.ts` and the guide.
+- **The status functions and `Invoicing`'s arithmetic are pure**, in `internal/`. A change to when something may be invoiced changes the table in `packages/orm/tests/sales/invoicingSuite.ts` and the guide.
 - **No line goes below what was done of it**: shipped, delivered or invoiced (`checkFloors`).
 - **What was invoiced in all never passes a line's total**, and shares add up to it: they are taken off what is left, not rounded one by one.
 - **Every request, credit and movement counts once.** Finance and the warehouse may say a thing twice.
 - **What a subscriber records is what happened**: shipping while an order is on hold is recorded, not refused.
 - **An agreed price is not priced again.** A line from a quotation is `isFixed`; an amendment prices only what it adds or changes.
 - **Setting a price or a discount needs `override-price`** too, on every command that can (`internal/documents.ts`).
-- **The `ApprovalGate` is asked outside the unit of work**, and the command goes on at the version that was asked about.
 - **A kit's components are the order's `parts`**, exploded when the line is written and not again.
 - **An order says that it is confirmed only once nothing holds it** (`isReleased`).
-- **`QuotationRepository.matches` and `SalesOrderRepository.matches` define `find`.** `./Sql` must agree with each: a condition is added to both, and to the suites.
-- **A document names no merged party** once `SalesSubscriber.repointMerged` has run, unless it is archived. A new party field joins it.
-- **The tables change only by a new migration** in `./Sql`'s `module`, never by an edit to one that has been released. Their columns are in `internal/tables.ts`.
 - **A command added to a service is added to both `./HttpApi` and `./Rpc`**, which stay out of the barrel.
 
 ## Terms

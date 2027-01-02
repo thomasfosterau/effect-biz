@@ -14,7 +14,7 @@ Each order has a policy (`invoicing`), from the customer's profile unless it is 
 | `milestone` | A share of the price each time a milestone is reached, by its weight. The last takes what is left, so no cent is lost. |
 | `manual` | Whatever is asked for with `request`, up to what was ordered. |
 
-`invoiceable` answers what may be now and was not asked for. `SalesSubscriber.requestInvoices` asks for it as orders are confirmed, shipped and changed, except under `manual`. `request` does so by hand, for all of it or for some quantities. `completeMilestone` says a milestone was reached.
+`invoiceable` answers what may be now and was not asked for. [`SalesSubscriber.requestInvoices`](../orm/sales.md#subscribers) asks for it as orders are confirmed, shipped and changed, except under `manual`. `request` does so by hand, for all of it or for some quantities. `completeMilestone` says a milestone was reached.
 
 Nothing is asked for while an order is on hold.
 

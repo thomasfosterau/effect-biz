@@ -30,7 +30,7 @@ import type * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
 import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as Purchasing from "../purchasing/fixtures.ts";
-import * as Sales from "../../../core/tests/sales/fixtures.ts";
+import * as Sales from "../sales/fixtures.ts";
 import {
   amountOf,
   AUD,
@@ -52,7 +52,6 @@ import { sqlite } from "../databases.ts";
 import { storesIn } from "./sql.ts";
 
 const host = Layer.mergeAll(
-  SalesReturns.layer,
   // Another one, which reads addresses off sales orders.
   Layer.fresh(Inventory.layer).pipe(Layer.provide(SalesLink.layerShippingAddresses)),
   PurchasingLink.layerNeeds,

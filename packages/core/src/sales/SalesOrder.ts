@@ -39,7 +39,9 @@ import * as Decimal from "../Decimal.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
 import * as NumberSequence from "../NumberSequence.js";
+import type * as Party from "../party/Party.js";
 import * as Profile from "../party/Profile.js";
+import type * as Query from "../Query.js";
 import * as Quantity from "../Quantity.js";
 import * as Rounding from "../Rounding.js";
 import * as Fields from "./internal/fields.js";
@@ -573,3 +575,15 @@ export const Movement = Schema.Struct({
 
 /** Something inventory, or whoever ships it, did for a line. */
 export type Movement = typeof Movement.Type;
+
+/** Which orders to find: those that meet every condition given. */
+export interface SalesOrderQuery extends Query.Query<SalesOrder> {
+  /** Any of these is the customer, the contact, or who pays or receives it. */
+  readonly partyIds?: ReadonlyArray<Party.PartyId>;
+  /** Any of these sells it. */
+  readonly salesRepIds?: ReadonlyArray<Party.PartyId>;
+  /** It came of any of these opportunities. */
+  readonly opportunityIds?: ReadonlyArray<string>;
+  /** It was any of these quotations. */
+  readonly quotationIds?: ReadonlyArray<Quotation.QuotationId>;
+}

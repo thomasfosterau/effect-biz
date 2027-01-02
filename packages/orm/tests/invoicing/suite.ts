@@ -24,7 +24,7 @@ import {
   quantity,
   show,
 } from "../../../core/tests/catalogue/fixtures.ts";
-import { asLee, handleAll, newCustomer, takeEvents } from "../../../core/tests/sales/fixtures.ts";
+import { asLee, handleAll, newCustomer, takeEvents } from "../sales/fixtures.ts";
 import * as InvoicingSubscriber from "../../src/invoicing/InvoicingSubscriber.ts";
 import type { On } from "../databases.ts";
 import {

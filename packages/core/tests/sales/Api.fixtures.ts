@@ -1,16 +1,19 @@
 import * as Testing from "@thomasfosterau/effect-biz/Testing";
 import * as Auth from "@thomasfosterau/effect-auth";
+import type * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
+import type * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
+import type * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
+import type * as SalesReturns from "@thomasfosterau/effect-biz/sales/SalesReturns";
 import * as Effect from "effect/Effect";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as RpcTest from "effect/rpc/RpcTest";
-import * as SalesHttpApi from "../../src/sales/HttpApi.ts";
-import * as SalesRpc from "../../src/sales/Rpc.ts";
+import * as SalesHttpApi from "@thomasfosterau/effect-biz/sales/HttpApi";
+import * as SalesRpc from "@thomasfosterau/effect-biz/sales/Rpc";
 import { tenant } from "../catalogue/fixtures.ts";
 import { sendRpcTo, signInTo, surfaces } from "../host.fixtures.ts";
-import { servicesOver, storesMemory } from "./fixtures.ts";
 
 /** A host that serves every part of sales. */
 export const HostApi = HttpApi.make("host")
@@ -25,29 +28,35 @@ export const signIn = signInTo(tenant);
 /** A user of the host's. */
 export const user = (id: string) => Auth.Entity.ref("User", id);
 
-const services = servicesOver(storesMemory);
+/** What the handlers of sales call. */
+type Services =
+  | Invoicing.Invoicing
+  | Quotations.Quotations
+  | SalesOrders.SalesOrders
+  | SalesReturns.SalesReturns;
 
-/** The sales services over both surfaces, in memory. */
-export const host = Layer.mergeAll(
+/** The sales services over both surfaces. */
+export const hostOver = <A, E>(services: Layer.Layer<Services | A, E>) =>
   Layer.mergeAll(
-    HttpApiBuilder.group(HostApi, "quotations", (handlers) =>
-      handlers.handleAll(SalesHttpApi.quotationHandlers),
-    ),
-    HttpApiBuilder.group(HostApi, "sales-orders", (handlers) =>
-      handlers.handleAll(SalesHttpApi.orderHandlers),
-    ),
-    HttpApiBuilder.group(HostApi, "sales-invoicing", (handlers) =>
-      handlers.handleAll(SalesHttpApi.invoicingHandlers),
-    ),
-    HttpApiBuilder.group(HostApi, "sales-returns", (handlers) =>
-      handlers.handleAll(SalesHttpApi.returnHandlers),
-    ),
-  ).pipe(HttpRouter.provideRequest(services)),
-  SalesRpc.layerQuotations,
-  SalesRpc.layerOrders,
-  SalesRpc.layerInvoicing,
-  SalesRpc.layerReturns,
-).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
+    Layer.mergeAll(
+      HttpApiBuilder.group(HostApi, "quotations", (handlers) =>
+        handlers.handleAll(SalesHttpApi.quotationHandlers),
+      ),
+      HttpApiBuilder.group(HostApi, "sales-orders", (handlers) =>
+        handlers.handleAll(SalesHttpApi.orderHandlers),
+      ),
+      HttpApiBuilder.group(HostApi, "sales-invoicing", (handlers) =>
+        handlers.handleAll(SalesHttpApi.invoicingHandlers),
+      ),
+      HttpApiBuilder.group(HostApi, "sales-returns", (handlers) =>
+        handlers.handleAll(SalesHttpApi.returnHandlers),
+      ),
+    ).pipe(HttpRouter.provideRequest(services)),
+    SalesRpc.layerQuotations,
+    SalesRpc.layerOrders,
+    SalesRpc.layerInvoicing,
+    SalesRpc.layerReturns,
+  ).pipe(Layer.provideMerge(surfaces), Layer.provideMerge(services));
 
 /** Every RPC of sales. */
 export const rpcs = SalesRpc.QuotationRpcs.merge(

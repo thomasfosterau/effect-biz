@@ -9,10 +9,10 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
-import * as Invoicing from "../../src/sales/Invoicing.ts";
-import * as SalesOrder from "../../src/sales/SalesOrder.ts";
-import * as SalesOrderEvent from "../../src/sales/SalesOrderEvent.ts";
-import * as SalesOrders from "../../src/sales/SalesOrders.ts";
+import * as Invoicing from "@thomasfosterau/effect-biz/sales/Invoicing";
+import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
+import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
+import * as SalesOrders from "@thomasfosterau/effect-biz/sales/SalesOrders";
 import * as SalesSubscriber from "../../src/sales/SalesSubscriber.ts";
 import {
   amountOf,

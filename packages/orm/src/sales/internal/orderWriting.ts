@@ -4,32 +4,34 @@ import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
-import * as Audit from "../../Audit.js";
-import * as Kit from "../../catalogue/Kit.js";
-import * as Kits from "../../catalogue/Kits.js";
-import * as Company from "../../Company.js";
-import * as Decimal from "../../Decimal.js";
-import * as EventRecorder from "../../EventRecorder.js";
-import * as NumberSequence from "../../NumberSequence.js";
-import type * as Profile from "../../party/Profile.js";
-import * as Quantity from "../../Quantity.js";
-import * as Tenancy from "../../Tenancy.js";
-import * as UnitOfWork from "../../UnitOfWork.js";
-import * as Line from "../Line.js";
-import * as SalesOrder from "../SalesOrder.js";
-import * as SalesOrderEvent from "../SalesOrderEvent.js";
-import * as SalesOrderRepository from "../SalesOrderRepository.js";
-import * as Documents from "./documents.js";
-import type * as Fields from "./fields.js";
-import { untouched } from "./orders.js";
-import { type Decided, documents, happened } from "../../internal/service.js";
-import { fieldsOf } from "../../internal/copying.js";
+import * as Audit from "@thomasfosterau/effect-biz/Audit";
+import * as Kit from "@thomasfosterau/effect-biz/catalogue/Kit";
+import * as Kits from "@thomasfosterau/effect-biz/catalogue/Kits";
+import * as Company from "@thomasfosterau/effect-biz/Company";
+import * as Decimal from "@thomasfosterau/effect-biz/Decimal";
+import * as EventRecorder from "@thomasfosterau/effect-biz/EventRecorder";
+import * as NumberSequence from "@thomasfosterau/effect-biz/NumberSequence";
+import type * as Profile from "@thomasfosterau/effect-biz/party/Profile";
+import * as Quantity from "@thomasfosterau/effect-biz/Quantity";
+import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
+import * as Line from "@thomasfosterau/effect-biz/sales/Line";
+import * as SalesOrder from "@thomasfosterau/effect-biz/sales/SalesOrder";
+import * as SalesOrderEvent from "@thomasfosterau/effect-biz/sales/SalesOrderEvent";
+import { type Document, Orders } from "@thomasfosterau/effect-biz/sales/ProviderInternal";
+import { drafter } from "./drafter.js";
+import { SalesStores } from "./stores.js";
+import {
+  changer,
+  documents,
+  fieldsOf,
+  happened,
+} from "@thomasfosterau/effect-biz/ProviderInternal";
 
 /** What changes an order that is stored, for services and subscribers alike. */
-export const changing = Effect.map(
+export const changingOrders = Effect.map(
   Effect.all(
     {
-      repository: SalesOrderRepository.SalesOrderRepository,
+      repository: SalesStores.from("orders"),
       recorder: EventRecorder.EventRecorder,
       companies: Company.CompanyRepository,
       unitOfWork: UnitOfWork.UnitOfWork,
@@ -43,24 +45,8 @@ export const changing = Effect.map(
       store,
       companies,
       unitOfWork,
-      /** Stores what is decided of an order that `load` reads, and records what happened. */
-      change: <E, R>(
-        load: ReturnType<typeof store.load>,
-        decide: (
-          current: SalesOrder.SalesOrder,
-          company: Company.Company,
-        ) => Effect.Effect<Decided<SalesOrder.SalesOrder>, E, R>,
-      ) =>
-        UnitOfWork.within(
-          unitOfWork,
-          Effect.gen(function* () {
-            const current = yield* load;
-            const company = yield* companies.get(current.companyId);
-            return yield* Effect.flatMap(decide(current, company), (decided) =>
-              store.save(current, decided),
-            ).pipe(Tenancy.withCompany(current.companyId));
-          }),
-        ),
+      /** Stores what is decided of an order that is read, and records what happened. */
+      change: changer(store, companies, unitOfWork),
     };
   },
 );
@@ -85,13 +71,13 @@ const notStarted = {
 };
 
 /** What makes new orders and new lines of them. */
-export const makeWriting = Effect.map(
+export const writingOrders = Effect.map(
   Effect.all(
     {
       kits: Kits.Kits,
       numbers: NumberSequence.NumberSequences,
-      drafts: Documents.make(SalesOrder.ENTITY),
-      orders: changing,
+      drafts: drafter(SalesOrder.ENTITY),
+      orders: changingOrders,
     },
     { concurrency: 1 },
   ),
@@ -128,7 +114,7 @@ export const makeWriting = Effect.map(
         (line) =>
           Effect.map(
             partsOf(line),
-            (parts) => new SalesOrder.OrderLine({ ...fieldsOf(line), ...untouched, parts }),
+            (parts) => new SalesOrder.OrderLine({ ...fieldsOf(line), ...Orders.untouched, parts }),
           ),
         { concurrency: 1 },
       );
@@ -153,7 +139,7 @@ export const makeWriting = Effect.map(
       milestonesOf,
       /** Stores a new draft; the caller opens the transaction. */
       open: Effect.fnUntraced(function* (
-        drafted: Fields.Document,
+        drafted: Document,
         input: SalesOrder.FromQuotationInput,
         profile: Option.Option<Profile.CustomerProfile>,
         { id, quotationId = Option.none(), returnId = Option.none() }: Origin,

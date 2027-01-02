@@ -24,10 +24,10 @@ import * as Periods from "../../src/ledger/Periods.ts";
 import * as PostingNeeds from "../../src/ledger/PostingNeeds.ts";
 import * as WaitingPostings from "../../src/ledger/WaitingPostings.ts";
 import { money } from "../catalogue/fixtures.ts";
-import * as Sales from "../sales/fixtures.ts";
+import { inCompanyWith } from "../company.fixtures.ts";
 
 export { day } from "../catalogue/fixtures.ts";
-export { amountOf, asKim, asLee } from "../sales/fixtures.ts";
+export { amountOf, asKim, asLee } from "../company.fixtures.ts";
 
 const catalogues = [
   Accounts.actions,
@@ -100,7 +100,7 @@ export const host = Layer.mergeAll(
 );
 
 /** Runs a case as Ana, for a new company. */
-export const inCompany = Sales.inCompanyWith([]);
+export const inCompany = inCompanyWith([]);
 
 /** Adds an account whose name is its code. */
 export const newAccount = Effect.fnUntraced(function* (

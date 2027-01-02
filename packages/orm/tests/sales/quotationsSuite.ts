@@ -13,9 +13,9 @@ import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Ref from "effect/Ref";
 import * as TestClock from "effect/testing/TestClock";
-import type * as Quotation from "../../src/sales/Quotation.ts";
-import * as QuotationEvent from "../../src/sales/QuotationEvent.ts";
-import * as Quotations from "../../src/sales/Quotations.ts";
+import type * as Quotation from "@thomasfosterau/effect-biz/sales/Quotation";
+import * as QuotationEvent from "@thomasfosterau/effect-biz/sales/QuotationEvent";
+import * as Quotations from "@thomasfosterau/effect-biz/sales/Quotations";
 import {
   amountOf,
   asLee,

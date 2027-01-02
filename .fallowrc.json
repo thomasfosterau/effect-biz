@@ -122,7 +122,7 @@
         "from": "purchasing",
         "allow": ["catalogue", "foundation", "party", "payment-terms", "workflow"]
       },
-      { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms", "sql"] },
+      { "from": "sales", "allow": ["catalogue", "foundation", "party", "payment-terms"] },
       { "from": "service", "allow": ["foundation", "party"] },
       { "from": "templates", "allow": ["foundation", "inventory", "invoicing", "purchasing"] },
       { "from": "sql", "allow": ["foundation"] },

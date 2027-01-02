@@ -60,7 +60,7 @@ Otherwise `sales.order.confirmed` tells the rest of the business what to reserve
 
 Sales does not know who keeps the stock. Tell it what was reserved, picked, shipped or delivered in one of two ways:
 
-- `SalesSubscriber.recordFulfilment` makes a subscriber of another module's events. Each event counts once.
+- [`SalesSubscriber.recordFulfilment`](../orm/sales.md#subscribers) makes a subscriber of another module's events. Each event counts once.
 - `SalesOrders.recordFulfilment` does the same as a command.
 
 Several shipments can follow one order. `shouldShipComplete` asks for all of it at once; it is for whoever ships to follow. A customer's profile can set it for all of their orders.
@@ -85,7 +85,7 @@ An event has no name or address: it carries ids, and its subscriber reads the or
 
 Give these subscribers to the host's `Dispatcher`:
 
-- `SalesSubscriber.requestInvoices` asks for invoices as orders go on ([invoicing](invoicing.md)).
+- [`SalesSubscriber.requestInvoices`](../orm/sales.md#subscribers) asks for invoices as orders go on ([invoicing](invoicing.md)).
 - `SalesSubscriber.repointMerged` names the survivor on the documents of parties that were merged. The names and addresses on them stay.
 - `SalesSubscriber.refreshProducts` writes a product's new name and SKU on drafts. What was sent or confirmed keeps its words.
 - Whatever you make with `recordFulfilment` and `recordReceipts`.

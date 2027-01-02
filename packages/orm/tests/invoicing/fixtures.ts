@@ -42,7 +42,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import { day, money, percent } from "../../../core/tests/catalogue/fixtures.ts";
-import * as Sales from "../../../core/tests/sales/fixtures.ts";
+import * as Sales from "../sales/fixtures.ts";
 import * as Invoicing from "../../src/invoicing/Invoicing.ts";
 import * as SqlAccountMappings from "../../src/ledger/AccountMappings.ts";
 import * as Ledger from "../../src/ledger/Ledger.ts";

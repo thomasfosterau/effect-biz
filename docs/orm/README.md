@@ -14,6 +14,7 @@ The modules whose storage is here:
 - [tax](tax.md)
 - [support tickets](service.md)
 - [the CRM](crm.md)
+- [sales](sales.md)
 - [manufacturing](manufacturing.md)
 - [human resources](hr.md)
 

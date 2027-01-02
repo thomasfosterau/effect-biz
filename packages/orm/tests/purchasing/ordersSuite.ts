@@ -16,7 +16,7 @@ import * as PurchaseOrders from "@thomasfosterau/effect-biz/purchasing/PurchaseO
 import * as PurchaseRequisitions from "@thomasfosterau/effect-biz/purchasing/PurchaseRequisitions";
 import * as PurchasingSubscriber from "../../src/purchasing/PurchasingSubscriber.ts";
 import * as Receiving from "@thomasfosterau/effect-biz/purchasing/Receiving";
-import { newCustomer, newList } from "../../../core/tests/sales/fixtures.ts";
+import { newCustomer, newList } from "../sales/fixtures.ts";
 import * as PriceListItems from "@thomasfosterau/effect-biz/catalogue/PriceListItems";
 import {
   amountOf,

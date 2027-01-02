@@ -3,7 +3,7 @@
  * what it did. This module raises no invoices: it asks for them with
  * `sales.order.invoice-requested`, and finance answers.
  *
- * `./SalesSubscriber` asks by itself as an order's `invoicing` policy says.
+ * A provider's subscriber asks by itself as an order's `invoicing` policy says.
  * This service is for asking by hand, and for the answers.
  *
  * See {@link Invoicing} for an example.
@@ -12,29 +12,17 @@
  */
 
 import * as Auth from "@thomasfosterau/effect-auth";
-import * as Array from "effect/Array";
 import * as Context from "effect/Context";
-import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import * as Audit from "../Audit.js";
 import * as Authorization from "../Authorization.js";
-import * as BizError from "../BizError.js";
-import type * as Company from "../Company.js";
-import * as Id from "../Id.js";
+import type * as BizError from "../BizError.js";
+import { authorizing, validated } from "../internal/service.js";
 import type * as Parties from "../party/Parties.js";
-import * as Billing from "./internal/billing.js";
-import * as Documents from "./internal/documents.js";
-import * as Invoices from "./internal/invoicing.js";
-import * as Orders from "./internal/orders.js";
-import * as Writing from "./internal/orderWriting.js";
-import { authorizing, type Decided, expecting, happened, validated } from "../internal/service.js";
-import { violation } from "./internal/service.js";
+import type * as Provider from "../Provider.js";
 import * as Line from "./Line.js";
 import * as SalesOrder from "./SalesOrder.js";
-import * as SalesOrderEvent from "./SalesOrderEvent.js";
 import type * as SalesOrders from "./SalesOrders.js";
 
 const verbs = ["read", "request", "complete-milestone", "record"] as const;
@@ -132,148 +120,50 @@ export class Invoicing extends Context.Service<Invoicing, Service>()(
   "@effect-biz/sales/Invoicing/Invoicing",
 ) {}
 
-const dependencies = Effect.all(
-  {
-    orders: Writing.changing,
-    authorizer: Effect.service(Auth.Authorizer.Authorizer),
-    generator: Effect.service(Id.IdGenerator),
-  },
-  { concurrency: 1 },
-);
+/** What a provider writes of {@link Invoicing}. */
+export type Implementation = Provider.Methods<Service>;
 
 const Quantities = Schema.Array(SalesOrder.LineQuantity).check(Schema.isMinLength(1));
 
-const invoicing: ReadonlyArray<SalesOrder.Status> = [...Orders.active, "closed"];
-
-const serviceOf = ({
-  orders: { repository, store, companies, change },
-  authorizer,
-  generator,
-}: Effect.Success<typeof dependencies>): Service => {
-  const authorize = authorizing(authorizer, actions);
-
-  /** Changes an order that was confirmed. */
-  const decide = <E, R>(
-    verb: Verb,
-    command: string,
-    id: SalesOrder.SalesOrderId,
-    load: ReturnType<typeof store.load>,
-    decisionOf: (
-      current: SalesOrder.SalesOrder,
-      company: Company.Company,
-    ) => Effect.Effect<Decided<SalesOrder.SalesOrder>, E, R>,
-  ) =>
-    Effect.andThen(
-      authorize(verb, id),
-      change(load, (current, company) =>
-        Effect.andThen(
-          expecting(SalesOrder.ENTITY, current, invoicing, command),
-          decisionOf(current, company),
-        ),
-      ),
-    );
-
-  return {
-    invoiceable: Effect.fn("Invoicing.invoiceable")(function* (id) {
-      yield* authorize("read", id);
-      const order = yield* repository.get(id);
-      const { rounding } = yield* companies.get(order.companyId);
-
-      return Array.contains(invoicing, order.status)
-        ? Invoices.invoiceable(order, rounding.mode)
-        : [];
-    }),
-    request: Effect.fn("Invoicing.request")(function* (id, raw, version) {
-      const wanted = yield* Effect.transposeOption(
-        Option.map(Option.fromUndefinedOr(raw), (lines) => validated(Quantities, lines)),
-      );
-      return yield* decide(
-        "request",
-        "request-invoice",
-        id,
-        store.load(id, version),
-        (current, { rounding }) =>
-          Effect.gen(function* () {
-            if (SalesOrder.isHeld(current)) {
-              return yield* violation("on-hold", "Release what holds the order first");
-            }
-            const charges = yield* Effect.fromResult(
-              Billing.chargesFor(current, wanted, rounding.mode),
-            );
-            if (!Array.isReadonlyArrayNonEmpty(charges)) {
-              return yield* violation("nothing-to-invoice", "All that may be is invoiced");
-            }
-            const requestId = yield* Id.generate(SalesOrder.InvoiceRequestId).pipe(
-              Effect.provideService(Id.IdGenerator, generator),
-            );
-
-            return Billing.requested(current, charges, requestId, yield* Audit.stamp);
-          }),
-      );
-    }),
-    completeMilestone: Effect.fn("Invoicing.completeMilestone")(
-      function* (id, milestoneId, version) {
-        return yield* decide(
-          "complete-milestone",
-          "complete-milestone",
-          id,
-          store.load(id, version),
-          Effect.fnUntraced(function* (current) {
-            const milestone = yield* Effect.fromOption(
-              Array.findFirst(current.milestones, (each) => each.id === milestoneId),
-              () => new BizError.NotFound({ entity: "SalesMilestone", id: milestoneId }),
-            );
-            if (Option.isSome(milestone.completed)) return { next: current, events: [] };
-            const completed = Option.some(yield* Audit.stamp);
-
-            return Orders.decided(
-              current,
-              {
-                milestones: Array.map(current.milestones, (each) =>
-                  each.id === milestoneId ? { ...each, completed } : each,
-                ),
-              },
-              (next) => [
-                happened(SalesOrderEvent.MilestoneReached, {
-                  ...SalesOrderEvent.payloadOf(next),
-                  milestoneId,
-                }),
-              ],
-            );
-          }),
+/** The service over a provider's implementation: it checks the input and the caller first. */
+export const make = (
+  provider: Implementation,
+): Effect.Effect<Service, never, Auth.Authorizer.Authorizer> =>
+  Effect.map(Effect.service(Auth.Authorizer.Authorizer), (authorizer) => {
+    const authorize = authorizing(authorizer, actions);
+    return {
+      invoiceable: Effect.fn("Invoicing.invoiceable")(function* (id) {
+        yield* authorize("read", id);
+        return yield* provider.invoiceable(id);
+      }),
+      request: Effect.fn("Invoicing.request")(function* (id, raw, version) {
+        const lines = yield* Effect.transposeOption(
+          Option.map(Option.fromUndefinedOr(raw), (given) => validated(Quantities, given)),
         );
-      },
-    ),
-    recordInvoiced: Effect.fn("Invoicing.recordInvoiced")(function* (id, requestId, raw, version) {
-      const reference = yield* validated(Line.Text, raw);
-      return yield* decide("record", "record-invoiced", id, store.load(id, version), (current) =>
-        Effect.fromResult(Billing.answered(current, requestId, Option.some(reference))),
-      );
-    }),
-    withdraw: Effect.fn("Invoicing.withdraw")(function* (id, requestId, version) {
-      return yield* decide("request", "withdraw", id, store.load(id, version), (current) =>
-        Effect.fromResult(Billing.answered(current, requestId, Option.none())),
-      );
-    }),
-    recordCredited: Effect.fn("Invoicing.recordCredited")(function* (id, raw, version) {
-      const { reference, charges } = yield* validated(CreditInput, raw);
-      return yield* decide("record", "record-credited", id, store.load(id, version), (current) =>
-        Effect.gen(function* () {
-          yield* Effect.forEach(charges, ({ lineId }) => Documents.lineOf(current, lineId), {
-            concurrency: 1,
-            discard: true,
-          });
-          const at = yield* DateTime.now;
-          return yield* Effect.fromResult(Billing.credited(current, { reference, at, charges }));
-        }),
-      );
-    }),
-  };
-};
-
-/** The {@link Invoicing} service's layer. */
-export const layer: Layer.Layer<
-  Invoicing,
-  never,
-  Effect.Services<typeof dependencies>
-> = Layer.effect(Invoicing, Effect.map(dependencies, serviceOf));
+        yield* authorize("request", id);
+        return yield* provider.request(id, Option.getOrUndefined(lines), version);
+      }),
+      completeMilestone: Effect.fn("Invoicing.completeMilestone")(
+        function* (id, milestoneId, version) {
+          yield* authorize("complete-milestone", id);
+          return yield* provider.completeMilestone(id, milestoneId, version);
+        },
+      ),
+      recordInvoiced: Effect.fn("Invoicing.recordInvoiced")(
+        function* (id, requestId, raw, version) {
+          const reference = yield* validated(Line.Text, raw);
+          yield* authorize("record", id);
+          return yield* provider.recordInvoiced(id, requestId, reference, version);
+        },
+      ),
+      withdraw: Effect.fn("Invoicing.withdraw")(function* (id, requestId, version) {
+        yield* authorize("request", id);
+        return yield* provider.withdraw(id, requestId, version);
+      }),
+      recordCredited: Effect.fn("Invoicing.recordCredited")(function* (id, raw, version) {
+        const input = yield* validated(CreditInput, raw);
+        yield* authorize("record", id);
+        return yield* provider.recordCredited(id, input, version);
+      }),
+    };
+  });
