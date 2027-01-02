@@ -406,6 +406,30 @@ export const flows = (it: Vitest.Vitest.MethodsNonLive<Layer.Success<typeof host
         ["1A", "128", 2],
       ]);
 
+      // On the cash basis it is what the customer paid.
+      const cash = yield* ActivityStatements.prepareCash({
+        from: CalendarDate.CalendarDate.make("2028-01-01"),
+        to: CalendarDate.CalendarDate.make("2028-03-31"),
+      }).pipe(
+        Authorization.withActor(),
+        Auth.Authorizer.CurrentPrincipal.provide(Demo.lee),
+        Tenancy.withCompany(Demo.australia),
+        Tenancy.withTenant(Demo.tenantId),
+      );
+      expect(
+        Array.flatMap(cash.figures, ({ label, entries }) =>
+          Array.map(entries, ({ document, on, amount: { amount } }) => [
+            label,
+            document.entityId,
+            on,
+            BigDecimal.format(amount),
+          ]),
+        ),
+      ).toEqual([
+        ["G1", bill.id, "2028-03-03", "1408"],
+        ["1A", bill.id, "2028-03-03", "128"],
+      ]);
+
       const { data: levels } = yield* lee.inventory["stock.levels"]({ query: {} });
       expect(Array.map(levels, ({ attributes }) => BigDecimal.format(attributes.onHand))).toContain(
         "18",

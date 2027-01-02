@@ -75,23 +75,50 @@ Nothing is lodged, and nothing else of the form is here, such as PAYG withholdin
 
 ### Which quarter something is in
 
-This is the accruals basis, which the tax office calls non-cash: an invoice or a bill counts in full on its own day, whether or not it is paid. The cash basis is not built yet.
+`prepare` is the accruals basis, which the tax office calls non-cash: an invoice or a bill counts in full on its own day, whether or not it is paid. For a business that reports as it is paid, see [the cash basis](#the-cash-basis).
 
 - What is credited or voided in the same period is taken off the sale or purchase.
 - What is credited or voided in a later period is an adjustment of that one. It goes to 1A when more GST is owed and to 1B when less is, and G1 to G11 stay as they are.
 - A supplier's credit does not say which bill it is for, so it is always an adjustment, at 1A. What you owe is the same.
-- A payment that comes before its invoice should bring all of the sale's GST into the quarter of the payment. Payments are not read yet, so check what was paid in advance.
+- A payment that comes before its invoice should bring all of the sale's GST into the quarter of the payment. On this basis payments are not read, so check what was paid in advance.
 - A bill counts only once it is approved. The law lets you claim only with a tax invoice in hand, so don't approve a bill of more than $82.50 without one.
+
+### The cash basis
+
+```ts
+import { Effect } from "effect";
+import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+import * as ActivityStatements from "@thomasfosterau/effect-biz/au/ActivityStatements";
+
+export const quarter = ActivityStatements.prepareCash({
+  from: CalendarDate.CalendarDate.make("2026-07-01"),
+  to: CalendarDate.CalendarDate.make("2026-09-30"),
+});
+
+console.log(Effect.isEffect(quarter)); // true
+```
+
+It reads what was paid from [receivables](../receivables/README.md) and [payables](../payables/README.md). Each entry names the invoice or the bill, and in `settledBy` what paid it.
+
+- A sale or a purchase counts on the day the money moved. Of one that is paid in part, that part of each of its tax codes counts.
+- **A payment that is set against no invoice is in no figure.** It is listed in `unallocated`, whenever it was received: set it against its invoice before you lodge, or work out its GST yourself.
+- A credit note set against its own invoice leaves less to pay, and is no figure of its own. One that is paid back, or used for another invoice, counts on that day: it is an adjustment at 1B, unless the invoice was first paid in the same period.
+- A payment that bounced is taken off the figures of its own period, and in a later one is an adjustment.
+- A supplier's credit counts once it is used, at 1A.
+- A sale in another currency is reported at the rate of its invoice, which the tax office lets a business on the cash basis use, if it always does. A bill is claimed at its own rate.
+- A bad debt is no adjustment, as its GST was never reported.
+
+Whether a business may use the cash basis, and from when, is for you and your tax agent. Nothing here keeps which one a company uses, and nothing helps with a change from one to the other.
 
 ### What comes late
 
-A bill dated in June may be approved in August, after June's statement was lodged. Keep when you lodged each statement, and pass it as `previousLodgedAt` for the next one: the bill is then claimed there, up to four years later, and a late credit note is an adjustment there. An invoice that was issued late is a sale of its own quarter, so it is in no figure: it is listed in `missed`, and you decide how to correct the earlier statement.
+A bill dated in June may be approved in August, after June's statement was lodged. Keep when you lodged each statement, and pass it as `previousLodgedAt` for the next one: the bill is then claimed there, up to four years later, and a late credit note is an adjustment there. An invoice that was issued late is a sale of its own quarter, so it is in no figure: it is listed in `missed`, and you decide how to correct the earlier statement. On the cash basis the same goes for payments that were recorded late.
 
 To see a statement as it was lodged, pass its own time as `lodgedAt`.
 
 ### What no document says
 
-Give `adjustments` for a bad debt, private use or anything else that changes GST without an invoice or a bill. A customer's debt that is written off, or is 12 months overdue, is one (`decreasing`). So is a bill that you have not paid for 12 months (`increasing`).
+Give `adjustments` for a bad debt, private use or anything else that changes GST without an invoice or a bill. On the accruals basis, a customer's debt that is written off, or is 12 months overdue, is one (`decreasing`). So is a bill that you have not paid for 12 months (`increasing`).
 
 ### Codes of your own
 
@@ -117,4 +144,7 @@ From the Australian Taxation Office, read on 2 January 2027:
 - [GST reporting methods](https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/goods-and-services-tax-gst/gst-reporting-methods): Simpler BAS and full reporting.
 - [Choosing an accounting method](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/accounting-for-gst-in-your-business/choosing-an-accounting-method): which period a sale or a purchase is in.
 - [When you can claim a GST credit](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/claiming-gst-credits/when-you-can-claim-a-gst-credit): tax invoices, late claims and the four years.
+- [When to make adjustments](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/making-adjustments-on-your-activity-statements/when-to-make-adjustments): on the cash basis, in the period that the money is paid back, as far as it is.
+- [Foreign currency conversion determination 2018](https://www.ato.gov.au/law/view/pdf/ldt/forex2018-001.pdf): which day's rate the cash basis may use.
+- [The GST Act](https://www.legislation.gov.au/C2004A00446/2014-01-01/2014-01-01/text/1/epub/OEBPS/document_1/document_1.html), section 21-5, as it was in 2014: no adjustment for a bad debt on the cash basis.
 - [How to make adjustments](https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/completing-your-bas-for-gst/making-adjustments-on-your-activity-statements/how-to-make-adjustments): 1A for increasing and 1B for decreasing ones.

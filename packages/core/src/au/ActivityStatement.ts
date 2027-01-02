@@ -3,10 +3,12 @@
  * worked out from its invoices, credit notes and bills, each figure with the
  * documents that it comes from.
  *
- * It is pure arithmetic on the accruals basis, which the tax office calls
- * non-cash: a document counts in full on its own day, paid or not. What
- * changes in a later period is an adjustment of that period, as the tax
- * office's accounts method has it. `./ActivityStatements` reads the documents.
+ * It is pure arithmetic. On the accruals basis, which the tax office calls
+ * non-cash, a document counts in full on its own day, paid or not
+ * ({@link make}). On the cash basis it counts on the days that it is paid, as
+ * far as it is ({@link makeCash}). What changes in a later period is an
+ * adjustment of that period, as the tax office's accounts method has it.
+ * `./ActivityStatements` reads the documents.
  *
  * See {@link make} for an example.
  *
@@ -24,20 +26,25 @@ import * as Schema from "effect/Schema";
 import * as BizError from "../BizError.js";
 import * as Bill from "../bills/Bill.js";
 import * as CalendarDate from "../CalendarDate.js";
-import * as Currency from "../Currency.js";
-import * as Decimal from "../Decimal.js";
 import * as EntityRef from "../EntityRef.js";
 import * as CreditNote from "../invoicing/CreditNote.js";
 import * as Invoice from "../invoicing/Invoice.js";
 import * as Money from "../Money.js";
 import * as Rounding from "../Rounding.js";
-import type * as Calculation from "../tax/Calculation.js";
-import type * as Conversion from "../tax/Conversion.js";
 import * as TaxCode from "../tax/TaxCode.js";
 import * as GstCodes from "./GstCodes.js";
-
-/** The currency of every figure. */
-const AUD = Currency.make("AUD");
+import * as CashBasis from "./internal/cashBasis.js";
+import {
+  AUD,
+  isBefore,
+  isOnOrBefore,
+  partsOf,
+  recorded,
+  referTo,
+  reversed,
+  violation,
+} from "./internal/supplies.js";
+import type { Movement, Supply } from "./internal/supplies.js";
 
 /**
  * A label that this works out: those of what was sold and bought, `1A`, the
@@ -52,8 +59,10 @@ export type Label = typeof Label.Type;
 export const Entry = Schema.Struct({
   /** The document. */
   document: EntityRef.EntityRef,
-  /** The day it counts on: that of the document, or the one it was voided on. */
+  /** The day it counts on: that of the document or the payment, or the one it was taken back on. */
   on: CalendarDate.CalendarDate,
+  /** On the cash basis, what settled the document: a payment, or a credit that was used for it. */
+  settledBy: Schema.OptionFromNullOr(EntityRef.EntityRef),
   /** The tax code; `None` for an adjustment that the host gave. */
   code: Schema.OptionFromNullOr(TaxCode.Code),
   /** How much, to the cent. */
@@ -86,6 +95,28 @@ export const Amounts = Schema.Literals(["inclusive", "exclusive"]);
 /** Whether the amounts at `G1` to `G11` have the GST in them. */
 export type Amounts = typeof Amounts.Type;
 
+/**
+ * When a sale or a purchase counts: on the day of its document (`accruals`,
+ * which the tax office calls non-cash), or as it is paid (`cash`).
+ */
+export const Basis = Schema.Literals(["accruals", "cash"]);
+
+/** When a sale or a purchase counts. */
+export type Basis = typeof Basis.Type;
+
+/** Some of a customer's payment that nobody has said what it is for. */
+export const Unallocated = Schema.Struct({
+  /** The payment. */
+  document: EntityRef.EntityRef,
+  /** The day it was received. */
+  on: CalendarDate.CalendarDate,
+  /** How much of it is left. */
+  amount: Money.Money,
+});
+
+/** Some of a customer's payment that nobody has said what it is for. */
+export type Unallocated = typeof Unallocated.Type;
+
 /** The GST figures of an activity statement. */
 export class ActivityStatement extends Schema.Class<
   ActivityStatement,
@@ -95,6 +126,8 @@ export class ActivityStatement extends Schema.Class<
   from: CalendarDate.CalendarDate,
   /** Its last day. */
   to: CalendarDate.CalendarDate,
+  /** When a sale or a purchase counts. */
+  basis: Basis,
   /** Whether the amounts at `G1` to `G11` have the GST in them. */
   amounts: Amounts,
   /** Each label, in the order of the form. */
@@ -103,11 +136,17 @@ export class ActivityStatement extends Schema.Class<
   net: Money.Money,
   /**
    * Sales of an earlier period that were issued after its statement was
-   * lodged. They belong to that period, and are in no figure here.
+   * lodged, or on the cash basis whose payment was recorded after it. They
+   * belong to that period, and are in no figure here.
    */
   missed: Schema.Array(
     Schema.Struct({ document: EntityRef.EntityRef, on: CalendarDate.CalendarDate }),
   ),
+  /**
+   * On the cash basis, payments that are in no figure, as they are set
+   * against no invoice. One that is for a sale has GST to report.
+   */
+  unallocated: Schema.Array(Unallocated),
 }) {}
 
 /** A change to GST that no document makes, such as a bad debt or something taken for private use. */
@@ -177,97 +216,28 @@ export interface Documents {
   >;
 }
 
-const violation = (code: string, reason: string, details: Record<string, string>) =>
-  new BizError.BusinessRuleViolation({
-    code: `au.${code}`,
-    reason,
-    details: Option.some(details),
-  });
-
-/** What a document has of a tax code, in Australian dollars. */
-interface Part {
-  readonly code: TaxCode.Code;
-  readonly net: BigDecimal.BigDecimal;
-  readonly tax: BigDecimal.BigDecimal;
-}
-
-/** That a document counted from a day, or no longer did. */
-interface Movement {
+/** Some of a document that was settled: an invoice that was paid, say, or a credit note that was paid back. */
+export interface Settlement {
+  /** The `Invoice`, `CreditNote` or `Bill`. */
   readonly document: EntityRef.EntityRef;
+  /**
+   * What settled it, such as a `CustomerPayment` or a `PaymentBatch`. A
+   * credit note that is set against its own invoice moves no money: it takes
+   * off what there is to pay.
+   */
+  readonly by: EntityRef.EntityRef;
+  /** The day the money moved, or the credit was used. */
   readonly on: CalendarDate.CalendarDate;
-  /** When it was recorded. */
+  /** When that was recorded. */
   readonly at: DateTime.Utc;
-  readonly parts: ReadonlyArray<Part>;
+  /** How much of the document, tax included, in Australian dollars. Below zero, what was settled of it came back. */
+  readonly amount: Money.Money;
+  /** That it was taken back, as a payment that bounced. */
+  readonly undone: Option.Option<{
+    readonly at: DateTime.Utc;
+    readonly on: CalendarDate.CalendarDate;
+  }>;
 }
-
-/** Something sold or bought, and what changed of it afterwards. */
-interface Supply {
-  readonly use: TaxCode.Use;
-  /** Whether it takes off a supply that it does not name. */
-  readonly isCredit: boolean;
-  readonly original: Movement;
-  readonly changes: ReadonlyArray<Movement>;
-}
-
-const isOnOrBefore = O.isLessThanOrEqualTo(O.String);
-const isBefore = O.isLessThan(O.String);
-const later = O.max<CalendarDate.CalendarDate>(O.String);
-
-/** What a document has of each tax code, in the company's own currency, which has to be the dollar. */
-const partsOf = (
-  document: EntityRef.EntityRef,
-  { lines, codes }: Calculation.Calculation,
-  base: Conversion.Conversion,
-): Result.Result<ReadonlyArray<Part>, BizError.BusinessRuleViolation> =>
-  base.gross.currency === AUD
-    ? Result.succeed(
-        Array.map(codes, ({ taxCodeId, code }) => ({
-          code,
-          net: BigDecimal.sumAll(
-            Array.zipWith(lines, base.lines, (line, { net }) =>
-              line.taxCodeId === taxCodeId ? net.amount : Decimal.zero,
-            ),
-          ),
-          tax: BigDecimal.sumAll(
-            Array.flatMap(base.codes, (each) =>
-              each.taxCodeId === taxCodeId ? [each.tax.amount] : [],
-            ),
-          ),
-        })),
-      )
-    : Result.fail(
-        violation("not-in-dollars", "An activity statement is of a company that reports in AUD", {
-          ...document,
-          currency: base.gross.currency,
-        }),
-      );
-
-const reversed = (movement: Movement): Movement => ({
-  ...movement,
-  parts: Array.map(movement.parts, ({ code, net, tax }) => ({
-    code,
-    net: BigDecimal.negate(net),
-    tax: BigDecimal.negate(tax),
-  })),
-});
-
-/** A document, and that it was taken back: never before its own day, as one dated ahead may be. */
-const recorded = (
-  movement: Movement,
-  voided: Option.Option<Pick<Movement, "at" | "on">>,
-): Array.NonEmptyReadonlyArray<Movement> => [
-  movement,
-  ...Array.map(Option.toArray(voided), ({ at, on }) => ({
-    ...reversed(movement),
-    at,
-    on: later(on, movement.on),
-  })),
-];
-
-const referTo = (entityKind: string, entityId: string): EntityRef.EntityRef => ({
-  entityKind,
-  entityId,
-});
 
 /** What was sold, with its credit notes. */
 const salesOf = ({
@@ -284,7 +254,10 @@ const salesOf = ({
           const document = referTo(CreditNote.ENTITY, id);
           return Result.map(partsOf(document, tax, base), (parts) => ({
             invoiceId,
-            movements: recorded(reversed({ document, on: date, at, parts }), voided),
+            movements: recorded(
+              reversed({ document, on: date, at, parts, settledBy: Option.none() }),
+              voided,
+            ),
           }));
         }),
       ),
@@ -303,7 +276,11 @@ const salesOf = ({
           Option.map(Option.all([issued, tax, base]), ([{ at }, calculated, converted]) => {
             const document = referTo(Invoice.ENTITY, id);
             return Result.map(partsOf(document, calculated, converted), (parts) => {
-              const [original, ...taken] = recorded({ document, on: date, at, parts }, voided);
+              const [original, ...taken] = recorded(
+                { document, on: date, at, parts, settledBy: Option.none() },
+                voided,
+              );
+
               return {
                 id,
                 use: "sales" as const,
@@ -344,11 +321,12 @@ const purchasesOf = ({
       Array.map(Option.toArray(approved), ({ at }) => {
         const document = referTo(Bill.ENTITY, id);
         return Result.map(partsOf(document, tax, base), (parts) => {
-          const movement = { document, on: date, at, parts };
+          const movement = { document, on: date, at, parts, settledBy: Option.none() };
           const [original, ...changes] = recorded(
             kind === "bill" ? movement : reversed(movement),
             voided,
           );
+
           return {
             use: "purchases" as const,
             isCredit: kind === "credit",
@@ -383,13 +361,14 @@ type Timing = ReturnType<typeof timing>;
 type Placed = readonly [Label, Entry];
 
 const entryOf = (
-  { document, on }: Movement,
+  { document, on, settledBy }: Movement,
   code: TaxCode.Code,
   amount: BigDecimal.BigDecimal,
   isAdjustment: boolean,
 ): Entry => ({
   document,
   on,
+  settledBy,
   code: Option.some(code),
   amount: Money.make(amount, AUD),
   isAdjustment,
@@ -481,6 +460,68 @@ const figureOf = (entries: ReadonlyArray<Placed>, label: Label): Figure => {
   return { label, reported: Money.round(exact, toDollars), exact, entries: own };
 };
 
+/** The statement that some supplies make. */
+const statementOf = (
+  basis: Basis,
+  supplies: ReadonlyArray<Supply>,
+  terms: Terms,
+  labels: GstCodes.Labels,
+  unallocated: ReadonlyArray<Unallocated>,
+): Result.Result<ActivityStatement, BizError.BusinessRuleViolation> =>
+  Result.gen(function* () {
+    const { from, to, amounts = "inclusive", adjustments = [] } = terms;
+    if (isBefore(to, from)) {
+      return yield* Result.fail(
+        violation("period-backwards", "A period ends before it begins", { from, to }),
+      );
+    }
+    const time = timing(terms);
+    const fromDocuments = yield* Result.all(
+      Array.map(supplies, (supply) => placed(supply, time, labels, amounts)),
+    );
+    const given = Array.map(
+      Array.filter(adjustments, time.isWithin),
+      ({ document, on, kind, gst }): Placed => [
+        kind === "increasing" ? "1A" : "1B",
+        {
+          document,
+          on,
+          settledBy: Option.none(),
+          code: Option.none(),
+          amount: gst,
+          isAdjustment: true,
+        },
+      ],
+    );
+    yield* Money.sum(
+      AUD,
+      Array.map(adjustments, ({ gst }) => gst),
+    );
+    const entries = [...Array.flatten(fromDocuments), ...given];
+    const figures = Array.map(Label.literals, (label) => figureOf(entries, label));
+    const reportedAt = (wanted: Label) =>
+      BigDecimal.sumAll(
+        Array.flatMap(figures, ({ label, reported: { amount } }) =>
+          label === wanted ? [amount] : [],
+        ),
+      );
+
+    return new ActivityStatement({
+      from,
+      to,
+      basis,
+      amounts,
+      figures,
+      net: Money.make(BigDecimal.subtract(reportedAt("1A"), reportedAt("1B")), AUD),
+      missed: Array.flatMap(supplies, ({ use, original }) =>
+        use === "sales" && time.isLate(original) && time.counts(original)
+          ? [{ document: original.document, on: original.on }]
+          : [],
+      ),
+      unallocated,
+    });
+  });
+
 /**
  * The GST figures of a period, on the accruals basis.
  *
@@ -537,50 +578,63 @@ export const make = (
   labels: GstCodes.Labels = GstCodes.labels,
 ): Result.Result<ActivityStatement, BizError.BusinessRuleViolation> =>
   Result.gen(function* () {
-    const { from, to, amounts = "inclusive", adjustments = [] } = terms;
-    if (isBefore(to, from)) {
-      return yield* Result.fail(
-        violation("period-backwards", "A period ends before it begins", { from, to }),
-      );
-    }
-    const time = timing(terms);
     const supplies = [...(yield* salesOf(documents)), ...(yield* purchasesOf(documents))];
-    const fromDocuments = yield* Result.all(
-      Array.map(supplies, (supply) => placed(supply, time, labels, amounts)),
-    );
-    const given = Array.map(
-      Array.filter(adjustments, time.isWithin),
-      ({ document, on, kind, gst }): Placed => [
-        kind === "increasing" ? "1A" : "1B",
-        { document, on, code: Option.none(), amount: gst, isAdjustment: true },
-      ],
-    );
-    yield* Money.sum(
-      AUD,
-      Array.map(adjustments, ({ gst }) => gst),
-    );
-    const entries = [...Array.flatten(fromDocuments), ...given];
-    const figures = Array.map(Label.literals, (label) => figureOf(entries, label));
-    const reportedAt = (wanted: Label) =>
-      BigDecimal.sumAll(
-        Array.flatMap(figures, ({ label, reported: { amount } }) =>
-          label === wanted ? [amount] : [],
-        ),
-      );
 
-    return new ActivityStatement({
-      from,
-      to,
-      amounts,
-      figures,
-      net: Money.make(BigDecimal.subtract(reportedAt("1A"), reportedAt("1B")), AUD),
-      missed: Array.flatMap(supplies, ({ use, original }) =>
-        use === "sales" && time.isLate(original) && time.counts(original)
-          ? [{ document: original.document, on: original.on }]
-          : [],
-      ),
-    });
+    return yield* statementOf("accruals", supplies, terms, labels, []);
   });
+
+/** What the cash basis is worked out from: documents, and what settled them. */
+export interface Paid extends Documents {
+  /** Everything that settled each document that is paid in the period, from the first. */
+  readonly settlements: ReadonlyArray<Settlement>;
+  /** Customers' payments that are set against nothing, to be told of. */
+  readonly unallocated?: ReadonlyArray<Unallocated>;
+}
+
+/**
+ * The GST figures of a period, on the cash basis.
+ *
+ * - A sale or a purchase counts on the day it is paid. Of one that is paid
+ *   in part, that part of each of its tax codes does.
+ * - A credit note set against its own invoice takes off what there is to
+ *   pay, and is no figure of its own. One that is paid back, or used for
+ *   another invoice, counts on that day: as an adjustment at `1B`, unless the
+ *   invoice was first paid in the same period.
+ * - A payment that is taken back is taken off the figures of its own period,
+ *   and in a later one is an adjustment.
+ * - A supplier's credit counts once it is used, at `1A`.
+ *
+ * It refuses what {@link make} does, and a settlement whose document is not
+ * given (`au.no-document`). A customer's bad debt is no adjustment here, as
+ * nothing of it was reported.
+ *
+ * @example
+ * ```ts
+ * import { Result } from "effect";
+ * import * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
+ * import * as ActivityStatement from "@thomasfosterau/effect-biz/au/ActivityStatement";
+ *
+ * const day = CalendarDate.CalendarDate.make;
+ *
+ * const statement = Result.getOrThrow(
+ *   ActivityStatement.makeCash(
+ *     { invoices: [], creditNotes: [], bills: [], settlements: [] },
+ *     { from: day("2026-07-01"), to: day("2026-09-30") },
+ *   ),
+ * );
+ *
+ * console.log(statement.basis); // "cash"
+ * ```
+ */
+export const makeCash = (
+  { unallocated = [], ...paid }: Paid,
+  terms: Terms,
+  /** Where each tax code is reported: those of `./GstCodes` unless given. */
+  labels: GstCodes.Labels = GstCodes.labels,
+): Result.Result<ActivityStatement, BizError.BusinessRuleViolation> =>
+  Result.flatMap(CashBasis.suppliesOf(paid), (supplies) =>
+    statementOf("cash", supplies, terms, labels, unallocated),
+  );
 
 const zero = Money.zero(AUD);
 

@@ -16,6 +16,7 @@ import * as GstCodes from "../../src/au/GstCodes.ts";
 import * as Bill from "../../src/bills/Bill.ts";
 import * as CalendarDate from "../../src/CalendarDate.ts";
 import * as Currency from "../../src/Currency.ts";
+import * as Decimal from "../../src/Decimal.ts";
 import * as ExchangeRate from "../../src/ExchangeRate.ts";
 import * as CreditNote from "../../src/invoicing/CreditNote.ts";
 import * as Invoice from "../../src/invoicing/Invoice.ts";
@@ -481,6 +482,372 @@ describe("generated quarters", () => {
             )
           );
         });
+      });
+      expect(found).toEqual(Option.none());
+    }),
+  );
+});
+
+/** Some of a document that was settled, on the cash basis. */
+const settled = (
+  of: readonly [kind: string, id: string],
+  by: readonly [kind: string, id: string],
+  amount: string,
+  when: When,
+  undone?: When,
+): ActivityStatement.Settlement => ({
+  document: { entityKind: of[0], entityId: of[1] },
+  by: { entityKind: by[0], entityId: by[1] },
+  on: day(when.on),
+  at: markOf(when).at,
+  amount: money(amount),
+  undone: voidedOf(undone),
+});
+
+const sold = (index: number) => ["Invoice", idOf(1, index)] as const;
+const credited = (index: number) => ["CreditNote", idOf(2, index)] as const;
+const bought = (index: number) => ["Bill", idOf(3, index)] as const;
+const payment = ["CustomerPayment", idOf(4, 1)] as const;
+const refund = ["CustomerPayment", idOf(4, 2)] as const;
+const run = ["PaymentBatch", idOf(5, 1)] as const;
+
+const cashOf = (documents: Partial<ActivityStatement.Paid>, terms: ActivityStatement.Terms) =>
+  ActivityStatement.makeCash({ ...none, settlements: [], ...documents }, terms);
+
+/** What is reported on the cash basis, of each label that has something. */
+const cashReportOf = (
+  documents: Partial<ActivityStatement.Paid>,
+  terms: ActivityStatement.Terms,
+) => {
+  const { figures, missed } = succeeded(cashOf(documents, terms));
+  return {
+    ...Record.fromEntries(
+      Array.flatMap(figures, ({ label, reported }) =>
+        Money.isZero(reported) ? [] : [[label, BigDecimal.format(reported.amount)] as const],
+      ),
+    ),
+    ...(Array.isReadonlyArrayNonEmpty(missed) && { missed: missed.length }),
+  };
+};
+
+describe("the cash basis", () => {
+  const july = { on: "2026-07-10" };
+  const august = { on: "2026-08-10" };
+  const october = { on: "2026-10-10" };
+  const november = { on: "2026-11-10" };
+  const invoices = [invoice(1, sale("1000"), july)];
+  // 110 of it has GST, and 100 has none.
+  const mixed = [
+    invoice(
+      1,
+      taxed([
+        ["sale", money("100")],
+        ["freeSale", money("100")],
+      ]),
+      july,
+    ),
+  ];
+  const freeOfIt = credit(1, 1, taxed([["freeSale", money("100")]]), october);
+
+  it.each<
+    readonly [
+      what: string,
+      documents: Partial<ActivityStatement.Paid>,
+      first: Record<string, string>,
+      second: Record<string, string>,
+    ]
+  >([
+    ["an invoice that nobody paid is no sale yet", { invoices }, {}, {}],
+    [
+      "each part of a sale counts when it is paid",
+      {
+        invoices,
+        settlements: [
+          settled(sold(1), payment, "440", august),
+          settled(sold(1), payment, "660", october),
+        ],
+      },
+      { G1: "440", "1A": "40" },
+      { G1: "660", "1A": "60" },
+    ],
+    [
+      "a payment that bounced in its own quarter was never one",
+      { invoices, settlements: [settled(sold(1), payment, "1100", july, august)] },
+      {},
+      {},
+    ],
+    [
+      "a payment that bounced in a later one is a decreasing adjustment",
+      { invoices, settlements: [settled(sold(1), payment, "1100", july, october)] },
+      { G1: "1100", "1A": "100" },
+      { "1B": "100" },
+    ],
+    [
+      "a credit note of an unpaid invoice leaves less to pay, and is no figure",
+      {
+        invoices,
+        creditNotes: [credit(1, 1, sale("200"), august)],
+        settlements: [
+          // Both sides of the one allocation, as receivables have it.
+          settled(sold(1), credited(1), "220", august),
+          settled(credited(1), sold(1), "220", august),
+          settled(sold(1), payment, "880", october),
+        ],
+      },
+      {},
+      { G1: "880", "1A": "80" },
+    ],
+    [
+      "a credit note that is not paid back yet changes nothing",
+      {
+        invoices,
+        creditNotes: [credit(1, 1, sale("200"), october)],
+        settlements: [settled(sold(1), payment, "1100", july)],
+      },
+      { G1: "1100", "1A": "100" },
+      {},
+    ],
+    [
+      "a refund of a later quarter is a decreasing adjustment, as far as it is paid",
+      {
+        invoices,
+        creditNotes: [credit(1, 1, sale("200"), august)],
+        settlements: [
+          settled(sold(1), payment, "1100", july),
+          settled(credited(1), refund, "110", october),
+        ],
+      },
+      { G1: "1100", "1A": "100" },
+      { "1B": "10" },
+    ],
+    [
+      "a refund of the same quarter takes off the sale",
+      {
+        invoices,
+        creditNotes: [credit(1, 1, sale("200"), august)],
+        settlements: [
+          settled(sold(1), payment, "1100", july),
+          settled(credited(1), refund, "220", august),
+        ],
+      },
+      { G1: "880", "1A": "80" },
+      {},
+    ],
+    [
+      "a credit that is used for another invoice pays it, and is paid back",
+      {
+        invoices: [...invoices, invoice(2, sale("500"), october)],
+        creditNotes: [credit(1, 1, sale("200"), october)],
+        settlements: [
+          settled(sold(1), payment, "1100", july),
+          settled(sold(2), credited(1), "220", october),
+          settled(credited(1), sold(2), "220", october),
+        ],
+      },
+      { G1: "1100", "1A": "100" },
+      { G1: "220", "1A": "20", "1B": "20" },
+    ],
+    [
+      "what is credited without GST leaves the GST of the rest",
+      {
+        invoices: mixed,
+        creditNotes: [freeOfIt],
+        settlements: [
+          settled(sold(1), payment, "105", august),
+          settled(sold(1), credited(1), "100", october),
+          settled(sold(1), payment, "5", november),
+        ],
+      },
+      // Half of it: 55 with GST and 50 without.
+      { G1: "105", G3: "50", "1A": "5" },
+      // All 110 that there is to pay is paid, so the GST comes to 10.
+      { G1: "5", "1A": "5" },
+    ],
+    [
+      "a bill is claimed as far as it is paid, and given back when the money comes back",
+      {
+        bills: [bill(1, "bill", purchase("500"), july)],
+        settlements: [settled(bought(1), run, "275", august, october)],
+      },
+      { G11: "275", "1B": "25" },
+      { "1A": "25" },
+    ],
+    [
+      "a bill that was paid and then voided gives the credit back once its money is used",
+      {
+        bills: [bill(1, "bill", purchase("500"), july, august)],
+        settlements: [
+          settled(bought(1), run, "550", july),
+          settled(bought(1), run, "-550", october),
+        ],
+      },
+      { G11: "550", "1B": "50" },
+      { "1A": "50" },
+    ],
+    [
+      "a supplier's credit counts once it is used",
+      {
+        bills: [bill(1, "credit", purchase("100"), july)],
+        settlements: [settled(bought(1), run, "110", october)],
+      },
+      {},
+      { "1A": "10" },
+    ],
+  ])("%s", (_, documents, expectedFirst, expectedSecond) => {
+    expect(cashReportOf(documents, first)).toEqual(expectedFirst);
+    expect(cashReportOf(documents, second)).toEqual(expectedSecond);
+  });
+
+  it("names the invoice, and what paid it", () => {
+    const statement = succeeded(
+      cashOf({ invoices, settlements: [settled(sold(1), payment, "1100", august)] }, first),
+    );
+    expect(statement.basis).toBe("cash");
+    expect(
+      ActivityStatement.figure(statement, "1A").entries.map(({ document, on, settledBy }) => [
+        document.entityId,
+        on,
+        Option.map(settledBy, ({ entityId }) => entityId),
+      ]),
+    ).toEqual([[sold(1)[1], "2026-08-10", Option.some(payment[1])]]);
+  });
+
+  it("has every cent of an invoice by the time it is paid, however it is split", () => {
+    const odd = [invoice(1, sale("33.35"), july)];
+    const settlements = [
+      settled(sold(1), payment, "12.23", july),
+      settled(sold(1), payment, "12.23", august),
+      settled(sold(1), payment, "12.23", { on: "2026-09-10" }),
+    ];
+    const { exact } = ActivityStatement.figure(
+      succeeded(cashOf({ invoices: odd, settlements }, first)),
+      "1A",
+    );
+    expect(BigDecimal.format(exact.amount)).toBe("3.34");
+  });
+
+  it("keeps a lodged statement as it was, and tells of payments that came late", () => {
+    const lodged = DateTime.makeUnsafe("2026-10-28T00:00:00Z");
+    const late = { on: "2026-09-20", at: "2026-10-28" };
+    const documents = {
+      invoices,
+      bills: [bill(1, "bill", purchase("200"), july)],
+      settlements: [
+        settled(sold(1), payment, "440", august),
+        settled(sold(1), payment, "660", late),
+        settled(bought(1), run, "220", late),
+      ],
+    };
+    expect(cashReportOf(documents, { ...first, lodgedAt: lodged })).toEqual({
+      G1: "440",
+      "1A": "40",
+    });
+    expect(cashReportOf(documents, { ...second, previousLodgedAt: lodged })).toEqual({
+      G11: "220",
+      "1B": "20",
+      missed: 1,
+    });
+  });
+
+  it("refuses a settlement of what it is not given, or that is not in dollars", () => {
+    const one = settled(sold(1), payment, "1100", july);
+    const codeOf = (documents: Partial<ActivityStatement.Paid>) =>
+      Result.match(cashOf(documents, first), {
+        onFailure: ({ code }) => code,
+        onSuccess: () => "none",
+      });
+    expect([
+      codeOf({ settlements: [one] }),
+      codeOf({
+        invoices,
+        settlements: [{ ...one, amount: money("1", Currency.make("NZD")) }],
+      }),
+    ]).toEqual(["au.no-document", "au.not-in-dollars"]);
+  });
+});
+
+/** Payments of each document: a share of what is left, a day, and maybe one that it came back on. */
+const PaidCase = Schema.Struct({
+  sales: Schema.Array(
+    Schema.Struct({
+      minor: Dated.minor,
+      payments: Schema.Array(
+        Schema.Struct({
+          percent: within(1, 100),
+          day: within(0, daysIn),
+          returnedAfter: Dated.voidedAfter,
+        }),
+      ).check(Schema.isMaxLength(4)),
+    }),
+  ).check(Schema.isMaxLength(4)),
+});
+
+describe("generated payments", () => {
+  it.effect("bring every quarter together to what was received, and its share of the GST", () =>
+    Effect.gen(function* () {
+      const found = yield* counterexample(Arbitrary.schema(PaidCase), ({ sales }) => {
+        const documents = Array.map(sales, ({ minor, payments }, index) => {
+          const amounts = amountsOf(sellable, minor);
+          const made = invoice(index, amounts, { on: first.from });
+          const gross = succeeded(Money.toMinorUnits(amounts.base.gross));
+          // Each is paid on a later day than the one before, and nobody pays more than is left.
+          const [, settlements] = Array.mapAccum(payments, gross, (left, each) => {
+            const amount = (left * BigInt(each.percent)) / 100n;
+            const on = dayOf(each.day);
+            return [
+              left - amount,
+              {
+                ...settled(sold(index), payment, "0", { on }),
+                amount: Money.fromMinorUnits(amount, AUD),
+                undone: voidedOf(
+                  Option.getOrUndefined(
+                    Option.map(each.returnedAfter, (after) => ({ on: dayOf(each.day + after) })),
+                  ),
+                ),
+              },
+            ];
+          });
+          return { made, settlements, gross, tax: amounts.base.tax };
+        });
+        const settlements = Array.flatMap(documents, (each) => each.settlements);
+        const all = {
+          invoices: Array.map(documents, ({ made }) => made),
+          settlements,
+        };
+        // Long enough for everything that comes back to have done so.
+        const whole = { from: first.from, to: dayOf(daysIn + 121) };
+        const parts = [
+          ...quarters,
+          { from: CalendarDate.addDays(quarters[2].to, 1), to: whole.to },
+        ];
+        const netOf = (terms: ActivityStatement.Terms) => {
+          const statement = succeeded(cashOf(all, terms));
+          return BigDecimal.subtract(
+            ActivityStatement.figure(statement, "1A").exact.amount,
+            ActivityStatement.figure(statement, "1B").exact.amount,
+          );
+        };
+        const expected = BigDecimal.sumAll(
+          Array.map(documents, ({ gross, tax, settlements: own }) => {
+            const standing = BigDecimal.sumAll(
+              Array.flatMap(own, ({ undone, amount }) =>
+                Option.isNone(undone) ? [amount.amount] : [],
+              ),
+            );
+            return Option.getOrElse(
+              Decimal.divide(
+                BigDecimal.multiply(tax.amount, standing),
+                Money.fromMinorUnits(gross, AUD).amount,
+                Money.halfEven(AUD),
+              ),
+              () => Decimal.zero,
+            );
+          }),
+        );
+        return (
+          BigDecimal.equals(netOf(whole), expected) &&
+          BigDecimal.equals(BigDecimal.sumAll(Array.map(parts, netOf)), expected)
+        );
       });
       expect(found).toEqual(Option.none());
     }),
