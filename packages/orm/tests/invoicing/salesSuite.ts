@@ -1,5 +1,6 @@
 import { layer } from "@effect/vitest";
 import * as BizError from "@thomasfosterau/effect-biz/BizError";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Document from "@thomasfosterau/effect-biz/invoicing/Document";
 import type * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
 import * as Invoices from "@thomasfosterau/effect-biz/invoicing/Invoices";
@@ -26,6 +27,10 @@ import {
 import type { On } from "../databases.ts";
 import { inCompany, refusalOf, servicesWithSales, withTax, workFor } from "./fixtures.ts";
 
+const dimensions = {
+  project: DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-0000000000a1"),
+};
+
 /** What an order says of each request: where it is, and by what reference. */
 const requestsOf = ({ invoiceRequests }: SalesOrder.SalesOrder) =>
   Array.map(invoiceRequests, ({ status, reference }) => [status, Option.getOrNull(reference)]);
@@ -50,7 +55,7 @@ const handleWith = <E, R>(subscriber: Effect.Effect<Subscriber.Subscriber, E, R>
 
 /** An order for ten hours that is invoiced when staff ask for it. */
 const ordered = (customerId: Party.PartyId, input: Partial<SalesOrder.CreateInput> = {}) =>
-  newOrder([hoursOf("10")], customerId, { invoicing: "manual", ...input });
+  newOrder([{ ...hoursOf("10"), dimensions }], customerId, { invoicing: "manual", ...input });
 
 /** Asks for some hours of an order, or for the rest. */
 const ask = (order: SalesOrder.SalesOrder, hours?: string) =>
@@ -93,6 +98,7 @@ export const salesLinkSuite = <E>({ name, database, guard }: On<E>): void =>
               {
                 description: "Installation",
                 taxCategory: Option.some("gst"),
+                dimensions,
                 source: Option.some({
                   document: { entityKind: "SalesOrder", entityId: order.id },
                   lineId: at(order, 0).id,

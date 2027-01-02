@@ -7,6 +7,8 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import * as Result from "effect/Result";
+import * as String from "effect/String";
+import * as DimensionSet from "../../DimensionSet.js";
 import type * as Audit from "../../Audit.js";
 import * as BizError from "../../BizError.js";
 import * as Decimal from "../../Decimal.js";
@@ -331,6 +333,7 @@ const lineFacts = (line: SalesOrder.OrderLine) => ({
   unitPrice: Option.some(BigDecimal.format(line.unitPrice.amount)),
   requestedOn: line.requestedOn,
   note: line.note,
+  dimensions: Option.liftPredicate(DimensionSet.keyOf(line.dimensions), String.isNonEmpty),
 });
 
 /** What of an order an amendment records. */
@@ -339,7 +342,7 @@ const orderFacts = (order: Order) => ({
   requestedOn: order.requestedOn,
   warehouseId: order.warehouseId,
   shippingMethod: order.shippingMethod,
-  shouldShipComplete: Option.some(String(order.shouldShipComplete)),
+  shouldShipComplete: Option.some(`${order.shouldShipComplete}`),
 });
 
 const differences = <Facts extends Readonly<Record<string, Option.Option<string>>>>(

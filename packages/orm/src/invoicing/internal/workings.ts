@@ -8,6 +8,7 @@ import * as BizError from "@thomasfosterau/effect-biz/BizError";
 import type * as CalendarDate from "@thomasfosterau/effect-biz/CalendarDate";
 import type * as Product from "@thomasfosterau/effect-biz/catalogue/Product";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Id from "@thomasfosterau/effect-biz/Id";
 import * as Document from "@thomasfosterau/effect-biz/invoicing/Document";
 import type * as Invoice from "@thomasfosterau/effect-biz/invoicing/Invoice";
@@ -162,6 +163,7 @@ export const makeWorkings = Effect.map(
               accountCategory: Option.orElse(Option.fromUndefinedOr(input.accountCategory), () =>
                 Option.flatMap(product, ({ accountCategory }) => accountCategory),
               ),
+              dimensions: input.dimensions ?? DimensionSet.empty,
               source: Option.fromUndefinedOr(input.source),
             });
           }),

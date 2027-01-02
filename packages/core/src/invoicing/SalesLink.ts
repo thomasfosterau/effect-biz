@@ -104,7 +104,7 @@ const linesOf = (
   Array.flatMap(charges, ({ lineId, quantity, amount }) =>
     Array.map(
       Array.filter(order.lines, ({ id }) => id === lineId),
-      ({ variantId, description, quantity: { unit }, unitPrice, taxCategory }) => ({
+      ({ variantId, description, quantity: { unit }, unitPrice, taxCategory, dimensions }) => ({
         ...(Option.isSome(variantId) && { variantId: variantId.value }),
         description,
         // A milestone is a share of the price, and bills no quantity.
@@ -114,6 +114,7 @@ const linesOf = (
         }),
         amount,
         ...(Option.isSome(taxCategory) && { taxCategory: taxCategory.value }),
+        dimensions,
         source: { document: { entityKind: SalesOrder.ENTITY, entityId: order.id }, lineId },
       }),
     ),

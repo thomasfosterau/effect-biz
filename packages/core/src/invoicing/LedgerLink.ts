@@ -26,6 +26,7 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Authorization from "../Authorization.js";
 import * as BizError from "../BizError.js";
+import * as DimensionSet from "../DimensionSet.js";
 import type * as EntityRef from "../EntityRef.js";
 import * as AccountMapping from "../ledger/AccountMapping.js";
 import * as AccountMappings from "../ledger/AccountMappings.js";
@@ -93,17 +94,19 @@ const partsOf = ({
     { purpose, facts }: AccountMapping.ResolveInput,
     amount: Money.Money,
     original: Money.Money,
+    dimensions = DimensionSet.empty,
   ): JournalLines.Part => ({
     purpose,
     facts: { ...facts, documentType },
     amount: signed(amount),
+    dimensions,
     ...(rate.from !== rate.to && { original: { amount: signed(original), rate } }),
   });
   return [
     part({ purpose: purposes.receivable }, base.gross, tax.gross),
     ...Array.map(
       Array.zip(Array.zip(lines, tax.lines), base.lines),
-      ([[{ accountCategory }, original], { net }]) =>
+      ([[{ accountCategory, dimensions }, original], { net }]) =>
         part(
           {
             purpose: purposes.revenue,
@@ -114,6 +117,7 @@ const partsOf = ({
           },
           negated(net),
           negated(original.net),
+          dimensions,
         ),
     ),
     ...Array.zipWith(tax.codes, base.codes, (original, { tax: amount }) =>

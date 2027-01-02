@@ -15,6 +15,7 @@ import * as Kit from "../catalogue/Kit.js";
 import * as Product from "../catalogue/Product.js";
 import * as Quote from "../catalogue/Quote.js";
 import * as Decimal from "../Decimal.js";
+import * as DimensionSet from "../DimensionSet.js";
 import * as ExchangeRate from "../ExchangeRate.js";
 import * as Id from "../Id.js";
 import * as Money from "../Money.js";
@@ -132,6 +133,8 @@ export const lineFields = {
   tax: Schema.OptionFromNullOr(Money.Money),
   /** Its tax category, for whoever works out the tax. */
   taxCategory: Schema.OptionFromNullOr(Text),
+  /** What else its figures are told apart by, such as a cost centre or a project. */
+  dimensions: DimensionSet.Field,
   /** What it would come to at the listed price, where there is one. */
   listTotal: Schema.OptionFromNullOr(Money.Money),
   /** Who set its price by hand; `None` when price lists did. */
@@ -154,6 +157,8 @@ const given = {
   note: Schema.optionalKey(Text),
   /** When the customer wants it. */
   requestedOn: Schema.optionalKey(CalendarDate.CalendarDate),
+  /** What else its figures are told apart by, such as a cost centre or a project. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
 };
 
 /**
@@ -230,6 +235,8 @@ export const LineUpdate = Schema.Struct({
   note: Schema.optionalKey(Schema.OptionFromNullOr(Text)),
   /** When the customer wants it. */
   requestedOn: Schema.optionalKey(Schema.OptionFromNullOr(CalendarDate.CalendarDate)),
+  /** What else its figures are told apart by, in place of all that it has. */
+  dimensions: Schema.optionalKey(DimensionSet.DimensionSet),
 });
 
 /** What to change of a line. */

@@ -1,5 +1,6 @@
 import { layer } from "@effect/vitest";
 import * as Currency from "@thomasfosterau/effect-biz/Currency";
+import * as DimensionSet from "@thomasfosterau/effect-biz/DimensionSet";
 import * as Dispatcher from "@thomasfosterau/effect-biz/Dispatcher";
 import * as CreditNotes from "@thomasfosterau/effect-biz/invoicing/CreditNotes";
 import type * as InvoicePostings from "@thomasfosterau/effect-biz/invoicing/InvoicePostings";
@@ -33,6 +34,9 @@ import {
   withTax,
   workFor,
 } from "./fixtures.ts";
+
+const tower = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-0000000000a1");
+const shop = DimensionSet.ValueId.make("0190a6e4-1c2d-7abc-8def-0000000000a2");
 
 const USD = Currency.make("USD");
 
@@ -166,6 +170,41 @@ export const ledgerLinkSuite = <E>({ name, database, guard }: On<E>): void =>
             ],
             error: Option.none(),
           });
+        }).pipe(inCompany),
+      );
+
+      it.effect("what was sold keeps the dimensions of each line, and so does its credit", (ctx) =>
+        Effect.gen(function* () {
+          yield* guard(ctx);
+          const { sales, customerId } = yield* newBooks();
+          const { id } = yield* issuedTo(customerId, [
+            { ...workFor("60"), dimensions: { project: tower } },
+            { ...workFor("30"), dimensions: { project: shop } },
+            { ...workFor("15"), dimensions: { project: tower } },
+            workFor("5"),
+          ]);
+          yield* post();
+          const soldBy = Effect.map(
+            Balances.Balances.use(({ byDimension }) =>
+              byDimension({ dimension: "project", from: day("1970-01-01"), to: day("1970-12-31") }),
+            ),
+            ({ rows }) =>
+              Array.flatMap(rows, ({ accountId, valueId, debit, credit }) =>
+                accountId === sales.id
+                  ? [
+                      [
+                        Option.getOrElse(valueId, () => "none"),
+                        amountOf(debit),
+                        amountOf(credit),
+                      ].join(" "),
+                    ]
+                  : [],
+              ).toSorted(),
+          );
+          expect(yield* soldBy).toEqual([`${tower} 0 75`, `${shop} 0 30`, "none 0 5"]);
+          yield* creditedFor(id);
+          yield* post();
+          expect(yield* soldBy).toEqual([]);
         }).pipe(inCompany),
       );
 

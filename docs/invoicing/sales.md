@@ -33,7 +33,7 @@ Something has to ask for the invoices: [`SalesSubscriber.requestInvoices`](../or
 
 | When | What happens |
 | --- | --- |
-| An order asks for an invoice | One is drafted to whoever pays for the order, in its currency, on its payment terms and with its customer's reference. Each line has the order's words and amount, and the order's line as its `source`. |
+| An order asks for an invoice | One is drafted to whoever pays for the order, in its currency, on its payment terms and with its customer's reference. Each line has the order's words, amount and `dimensions`, and the order's line as its `source`. |
 | It is drafted | `issueInvoices` issues it, for the day it is then. |
 | It is issued | The order's request is `invoiced`, with the invoice's number. |
 | The request is withdrawn first | The draft is archived. |

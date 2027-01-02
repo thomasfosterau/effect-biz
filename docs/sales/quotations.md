@@ -13,6 +13,8 @@ A line sells a variant from the catalogue, or something it does not have, which 
 - **A low price** needs approval: one further below the listed price than `SalesSettings.largestDiscount`, or one of a variant that no list prices. `line.approval` shows it, and `send` asks the `ApprovalGate`. While that answers `"pending"`, `send` is refused with `sales.approval-pending`; call it again once the approval is given.
 - **Tax** is an estimate, for show, by [the company's tax codes](../tax/README.md#quotations-and-orders) or the host's own. Lines carry their `taxCategory`, and the invoice's tax is worked out by whoever raises it.
 
+A line can have `dimensions`, such as its cost centre or its project, which its figures are told apart by. They go with it to the order, to what finance is asked to invoice and to a replacement. Changing them prices nothing again. Nothing here checks them: see [dimensions](../ledger/README.md).
+
 `totals` has the amounts in the document's currency, and in the company's own at the day's exchange rate.
 
 ## From draft to order

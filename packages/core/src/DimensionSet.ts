@@ -12,6 +12,7 @@
  */
 
 import * as Array from "effect/Array";
+import * as Effect from "effect/Effect";
 import * as O from "effect/Order";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
@@ -78,6 +79,15 @@ export type DimensionSet = typeof DimensionSet.Type;
 
 /** A set that names none. */
 export const empty: DimensionSet = {};
+
+/**
+ * The field of a line that has dimensions: none, in a line that was kept
+ * before its document had any, or that is made without them.
+ */
+export const Field = DimensionSet.pipe(
+  Schema.withConstructorDefault(Effect.succeed(empty)),
+  Schema.withDecodingDefaultKey(Effect.succeed(empty)),
+);
 
 /**
  * Text that is the same for two sets when they name the same values, whatever

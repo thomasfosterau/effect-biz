@@ -157,7 +157,7 @@ export const linePricing = Effect.map(
           ),
         );
         const lineOf = Effect.fnUntraced(function* (each: Drafting.Wanted) {
-          const { id, note, requestedOn, quantity, selections } = each;
+          const { id, note, requestedOn, dimensions, quantity, selections } = each;
           if (Option.isSome(each.fixed)) {
             const { value: fixed } = each.fixed;
             if (quantity.unit !== fixed.quantity.unit) {
@@ -170,6 +170,7 @@ export const linePricing = Effect.map(
               ...Amounts.rescaled(fixed, fixed.quantity.amount, quantity.amount, mode),
               note,
               requestedOn,
+              dimensions,
               quantity,
             });
           }
@@ -178,6 +179,7 @@ export const linePricing = Effect.map(
             id,
             note,
             requestedOn,
+            dimensions,
             quantity,
             selections,
             tax: Option.none(),

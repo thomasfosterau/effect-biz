@@ -12,6 +12,7 @@ import type * as CalendarDate from "../../CalendarDate.js";
 import type * as Product from "../../catalogue/Product.js";
 import type * as Quote from "../../catalogue/Quote.js";
 import type * as Currency from "../../Currency.js";
+import * as DimensionSet from "../../DimensionSet.js";
 import * as Decimal from "../../Decimal.js";
 import * as Money from "../../Money.js";
 import type * as Party from "../../party/Party.js";
@@ -49,6 +50,7 @@ export interface Wanted {
   readonly selections: Line.Line["selections"];
   readonly quantity: Line.Line["quantity"];
   readonly requestedOn: Line.Line["requestedOn"];
+  readonly dimensions: Line.Line["dimensions"];
   readonly taxCategory: Option.Option<string>;
   readonly isDropship: boolean;
   /** The price set by hand. */
@@ -68,6 +70,7 @@ export const wantedOf = (id: Line.LineId, input: Line.LineInput, { by, at }: Sta
   selections: input.selections ?? [],
   quantity: input.quantity,
   requestedOn: Option.fromUndefinedOr(input.requestedOn),
+  dimensions: input.dimensions ?? DimensionSet.empty,
   taxCategory: Option.fromUndefinedOr(input.taxCategory),
   isDropship: input.isDropship ?? false,
   manual: Option.map(Option.fromUndefinedOr(input.unitPrice), (unitPrice) => ({
