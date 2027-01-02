@@ -148,7 +148,7 @@ const totalsOf = ({ currency, lines }: Pick<Order, "currency" | "lines">): Purch
 export const derived = (
   fields: Omit<
     ConstructorParameters<typeof PurchaseOrder.PurchaseOrder>[0],
-    "status" | "totals" | "hasUnbilled"
+    "status" | "totals" | "hasUnbilled" | "paymentStatus"
   >,
 ): Order => {
   const lines = Array.map(fields.lines, (line) => tallied(line, fields));
@@ -157,6 +157,7 @@ export const derived = (
     ...next,
     totals: totalsOf(next),
     status: PurchaseOrder.statusOf(next),
+    paymentStatus: PurchaseOrder.paymentStatusOf(next),
     hasUnbilled: Array.some(lines, ({ received, billed }) => isGreaterThan(received, billed)),
   });
 };
@@ -553,6 +554,30 @@ export const billed = (
       ];
     });
   });
+
+/**
+ * An order after finance said how much of a bill was paid, which replaces what
+ * it said of that bill before. The bill may be heard of after its payment.
+ */
+export const paid = (order: Order, payment: PurchaseOrder.Payment): Decided<Order> => {
+  const { reference, status } = payment;
+  const before = Option.getOrElse(order.payments, () => Array.empty<PurchaseOrder.Payment>());
+  const others = Array.filter(before, (each) => each.reference !== reference);
+  const isKnown = Array.some(
+    before,
+    (each) => each.reference === reference && each.status === status,
+  );
+  return isKnown
+    ? { next: order, events: [] }
+    : decided(order, { payments: Option.some(Array.append(others, payment)) }, (next) => [
+        happened(PurchaseOrderEvent.PaymentRecorded, {
+          ...PurchaseOrderEvent.payloadOf(next),
+          reference,
+          status,
+          paymentStatus: next.paymentStatus,
+        }),
+      ]);
+};
 
 /** What a receipt records of a line a command gives. */
 export const receivedLine = ({

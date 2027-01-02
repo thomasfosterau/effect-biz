@@ -75,6 +75,7 @@ const sentOrder = Effect.fnUntraced(function* () {
     amendments: [],
     receipts: [],
     bills: [],
+    payments: Option.none(),
   });
 });
 
@@ -252,6 +253,50 @@ describe("an order", () => {
       const credited = yield* Effect.fromResult(Orders.billed(billed.next, billOf("credit")));
       expect(typesOf(credited.events)).toEqual(["billed"]);
       expect(show((yield* lineAt(credited.next, 0)).billedAmount)).toBe("0 AUD");
+    }),
+  );
+});
+
+describe("what was paid of an order", () => {
+  it.effect("goes by the bills that stand, whichever is heard of first", () =>
+    Effect.gen(function* () {
+      const order = yield* sentOrder();
+      const { id: lineId } = yield* lineAt(order, 0);
+      const { at } = yield* stamp;
+      const bill = (
+        reference: string,
+        amount: string,
+        kind: PurchaseOrder.Bill["kind"] = "bill",
+      ) => ({
+        kind,
+        reference,
+        at,
+        lines: [{ lineId, quantity: quantity("1"), amount: money(amount) }],
+      });
+      const billed = (before: PurchaseOrder.PurchaseOrder, each: PurchaseOrder.Bill) =>
+        Effect.map(Effect.fromResult(Orders.billed(before, each)), ({ next }) => next);
+
+      const early = Orders.paid(order, { reference: "B-1", status: "paid" });
+      expect(typesOf(early.events)).toEqual(["payment-recorded"]);
+      expect(early.next.paymentStatus).toEqual(Option.none());
+      expect(Orders.paid(early.next, { reference: "B-1", status: "paid" })).toEqual({
+        next: early.next,
+        events: [],
+      });
+      const one = yield* billed(early.next, bill("B-1", "4"));
+      expect(one.paymentStatus).toEqual(Option.some("paid"));
+      // Nothing is to be paid of what cost nothing, and a credit note is no bill.
+      const free = yield* billed(yield* billed(one, bill("B-0", "0")), bill("CN-1", "2", "credit"));
+      expect(free.paymentStatus).toEqual(Option.some("paid"));
+      const two = yield* billed(free, bill("B-2", "4"));
+      expect(two.paymentStatus).toEqual(Option.some("partially-paid"));
+      const back = Orders.paid(two, { reference: "B-1", status: "unpaid" }).next;
+      expect(back.paymentStatus).toEqual(Option.some("unpaid"));
+
+      const voided = yield* billed(two, bill("B-2", "4", "credit"));
+      expect(voided.paymentStatus).toEqual(Option.some("paid"));
+      const neither = yield* billed(voided, bill("B-1", "4", "credit"));
+      expect(neither.paymentStatus).toEqual(Option.none());
     }),
   );
 });

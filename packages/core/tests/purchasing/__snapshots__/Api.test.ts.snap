@@ -1346,6 +1346,21 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "orderedOn": {
                     "$ref": "#/components/schemas/CalendarDate_1",
                   },
+                  "paymentStatus": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "unpaid",
+                          "partially-paid",
+                          "paid",
+                        ],
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
                   "paymentTerms": {
                     "anyOf": [
                       {
@@ -1353,6 +1368,65 @@ exports[`the contract > is this OpenAPI document 1`] = `
                         "minLength": 1,
                         "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                         "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "payments": {
+                    "anyOf": [
+                      {
+                        "items": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "reference": {
+                              "minLength": 1,
+                              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                              "type": "string",
+                            },
+                            "status": {
+                              "enum": [
+                                "unpaid",
+                                "partially-paid",
+                                "paid",
+                              ],
+                              "type": "string",
+                            },
+                          },
+                          "required": [
+                            "reference",
+                            "status",
+                          ],
+                          "type": "object",
+                        },
+                        "minItems": 1,
+                        "prefixItems": [
+                          {
+                            "additionalProperties": false,
+                            "properties": {
+                              "reference": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "status": {
+                                "enum": [
+                                  "unpaid",
+                                  "partially-paid",
+                                  "paid",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "reference",
+                              "status",
+                            ],
+                            "type": "object",
+                          },
+                        ],
+                        "type": "array",
                       },
                       {
                         "type": "null",
@@ -1843,6 +1917,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                   "amendments",
                   "receipts",
                   "bills",
+                  "payments",
+                  "paymentStatus",
                   "hasUnbilled",
                   "extensions",
                 ],
@@ -2394,6 +2470,21 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     "orderedOn": {
                       "$ref": "#/components/schemas/CalendarDate_1",
                     },
+                    "paymentStatus": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "unpaid",
+                            "partially-paid",
+                            "paid",
+                          ],
+                          "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
                     "paymentTerms": {
                       "anyOf": [
                         {
@@ -2401,6 +2492,65 @@ exports[`the contract > is this OpenAPI document 1`] = `
                           "minLength": 1,
                           "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                           "type": "string",
+                        },
+                        {
+                          "type": "null",
+                        },
+                      ],
+                    },
+                    "payments": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "reference": {
+                                "minLength": 1,
+                                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                "type": "string",
+                              },
+                              "status": {
+                                "enum": [
+                                  "unpaid",
+                                  "partially-paid",
+                                  "paid",
+                                ],
+                                "type": "string",
+                              },
+                            },
+                            "required": [
+                              "reference",
+                              "status",
+                            ],
+                            "type": "object",
+                          },
+                          "minItems": 1,
+                          "prefixItems": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "reference": {
+                                  "minLength": 1,
+                                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                  "type": "string",
+                                },
+                                "status": {
+                                  "enum": [
+                                    "unpaid",
+                                    "partially-paid",
+                                    "paid",
+                                  ],
+                                  "type": "string",
+                                },
+                              },
+                              "required": [
+                                "reference",
+                                "status",
+                              ],
+                              "type": "object",
+                            },
+                          ],
+                          "type": "array",
                         },
                         {
                           "type": "null",
@@ -2891,6 +3041,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                     "amendments",
                     "receipts",
                     "bills",
+                    "payments",
+                    "paymentStatus",
                     "hasUnbilled",
                     "extensions",
                   ],
@@ -6774,6 +6926,21 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "orderedOn": {
                                 "$ref": "#/components/schemas/CalendarDate_1",
                               },
+                              "paymentStatus": {
+                                "anyOf": [
+                                  {
+                                    "enum": [
+                                      "unpaid",
+                                      "partially-paid",
+                                      "paid",
+                                    ],
+                                    "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
                               "paymentTerms": {
                                 "anyOf": [
                                   {
@@ -6781,6 +6948,65 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                     "minLength": 1,
                                     "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                     "type": "string",
+                                  },
+                                  {
+                                    "type": "null",
+                                  },
+                                ],
+                              },
+                              "payments": {
+                                "anyOf": [
+                                  {
+                                    "items": {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "reference": {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        "status": {
+                                          "enum": [
+                                            "unpaid",
+                                            "partially-paid",
+                                            "paid",
+                                          ],
+                                          "type": "string",
+                                        },
+                                      },
+                                      "required": [
+                                        "reference",
+                                        "status",
+                                      ],
+                                      "type": "object",
+                                    },
+                                    "minItems": 1,
+                                    "prefixItems": [
+                                      {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "reference": {
+                                            "minLength": 1,
+                                            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                            "type": "string",
+                                          },
+                                          "status": {
+                                            "enum": [
+                                              "unpaid",
+                                              "partially-paid",
+                                              "paid",
+                                            ],
+                                            "type": "string",
+                                          },
+                                        },
+                                        "required": [
+                                          "reference",
+                                          "status",
+                                        ],
+                                        "type": "object",
+                                      },
+                                    ],
+                                    "type": "array",
                                   },
                                   {
                                     "type": "null",
@@ -7271,6 +7497,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                               "amendments",
                               "receipts",
                               "bills",
+                              "payments",
+                              "paymentStatus",
                               "hasUnbilled",
                               "extensions",
                             ],
@@ -8086,6 +8314,21 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "orderedOn": {
                               "$ref": "#/components/schemas/CalendarDate_1",
                             },
+                            "paymentStatus": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "unpaid",
+                                    "partially-paid",
+                                    "paid",
+                                  ],
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "paymentTerms": {
                               "anyOf": [
                                 {
@@ -8093,6 +8336,65 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "minLength": 1,
                                   "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                   "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "payments": {
+                              "anyOf": [
+                                {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "reference": {
+                                        "minLength": 1,
+                                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                        "type": "string",
+                                      },
+                                      "status": {
+                                        "enum": [
+                                          "unpaid",
+                                          "partially-paid",
+                                          "paid",
+                                        ],
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "reference",
+                                      "status",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  "minItems": 1,
+                                  "prefixItems": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "reference": {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        "status": {
+                                          "enum": [
+                                            "unpaid",
+                                            "partially-paid",
+                                            "paid",
+                                          ],
+                                          "type": "string",
+                                        },
+                                      },
+                                      "required": [
+                                        "reference",
+                                        "status",
+                                      ],
+                                      "type": "object",
+                                    },
+                                  ],
+                                  "type": "array",
                                 },
                                 {
                                   "type": "null",
@@ -8583,6 +8885,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "amendments",
                             "receipts",
                             "bills",
+                            "payments",
+                            "paymentStatus",
                             "hasUnbilled",
                             "extensions",
                           ],
@@ -9278,6 +9582,21 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "orderedOn": {
                               "$ref": "#/components/schemas/CalendarDate_1",
                             },
+                            "paymentStatus": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "unpaid",
+                                    "partially-paid",
+                                    "paid",
+                                  ],
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "paymentTerms": {
                               "anyOf": [
                                 {
@@ -9285,6 +9604,65 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "minLength": 1,
                                   "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                   "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "payments": {
+                              "anyOf": [
+                                {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "reference": {
+                                        "minLength": 1,
+                                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                        "type": "string",
+                                      },
+                                      "status": {
+                                        "enum": [
+                                          "unpaid",
+                                          "partially-paid",
+                                          "paid",
+                                        ],
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "reference",
+                                      "status",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  "minItems": 1,
+                                  "prefixItems": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "reference": {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        "status": {
+                                          "enum": [
+                                            "unpaid",
+                                            "partially-paid",
+                                            "paid",
+                                          ],
+                                          "type": "string",
+                                        },
+                                      },
+                                      "required": [
+                                        "reference",
+                                        "status",
+                                      ],
+                                      "type": "object",
+                                    },
+                                  ],
+                                  "type": "array",
                                 },
                                 {
                                   "type": "null",
@@ -9775,6 +10153,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "amendments",
                             "receipts",
                             "bills",
+                            "payments",
+                            "paymentStatus",
                             "hasUnbilled",
                             "extensions",
                           ],
@@ -10646,6 +11026,21 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "orderedOn": {
                               "$ref": "#/components/schemas/CalendarDate_1",
                             },
+                            "paymentStatus": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "unpaid",
+                                    "partially-paid",
+                                    "paid",
+                                  ],
+                                  "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
                             "paymentTerms": {
                               "anyOf": [
                                 {
@@ -10653,6 +11048,65 @@ exports[`the contract > is this OpenAPI document 1`] = `
                                   "minLength": 1,
                                   "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                                   "type": "string",
+                                },
+                                {
+                                  "type": "null",
+                                },
+                              ],
+                            },
+                            "payments": {
+                              "anyOf": [
+                                {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "reference": {
+                                        "minLength": 1,
+                                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                        "type": "string",
+                                      },
+                                      "status": {
+                                        "enum": [
+                                          "unpaid",
+                                          "partially-paid",
+                                          "paid",
+                                        ],
+                                        "type": "string",
+                                      },
+                                    },
+                                    "required": [
+                                      "reference",
+                                      "status",
+                                    ],
+                                    "type": "object",
+                                  },
+                                  "minItems": 1,
+                                  "prefixItems": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "reference": {
+                                          "minLength": 1,
+                                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                          "type": "string",
+                                        },
+                                        "status": {
+                                          "enum": [
+                                            "unpaid",
+                                            "partially-paid",
+                                            "paid",
+                                          ],
+                                          "type": "string",
+                                        },
+                                      },
+                                      "required": [
+                                        "reference",
+                                        "status",
+                                      ],
+                                      "type": "object",
+                                    },
+                                  ],
+                                  "type": "array",
                                 },
                                 {
                                   "type": "null",
@@ -11143,6 +11597,8 @@ exports[`the contract > is this OpenAPI document 1`] = `
                             "amendments",
                             "receipts",
                             "bills",
+                            "payments",
+                            "paymentStatus",
                             "hasUnbilled",
                             "extensions",
                           ],

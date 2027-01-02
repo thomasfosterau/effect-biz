@@ -173,6 +173,7 @@ export const makeWriting = Effect.map(
           amendments: [],
           receipts: [],
           bills: [],
+          payments: Option.none(),
           extensions: yield* registry.validate(PurchaseOrder.ENTITY, input.extensions ?? {}),
           audit: yield* Audit.created,
         });

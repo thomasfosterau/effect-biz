@@ -131,6 +131,7 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 
 - **`payable_entries` is written only alongside its payable**, from core's `Rules.entriesOf`, and no row of it is ever changed: an ageing of a day that has passed adds them up.
 - **`BillsLink` loads the bills module**, so it is a subpath of its own. What makes payables of another module's documents is another.
+- **`PurchasingLink` reads the payables after the order**, in the unit of work that writes it: the other way around could write what is no longer so over what is.
 - **Payables are made from the document as it is now**, not from its event alone: one that was voided before its approval was heard of owes nothing.
 - **What is decided of a payable goes through `move`** (`internal/payables.ts`), which also stores the payable that it makes, if any.
 - **The first two versions of the tables are declared apart** from what later ones add: never change them.

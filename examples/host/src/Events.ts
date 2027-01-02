@@ -90,6 +90,7 @@ import * as InvoicingSubscriber from "@thomasfosterau/effect-biz-orm/invoicing/I
 import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
 import * as BillsSubscriber from "@thomasfosterau/effect-biz-orm/bills/BillsSubscriber";
 import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
+import * as PayablesPurchasingLink from "@thomasfosterau/effect-biz-orm/payables/PurchasingLink";
 import * as PayablesSubscriber from "@thomasfosterau/effect-biz-orm/payables/PayablesSubscriber";
 import * as DropshipSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/DropshipSubscriber";
 import * as PurchasingSubscriber from "@thomasfosterau/effect-biz-orm/purchasing/PurchasingSubscriber";
@@ -205,6 +206,7 @@ const own = Effect.all(
     BillsSubscriber.applyDecisions,
     BillsSubscriber.recordOrders,
     BillsLink.followBills,
+    PayablesPurchasingLink.recordPayments,
     PayablesSubscriber.applyDecisions,
     PurchasingSubscriber.recordLastPrices,
     SupplierProductSubscriber.archiveDiscontinued,

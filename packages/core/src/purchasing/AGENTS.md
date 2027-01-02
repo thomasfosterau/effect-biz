@@ -14,6 +14,7 @@ Imports only core's foundation, the party, catalogue, workflow and payment terms
 - **`make` validates and authorises**, and a provider does neither. All but `Receiving` also ask for approval, or for a party or supplier's terms, as the caller, so their providers may answer `Forbidden`.
 - **A status is always the entity's `statusOf`.** Change what it follows from, through `settled` in `internal/orders.ts` for an order, and never the status.
 - **What a line has received, held, rejected and billed is always worked out of the order's `receipts` and `bills`** (`tallied`), in the line's unit. Never set it.
+- **How much was paid is always `paymentStatusOf`** the order's `bills` and `payments`. What finance says of a bill replaces what it said before, and may come before the bill does.
 - **Every receipt and bill counts once**, by its kind and reference.
 - **What a subscriber records is what happened**: more than was ordered or accepted is recorded and flagged. Only a command refuses it.
 - **No line goes below what arrived of it**, by an amendment or a cancellation.
