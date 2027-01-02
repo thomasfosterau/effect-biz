@@ -91,6 +91,7 @@ export const HostRpcs = PartyRpc.PartyRpcs.merge(
   ImportsRpc.ImportsRpcs,
   WebhooksRpc.WebhooksRpcs,
   WorkflowRpc.ApprovalRpcs,
+  WorkflowRpc.ProcessRpcs,
 );
 
 /** Each group's handlers. */
@@ -158,4 +159,5 @@ export const layerHandlers = Layer.mergeAll(
   ImportsRpc.layer,
   WebhooksRpc.layer,
   WorkflowRpc.layer,
+  WorkflowRpc.processLayer,
 );
