@@ -49,6 +49,7 @@ import * as InventorySettings from "@thomasfosterau/effect-biz/inventory/Invento
 import * as RateEntries from "@thomasfosterau/effect-biz/exchange-rates/RateEntries";
 import * as LedgerLink from "@thomasfosterau/effect-biz/inventory/LedgerLink";
 import * as InvoiceLedgerLink from "@thomasfosterau/effect-biz/invoicing/LedgerLink";
+import * as InvoiceSalesLink from "@thomasfosterau/effect-biz/invoicing/SalesLink";
 import * as Locations from "@thomasfosterau/effect-biz/inventory/Locations";
 import * as Lots from "@thomasfosterau/effect-biz/inventory/Lots";
 import * as Receipts from "@thomasfosterau/effect-biz/inventory/Receipts";
@@ -97,6 +98,7 @@ import * as Service from "@thomasfosterau/effect-biz-orm/service/Service";
 import * as Array from "effect/Array";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import * as HashSet from "effect/HashSet";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
@@ -271,6 +273,7 @@ const action = (id: string) => eq(Auth.Entity.ref("Action", id));
 const website = eq(Auth.System.ref("website"));
 const stockPoster = eq(Auth.System.ref(LedgerLink.NAME));
 const invoicePoster = eq(Auth.System.ref(InvoiceLedgerLink.NAME));
+const invoiceRaiser = eq(Auth.System.ref(InvoiceSalesLink.NAME));
 const stockReporter = eq(Auth.System.ref(StockReports.NAME));
 const billPoster = eq(Auth.System.ref(BillLedgerLink.NAME));
 const invoiceWorker = eq(Auth.System.ref(InvoiceWorkings.NAME));
@@ -283,6 +286,12 @@ const taxReads = [
   TaxCodes.actions.action("list"),
   TaxSettings.actions.action("read"),
 ];
+
+/** What only the system does: answering what sales asks to have invoiced. */
+const raising = HashSet.make<ReadonlyArray<string>>(
+  Invoices.actions.action("raise"),
+  CreditNotes.actions.action("raise"),
+);
 
 /** What staff see of how the business is arranged, and of what its figures are told apart by. */
 const chartReads = [
@@ -299,7 +308,10 @@ const chartReads = [
 const policies = [
   permit({ id: "admins-do-everything", principal: inScope(role("admin")) }),
   ...Array.map(
-    Array.flatMap(everyday, ({ ids }): ReadonlyArray<string> => ids),
+    Array.filter(
+      Array.flatMap(everyday, ({ ids }): ReadonlyArray<string> => ids),
+      (id) => !HashSet.has(raising, id),
+    ),
     (id) => permit({ id: `staff-${id}`, principal: inScope(role("staff")), action: action(id) }),
   ),
   // Staff see what is closed. Closing, and posting to what is closed, is for admins.
@@ -380,6 +392,19 @@ const policies = [
       Journals.actions.action("record"),
     ],
     (id) => permit({ id: `invoice-posts-${id}`, principal: invoicePoster, action: action(id) }),
+  ),
+  // The ones that draft what sales asks to have invoiced, and tell the order what came of it.
+  ...Array.map(
+    [
+      SalesOrders.actions.action("read"),
+      Invoicing.actions.action("record"),
+      Invoicing.actions.action("request"),
+      Parties.actions.action("read"),
+      ...Array.map(["create", "raise", "read", "list", "archive"] as const, (verb) =>
+        Invoices.actions.action(verb),
+      ),
+    ],
+    (id) => permit({ id: `invoice-raises-${id}`, principal: invoiceRaiser, action: action(id) }),
   ),
   // The subscriber that adds up what stock moved.
   permit({

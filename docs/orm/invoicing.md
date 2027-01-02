@@ -151,7 +151,7 @@ An invoice's customer is read as the caller, who needs `party:read`. Its tax and
 
 ## Subscribers
 
-`LedgerLink.postInvoices` [posts invoices and credit notes to the ledger](../invoicing/ledger.md).
+`LedgerLink.postInvoices` [posts invoices and credit notes to the ledger](../invoicing/ledger.md), and `SalesLink`'s [raise the invoices that sales orders ask for](../invoicing/sales.md).
 
 When customers are merged, `InvoicingSubscriber.repointMerged` moves their invoices and credit notes to the one that is left. Give it to the host's `Dispatcher`. The names and addresses on them stay as they were sent.
 
@@ -160,5 +160,6 @@ When customers are merged, `InvoicingSubscriber.repointMerged` moves their invoi
 - **One row for each invoice**, in `effect_biz_invoicing_invoices`, with its lines, its tax, its schedule and its base-currency amounts as JSON.
 - **One row for each credit note**, in `effect_biz_invoicing_credit_notes`. Issuing or voiding one writes its invoice's row too, so that two at once can't both take the last of an invoice.
 - **A number** is one invoice's, or one credit note's, alone within its company: a unique index holds it.
+- **A `requestKey`** is one invoice's, or one credit note's, alone within its tenant, in the same way.
 - **The names and addresses** a document was issued with are in its row, and so personal data: privacy tooling must include both tables.
 - **Ids** are UUIDs. Any other is `NotFound`.

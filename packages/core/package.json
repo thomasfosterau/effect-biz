@@ -574,6 +574,10 @@
       "types": "./dist/invoicing/Rpc.d.ts",
       "default": "./dist/invoicing/Rpc.js"
     },
+    "./invoicing/SalesLink": {
+      "types": "./dist/invoicing/SalesLink.d.ts",
+      "default": "./dist/invoicing/SalesLink.js"
+    },
     "./au": {
       "types": "./dist/au/index.d.ts",
       "default": "./dist/au/index.js"

@@ -41,7 +41,8 @@ export interface Service extends Omit<
    *
    * More than is left of a line is refused (`invoicing.over-credited`), and so is a
    * credit note for an invoice that nothing is left of
-   * (`invoicing.fully-credited`).
+   * (`invoicing.fully-credited`), or for a request that has one already
+   * (`invoicing.already-raised`).
    */
   readonly create: (input: CreditNote.CreateInput) => Changed;
   /** Changes a draft, and works its amounts out again. */
@@ -128,6 +129,7 @@ export const make = (
         const input = yield* validated(CreditNote.CreateInput, raw);
         yield* authorizeInvoice("read", input.invoiceId);
         yield* authorize("create", "*");
+        if (input.requestKey !== undefined) yield* authorize("raise", "*");
         return yield* provider.create(input);
       }),
       update: Effect.fn("CreditNotes.update")(function* (id, raw, version) {
