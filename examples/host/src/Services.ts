@@ -217,10 +217,9 @@ export const layer = Layer.mergeAll(
     ),
   ),
   Manufacturing.layer,
-  // Work orders reserve what they take, and say what they bring.
-  WorkOrders.layer.pipe(Layer.provide(inventory)),
-  // And planning reads what there is, what is promised and what is to come.
-  Planning.layer.pipe(Layer.provide(inventory)),
+  // Work orders reserve what they take, and say what they bring. Planning reads what there is,
+  // what is promised and what is to come, and plans more of them.
+  Planning.layer.pipe(Layer.provideMerge(WorkOrders.layer), Layer.provide(inventory)),
   // What can be brought in from files: add an importer of your own beside the modules'.
   Imports.layer.pipe(
     Layer.provide(files),

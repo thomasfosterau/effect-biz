@@ -103,7 +103,8 @@ export const servicesOn = <E>(
     readonly catalogues: NonNullable<Parameters<typeof servicesOver>[2]>;
   } = { modules: [], catalogues: [] },
 ) =>
-  Layer.merge(OrderProvider.layer, PlanProvider.layer).pipe(
+  PlanProvider.layer.pipe(
+    Layer.provideMerge(OrderProvider.layer),
     Layer.provideMerge(Manufacturing.layer),
     Layer.provide([tenEach, calendars]),
     Layer.provideMerge(

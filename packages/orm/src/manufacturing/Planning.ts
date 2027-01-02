@@ -25,6 +25,7 @@ import type * as Warehouses from "@thomasfosterau/effect-biz/inventory/Warehouse
 import * as Forecasts from "@thomasfosterau/effect-biz/manufacturing/Forecasts";
 import * as LotSizes from "@thomasfosterau/effect-biz/manufacturing/LotSizes";
 import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
+import type * as WorkOrders from "@thomasfosterau/effect-biz/manufacturing/WorkOrders";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type { LookUp } from "../LookUp.js";
@@ -39,7 +40,7 @@ import type * as Manufacturing from "./Manufacturing.js";
 /** What planning provides. */
 export type Services = Planning.Planning | Forecasts.Forecasts | LotSizes.LotSizes;
 
-/** What the rest of manufacturing needs, and inventory. */
+/** What the rest of manufacturing needs, inventory, and the work orders that a plan is applied to. */
 export type Dependencies =
   | Exclude<Manufacturing.Dependencies, ProductCosts.ProductCosts | Extension.ExtensionRegistry>
   | Arrivals.Arrivals
@@ -47,7 +48,8 @@ export type Dependencies =
   | Reservations.Reservations
   | Stock.Stock
   | SupplierProducts.SupplierProducts
-  | Warehouses.Warehouses;
+  | Warehouses.Warehouses
+  | WorkOrders.WorkOrders;
 
 /**
  * What planning asks of others, as the system principal `Planning.NAME` of
@@ -70,9 +72,13 @@ export const module: Migrator.Module = tables;
  * import { Layer } from "effect";
  * import * as Inventory from "@thomasfosterau/effect-biz-orm/inventory/Inventory";
  * import * as Planning from "@thomasfosterau/effect-biz-orm/manufacturing/Planning";
+ * import * as WorkOrders from "@thomasfosterau/effect-biz-orm/manufacturing/WorkOrders";
  *
- * // Give it what the two modules need: the database, the catalogue and the rest.
- * export const layer = Planning.layer.pipe(Layer.provideMerge(Inventory.layer));
+ * // Give it what the modules need: the database, the catalogue and the rest.
+ * export const layer = Planning.layer.pipe(
+ *   Layer.provideMerge(WorkOrders.layer),
+ *   Layer.provideMerge(Inventory.layer),
+ * );
  *
  * console.log(Planning.module.name, Layer.isLayer(layer)); // "manufacturing-planning" true
  * ```

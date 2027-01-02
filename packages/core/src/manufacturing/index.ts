@@ -22,6 +22,7 @@ export * as LotSizes from "./LotSizes.js";
 export * as Planning from "./Planning.js";
 export * as PlanningRun from "./PlanningRun.js";
 export * as PlanningRunEvent from "./PlanningRunEvent.js";
+export * as PlanningWorkflow from "./PlanningWorkflow.js";
 export * as RolledUpCost from "./RolledUpCost.js";
 export * as Routing from "./Routing.js";
 export * as RoutingEvent from "./RoutingEvent.js";

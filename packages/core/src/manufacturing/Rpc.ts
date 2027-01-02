@@ -360,6 +360,11 @@ export const PlanningRpcs = RpcGroup.make(
     success: PlanningRun.PlanningRun,
     error,
   }),
+  Rpc.make("planning-run.apply", {
+    payload: { id: PlanningRun.PlanningRunId },
+    success: PlanningRun.PlanningRun,
+    error,
+  }),
   Rpc.make("planning-run.get", {
     payload: { id: PlanningRun.PlanningRunId },
     success: PlanningRun.PlanningRun,
@@ -384,6 +389,8 @@ export const PlanningRpcs = RpcGroup.make(
 export const layerPlanning = PlanningRpcs.toLayer({
   "planning-runs.planning-run.run": (input) =>
     Internal.withPlanning((planning) => planning.run(input)),
+  "planning-runs.planning-run.apply": (payload) =>
+    Internal.withPlanning((planning) => planning.apply(payload.id)),
   "planning-runs.planning-run.get": (payload) =>
     Internal.withPlanning((planning) => planning.get(payload.id)),
   "planning-runs.planning-run.list": Internal.findPlanningRuns,

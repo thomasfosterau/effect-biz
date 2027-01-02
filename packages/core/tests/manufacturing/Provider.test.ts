@@ -111,6 +111,7 @@ layer(hostOver(services), { buildPerTest: true })("manufacturing over any provid
           "manufacturing.bill-of-materials.update": "BillsOfMaterials.update",
           "manufacturing.bill-of-materials.where-used": "BillsOfMaterials.whereUsed",
           "planning-runs.plan-line.list": "Planning.lines",
+          "planning-runs.planning-run.apply": "Planning.apply",
           "planning-runs.planning-run.get": "Planning.get",
           "planning-runs.planning-run.list": "Planning.find",
           "planning-runs.planning-run.run": "Planning.run",

@@ -126,6 +126,8 @@ interface World {
   /** What customers ordered, which is among the needs while it has not left. */
   readonly sold?: ReadonlyArray<readonly [name: Name, amount: string, on: string]>;
   readonly lots?: Partial<Record<Name, LotSize.Policy>>;
+  /** What has a bill and is made no longer. */
+  readonly retired?: ReadonlyArray<Name>;
 }
 
 const billsOf = Effect.fnUntraced(function* (recipes: ReadonlyArray<Recipe>) {
@@ -168,6 +170,7 @@ const snapshotOf = Effect.fnUntraced(function* ({
   forecasts = [],
   sold = [],
   lots = {},
+  retired = [],
 }: World) {
   const product = fieldsOf(yield* sampleOf(Product.Product));
   const routing = fieldsOf(yield* sampleOf(Routing.Routing));
@@ -194,7 +197,9 @@ const snapshotOf = Effect.fnUntraced(function* ({
           kind: name === "paint" ? "consumable" : "stocked",
           baseUnit: unit(name === "pipe" ? "MTR" : name === "paint" ? "LTR" : "EA"),
           packs: [],
-          isManufacturable: Array.some(made, ({ variantId }) => variantId === variantOf(name)),
+          isManufacturable:
+            !Array.contains(retired, name) &&
+            Array.some(made, ({ variantId }) => variantId === variantOf(name)),
           isPurchasable: name in leadTimes || name === "paint",
         }),
       ]),
@@ -696,6 +701,14 @@ describe("what can't be planned", () => {
         "07-20 unplanned 1 frame for 07-20: manufacturing.no-bill",
         "07-20 unplanned 1 kit for 07-20: manufacturing.phantom",
       ],
+    ],
+    "plans no work order that would be refused": [
+      {
+        retired: ["frame"],
+        rules: [{ name: "frame", route: "make", policy: minMax("0", "1") }],
+        needs: [["frame", "1", "2026-07-20"]],
+      },
+      ["07-20 unplanned 2 frame for 07-20: manufacturing.not-manufacturable"],
     ],
   });
 });

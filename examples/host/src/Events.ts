@@ -108,6 +108,8 @@ import * as InvoicingSubscriber from "@thomasfosterau/effect-biz-orm/invoicing/I
 import * as BillsInventoryLink from "@thomasfosterau/effect-biz-orm/bills/InventoryLink";
 import * as BillsSubscriber from "@thomasfosterau/effect-biz-orm/bills/BillsSubscriber";
 import * as BillsLink from "@thomasfosterau/effect-biz-orm/payables/BillsLink";
+import * as PlanningPurchasingLink from "@thomasfosterau/effect-biz-orm/manufacturing/PurchasingLink";
+import * as PlanningRunner from "@thomasfosterau/effect-biz-orm/manufacturing/PlanningRunner";
 import * as PayablesPurchasingLink from "@thomasfosterau/effect-biz-orm/payables/PurchasingLink";
 import * as PayablesSubscriber from "@thomasfosterau/effect-biz-orm/payables/PayablesSubscriber";
 import * as InvoicingLink from "@thomasfosterau/effect-biz-orm/receivables/InvoicingLink";
@@ -266,6 +268,8 @@ const own = Effect.all(
     PurchasingLink.expectOrders,
     PurchasingLink.recordReceipts,
     PurchasingLink.requestPurchases,
+    // A plan that is applied has the last word on what it is to buy.
+    PlanningPurchasingLink.requestPurchases,
     // What stock is worth, and what work orders, invoices, customers' payments and bills come to,
     // to the ledger.
     LedgerLink.postValuations,
@@ -290,6 +294,9 @@ const subscribers = Effect.map(
 
 /** The relay and the workflows, running for as long as the layer's scope is open. */
 export const layer = (options: Dispatcher.Options = {}) =>
-  Layer.merge(Dispatcher.layer(subscribers, options), ApprovalWorkflow.layer).pipe(
-    Layer.provide(Engine.layer()),
-  );
+  Layer.mergeAll(
+    Dispatcher.layer(subscribers, options),
+    ApprovalWorkflow.layer,
+    // Start `PlanningWorkflow.Plan` from a scheduler of your own, each night for each warehouse.
+    PlanningRunner.layer,
+  ).pipe(Layer.provide(Engine.layer()));

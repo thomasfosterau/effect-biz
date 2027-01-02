@@ -27,7 +27,7 @@ From `PurchasingLink`:
 | `recordReceipts` | Says on the order what was accepted, held and rejected. |
 | `requestPurchases` | Suggests what to buy when a rule with the route `buy` signals. |
 
-Use `requestPurchases`, or a [planning run](../purchasing/replenishment.md#running-it-on-a-schedule) on a schedule with `PurchasingLink.layerNeeds` as its `ReplenishmentNeeds`. Both would suggest the same twice.
+Use `requestPurchases`, or a [planning run](../purchasing/replenishment.md#running-it-on-a-schedule) on a schedule with `PurchasingLink.layerNeeds` as its `ReplenishmentNeeds`. Both would suggest the same twice. A warehouse that is [planned](../manufacturing/planning.md#what-is-to-be-bought) needs neither.
 
 `layerDeliveryPlaces` tells [printed orders](../purchasing/orders.md#printing) what a warehouse is called and where it is.
 

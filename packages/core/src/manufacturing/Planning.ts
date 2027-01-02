@@ -21,7 +21,7 @@ import type * as Tenancy from "../Tenancy.js";
 import * as PlanningRun from "./PlanningRun.js";
 import type { ChangeError } from "./Routings.js";
 
-const verbs = ["run", "read", "list"] as const;
+const verbs = ["run", "apply", "read", "list"] as const;
 
 /** What a caller may do with planning runs. */
 export type Verb = (typeof verbs)[number];
@@ -34,7 +34,8 @@ export const actions: Authorization.Catalogue<"planning-run", Verb> = Authorizat
 });
 
 /**
- * The name of the system principal that reads other modules for a run: whoever
+ * The name of the system principal that reads other modules for a run, and that
+ * planned work orders are made and changed as when one is applied: whoever
  * plans may have nothing to do with the stock. The host's policies let it do
  * `warehouse:read`, `stock:read`, `stock-reservation:read`,
  * `incoming-stock:read`, `replenishment-rule:list`, `product:list`,
@@ -62,6 +63,22 @@ export interface Service extends Pick<Runs, "get" | "find"> {
   readonly run: (
     input: PlanningRun.RunInput,
   ) => Effect.Effect<PlanningRun.PlanningRun, ChangeError, CallContext | Tenancy.CompanyContext>;
+  /**
+   * Plans the work orders that a run says to make. They name the run as their
+   * `origin`, and stay planned until somebody releases them. Those of earlier
+   * runs that nobody has changed or released are changed into what this one
+   * says, and cancelled when nothing needs them; every other order stays as it
+   * is. What is to be bought goes on to purchasing, where the host has it do
+   * so.
+   *
+   * Each order commits by itself. When one fails, those before it stay, and
+   * applying the run again goes on with the rest. It is refused once the
+   * warehouse is planned again, or somebody changed or released a work order
+   * of it since (`manufacturing.superseded`): run it again, and apply that.
+   */
+  readonly apply: (
+    id: PlanningRun.PlanningRunId,
+  ) => Effect.Effect<PlanningRun.PlanningRun, ChangeError, CallContext>;
   /** One page of what a run says to do. It takes `planning-run:read` on the run. */
   readonly lines: (
     id: PlanningRun.PlanningRunId,
@@ -117,6 +134,10 @@ export const make = (
         const input = yield* validated(PlanningRun.RunInput, raw);
         yield* authorize("run", "*");
         return yield* provider.run(input);
+      }),
+      apply: Effect.fn("Planning.apply")(function* (id) {
+        yield* authorize("apply", id);
+        return yield* provider.apply(id);
       }),
       get: Effect.fn("Planning.get")(function* (id) {
         yield* authorize("read", id);

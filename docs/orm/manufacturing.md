@@ -148,11 +148,28 @@ An order is released in one transaction with its reservations and what is expect
 
 ## Planning
 
-`Planning.layer` of `@thomasfosterau/effect-biz-orm/manufacturing/Planning` provides core's [`Planning`, `Forecasts` and `LotSizes`](../manufacturing/planning.md). It needs inventory too, and keeps them in tables of their own: list `Planning.module` with `Manufacturing.module` in the migrations.
+`Planning.layer` of `@thomasfosterau/effect-biz-orm/manufacturing/Planning` provides core's [`Planning`, `Forecasts` and `LotSizes`](../manufacturing/planning.md). It needs inventory and `WorkOrders` too, and keeps them in tables of their own: list `Planning.module` with `Manufacturing.module` in the migrations.
 
 It reads inventory and the catalogue through their services, [as the system principal](reading-others.md) `manufacturing.plan`: allow it what `Planning.lookUp` lists. Without that, a run fails with `Unavailable`, and so does a new forecast or lot size.
 
-A run reads all it needs before it writes, and holds nothing meanwhile. What moves while it reads is put right by the next run. Its lines are written with it, in one transaction.
+A run reads all it needs before it writes, and holds nothing meanwhile. What moves while it reads is put right by the next run. Its lines are written with it, in one transaction. Applying it makes each work order in a transaction of its own, as one numbers no more than one.
+
+Two more are for a host that has what they need:
+
+- `manufacturing/PurchasingLink` loads purchasing. Its subscriber `requestPurchases` [suggests what an applied plan is to buy](../manufacturing/planning.md#what-is-to-be-bought). Allow `PurchasingLink.lookUp` with the others.
+- `manufacturing/PlanningRunner` runs the [workflow](../manufacturing/planning.md#running-it-on-a-schedule) that plans and applies, on the host's [engine](../workflow/README.md).
+
+```ts
+import { Effect, Layer } from "effect";
+import * as PlanningRunner from "@thomasfosterau/effect-biz-orm/manufacturing/PlanningRunner";
+import * as PurchasingLink from "@thomasfosterau/effect-biz-orm/manufacturing/PurchasingLink";
+
+// Beside your other subscribers and workflows.
+export const subscribers = Effect.all([PurchasingLink.requestPurchases]);
+export const workflows = Layer.mergeAll(PlanningRunner.layer);
+
+console.log(PurchasingLink.lookUp.name); // "manufacturing.request-purchases"
+```
 
 ## What the host allows
 

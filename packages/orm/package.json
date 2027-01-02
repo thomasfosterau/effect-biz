@@ -108,6 +108,14 @@
       "types": "./dist/manufacturing/Planning.d.ts",
       "default": "./dist/manufacturing/Planning.js"
     },
+    "./manufacturing/PlanningRunner": {
+      "types": "./dist/manufacturing/PlanningRunner.d.ts",
+      "default": "./dist/manufacturing/PlanningRunner.js"
+    },
+    "./manufacturing/PurchasingLink": {
+      "types": "./dist/manufacturing/PurchasingLink.d.ts",
+      "default": "./dist/manufacturing/PurchasingLink.js"
+    },
     "./manufacturing/WorkOrders": {
       "types": "./dist/manufacturing/WorkOrders.d.ts",
       "default": "./dist/manufacturing/WorkOrders.js"

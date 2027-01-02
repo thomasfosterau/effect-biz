@@ -15,10 +15,12 @@ import * as StockRecord from "@thomasfosterau/effect-biz/inventory/StockRecord";
 import * as BillOfMaterials from "@thomasfosterau/effect-biz/manufacturing/BillOfMaterials";
 import type * as Forecast from "@thomasfosterau/effect-biz/manufacturing/Forecast";
 import {
+  Applying,
   type Planned,
   RoutingRules,
   Rules,
 } from "@thomasfosterau/effect-biz/manufacturing/ProviderInternal";
+import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
 import * as Routing from "@thomasfosterau/effect-biz/manufacturing/Routing";
 import type * as Company from "@thomasfosterau/effect-biz/Company";
 import type * as Page from "@thomasfosterau/effect-biz/Page";
@@ -36,6 +38,8 @@ import { asPlanner, planningLookUp } from "./planLookUp.js";
 import { planStores } from "./planStores.js";
 import { reading } from "./revisions.js";
 import { billStore, routingStore, workCentreStore, workOrderStore } from "./stores.js";
+
+const isFirm = Applying.isFirm(Planning.NAME);
 
 const dependencies = Effect.all(
   {
@@ -189,7 +193,11 @@ const readerOf = ({
     const kept = yield* every((page) => rules.find({ eq }, page)).pipe(
       asPlanner("ReplenishmentRules"),
     );
-    const planned = yield* every((page) => orders.find({ eq: { ...eq, status: "planned" } }, page));
+    // Planning's own are planned anew.
+    const planned = Array.filter(
+      yield* every((page) => orders.find({ eq: { ...eq, status: "planned" } }, page)),
+      isFirm,
+    );
     const named = yield* bills.getMany(
       Array.dedupe(
         Array.getSomes(Array.map(planned, ({ billOfMaterialsId }) => billOfMaterialsId)),

@@ -53,7 +53,7 @@ export interface Snapshot extends Pick<Recipes.Recipes, "products" | "units"> {
   readonly sold: ReadonlyArray<Demand.Sold>;
   /** What is ordered and has not come. */
   readonly supplies: ReadonlyArray<Netting.Supply>;
-  /** The planned work orders that stay as they are: inventory knows nothing of them yet. */
+  /** The planned work orders that stay as they are, so none of planning's own: inventory knows nothing of them yet. */
   readonly orders: ReadonlyArray<WorkOrder.WorkOrder>;
   /** How much there is to be of some variants whatever is promised, and how more is got. */
   readonly rules: ReadonlyArray<ReplenishmentRule.ReplenishmentRule>;
@@ -359,6 +359,8 @@ export const plan = Effect.fnUntraced(function* (
     });
 
   const toMake = Effect.fnUntraced(function* (job: Job, neededOn: CalendarDate.CalendarDate) {
+    // A rule may say to make it all the same, and no work order would be taken for it.
+    yield* Effect.fromResult(Rules.checkMade(products, units, job));
     const last = yield* timeOf(job, neededOn, -1);
     const time = last.startsOn < today ? yield* timeOf(job, today, 1) : last;
     const { bill, takes } = yield* Effect.fromResult(takenBy(job, time));

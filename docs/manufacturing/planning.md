@@ -22,7 +22,7 @@ export const planToday = Effect.fnUntraced(function* (warehouseId: Location.Ware
 console.log(Planning.NAME); // "manufacturing.plan"
 ```
 
-A run changes nothing: no order, no reservation and no stock. What it says is kept as it was worked out, and the next run is another.
+A run changes nothing: no order, no reservation and no stock. What it says is kept as it was worked out, and the next run is another. [Apply it](#applying-a-plan) to have its work orders planned.
 
 ## Forecasts
 
@@ -98,7 +98,7 @@ It is about what planning makes and buys. How much there has to be in stock, and
 - **What is needed** is every open reservation of the warehouse, by the day it was asked for. What has no day, or one that has passed, is needed today. That covers sales orders and the components of released work orders.
 - **What is thought to be sold** is what the warehouse's [forecasts](#forecasts) say, less what customers have ordered of it.
 - **What there is** is all of the stock in the warehouse.
-- **What is to come** is what is [expected](../inventory/stock.md) there, such as purchase orders and released work orders, and the work orders that are `planned`, whose components are needed too.
+- **What is to come** is what is [expected](../inventory/stock.md) there, such as purchase orders and released work orders, and the work orders that are `planned`, whose components are needed too. Those that planning itself made, and that nobody has changed, are left out: they are planned anew.
 - **How much there has to be** whatever is promised is said by the [replenishment rule](../inventory/replenishment.md) of the variant and warehouse, in the season that each day is in.
 
 Only products that are `stocked` are planned.
@@ -120,6 +120,7 @@ One variant that can't be planned stops nothing else: it gets an `unplanned` lin
 | `reason` | Why |
 | --- | --- |
 | `manufacturing.no-source` | It is not made here, and its product is archived or not purchasable. |
+| `manufacturing.not-manufacturable` | The rule says to make it, and its product is not made here. |
 | `manufacturing.no-bill` | It is to be made, and no bill is in effect on the day that it would start. |
 | `manufacturing.phantom` | It is to be made, and is never put into stock. |
 | `manufacturing.too-long` | Its work goes on for more than ten years, or no day is worked. |
@@ -133,9 +134,67 @@ The whole run is refused for what these say:
 | `manufacturing.cycle`          | The bills make something part of itself.            |
 | `manufacturing.too-many-lines` | The plan has more than 5,000 lines.                 |
 
+## Applying a plan
+
+`apply` plans a [work order](README.md#work-orders) for each `make` line of a run. They stay `planned` until somebody releases them, and their `origin` names the run.
+
+```ts
+import { Effect } from "effect";
+import type * as Location from "@thomasfosterau/effect-biz/inventory/Location";
+import * as Planning from "@thomasfosterau/effect-biz/manufacturing/Planning";
+
+// Plans a warehouse, and the work orders that it needs.
+export const replan = Effect.fnUntraced(function* (warehouseId: Location.WarehouseId) {
+  const planning = yield* Planning.Planning;
+  const { id } = yield* planning.run({ warehouseId });
+  return yield* planning.apply(id);
+});
+
+console.log(Planning.actions.action("apply")); // "planning-run:apply"
+```
+
+- **Planning's own orders follow the plan.** What the next run says changes the orders that the last one made, and cancels those that nothing needs.
+- **An order that somebody changed or released is theirs.** No plan changes it again, and each run plans around it. Its `expedite`, `defer` and `cancel` lines are for staff to see to.
+- **Only the latest plan is applied.** Once the warehouse is planned again, or somebody changed or released one of its work orders, `apply` is refused with `manufacturing.superseded`: run it again, and apply that.
+- **Each order commits by itself.** When one fails, those before it stay. Apply the run again to go on with the rest.
+
+Whoever applies a plan needs `planning-run:apply`, and nothing for the work orders, which are made by the system principal `manufacturing.plan`.
+
+### What is to be bought
+
+`manufacturing.planning-run.applied` says that a run was applied. With purchasing, the subscriber `requestPurchases` of the provider's `manufacturing/PurchasingLink` then makes [suggestions](../purchasing/replenishment.md) of the `buy` lines, whose `source` is `planning`:
+
+- Each variant gets one, for all that has to be ordered by the earliest day that any of it does. What comes after that is suggested by a later run.
+- What somebody is buying and the run did not know of is taken off: orders that were not sent yet, and requisitions.
+- What an earlier plan suggested and this one does not need is dismissed.
+
+Planning keeps to the replenishment rules too. So a warehouse that is planned needs no `requestPurchases` of [inventory](../inventory/links.md#purchasing). With both, the one that spoke last says what is open for a variant.
+
+## Running it on a schedule
+
+`PlanningWorkflow.Plan` runs a plan and applies it. The same `run` of a warehouse is one execution, however often it is started, and it goes on after a restart. A warehouse that changes meanwhile is planned again.
+
+```ts
+import type * as Location from "@thomasfosterau/effect-biz/inventory/Location";
+import * as PlanningWorkflow from "@thomasfosterau/effect-biz/manufacturing/PlanningWorkflow";
+import type * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
+import type * as WorkflowScope from "@thomasfosterau/effect-biz/workflow/WorkflowScope";
+
+// What your scheduler calls each night, for each warehouse.
+export const planTonight = (
+  scope: WorkflowScope.WorkflowScope,
+  companyId: Tenancy.CompanyId,
+  warehouseId: Location.WarehouseId,
+  day: string,
+) => PlanningWorkflow.Plan.execute({ scope, companyId, warehouseId, run: day }, { discard: true });
+
+console.log(PlanningWorkflow.Plan.name); // "manufacturing.plan-warehouse"
+```
+
+The provider runs it: `PlanningRunner.layer` of `@thomasfosterau/effect-biz-orm` ([how](../orm/manufacturing.md#planning)).
+
 ## What it does not do yet
 
-- It makes no work orders or purchases of its lines, and runs when it is asked to, not on a schedule.
 - It plans one warehouse, and moves nothing from another.
 - It puts each job where its own lead time does, however busy the work centres are: [`load`](README.md#what-the-work-centres-have-to-do) shows that.
 - By-products count once the order that makes them is released.

@@ -578,6 +578,10 @@
       "types": "./dist/manufacturing/PlanningRunEvent.d.ts",
       "default": "./dist/manufacturing/PlanningRunEvent.js"
     },
+    "./manufacturing/PlanningWorkflow": {
+      "types": "./dist/manufacturing/PlanningWorkflow.d.ts",
+      "default": "./dist/manufacturing/PlanningWorkflow.js"
+    },
     "./manufacturing/ProviderInternal": {
       "types": "./dist/manufacturing/ProviderInternal.d.ts",
       "default": "./dist/manufacturing/ProviderInternal.js"

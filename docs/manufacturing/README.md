@@ -425,7 +425,7 @@ To have it in the general ledger, see [Work orders in the ledger](ledger.md).
 
 ## Planning
 
-[`Planning`](planning.md) works out what a warehouse is to make and buy, and by when, for all that is promised of its stock and [thought to be sold](planning.md#forecasts), in [lots](planning.md#lot-sizes) of the size that you set.
+[`Planning`](planning.md) works out what a warehouse is to make and buy, and by when, for all that is promised of its stock and [thought to be sold](planning.md#forecasts), in [lots](planning.md#lot-sizes) of the size that you set. [Apply](planning.md#applying-a-plan) a plan to have its work orders planned and its purchases suggested, or have a [workflow](planning.md#running-it-on-a-schedule) do so on a schedule.
 
 ## What it does not do yet
 
@@ -437,7 +437,7 @@ To have it in the general ledger, see [Work orders in the ledger](ledger.md).
 
 `manufacturing.work-order.created`, `.updated`, `.released`, `.consumed`, `.reported`, `.produced`, `.completed`, `.closed` and `.cancelled` say which order, how much of what it makes, where, for what and by when. `.consumed` adds what was taken, `.produced` what was made, `.reported` how long an operation took, and `.completed` what was made in all. The first two carry the id of inventory's posting. `manufacturing.work-order.cost-recorded` says that something was added to what an order cost, by the id of the record, and never how much.
 
-`manufacturing.planning-run.completed` says which warehouse was planned, and how many lines of each kind there are.
+`manufacturing.planning-run.completed` says which warehouse was planned, and how many lines of each kind there are. `.applied` says the same once its work orders are planned, each time that the run is applied.
 
 `manufacturing.forecast.created`, `.updated`, `.archived` and `.restored` carry what is thought to be sold, where, how much and when. The same of `manufacturing.lot-size` say which variant and warehouse it is of.
 
@@ -456,5 +456,6 @@ To have it in the general ledger, see [Work orders in the ledger](ledger.md).
 | `./manufacturing/Routings`, `./manufacturing/WorkCentres`, `./manufacturing/WorkOrders`, `./manufacturing/Planning`, `./manufacturing/Forecasts`, `./manufacturing/LotSizes` | The other services, as `BillsOfMaterials`. |
 | `./manufacturing/Routing`, `./manufacturing/WorkCentre`, `./manufacturing/WorkOrder`, `./manufacturing/PlanningRun`, `./manufacturing/Forecast`, `./manufacturing/LotSize` | Their entities and the commands' inputs. |
 | `./manufacturing/BillOfMaterialsEvent`, `./manufacturing/RoutingEvent`, `./manufacturing/WorkCentreEvent`, `./manufacturing/WorkOrderEvent`, `./manufacturing/PlanningRunEvent`, `./manufacturing/ForecastEvent`, `./manufacturing/LotSizeEvent` | The domain events their commands record. |
+| `./manufacturing/PlanningWorkflow` | The workflow that plans a warehouse and applies the plan. |
 | `./manufacturing/LeadTime`, `./manufacturing/WorkLoad` | What is asked, and what is answered, of lead times and of the load. |
 | `./manufacturing/HttpApi`, `./manufacturing/Rpc` | The services over [JSON:API and RPC](../core/api.md). `./HttpApi` needs `@thomasfosterau/effect-jsonapi`, an optional peer. |

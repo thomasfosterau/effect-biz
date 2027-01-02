@@ -771,6 +771,13 @@ const PlanningRunResource = Resource.make("planning-runs", {
   meta: JsonApi.Meta,
 });
 
+const PlanningRunDocument = [
+  MediaType.asJsonApi(
+    PlanningRunResource.document().annotate({ identifier: "PlanningRunDocument" }),
+    200,
+  ),
+] as const;
+
 const planningRunOf = (each: PlanningRun.PlanningRun) => ({
   type: "planning-runs" as const,
   id: each.id,
@@ -823,6 +830,12 @@ export const PlanningGroup = Group.make("planning-runs")
       idempotency: true,
       error: ruleErrors,
     }),
+    Endpoint.action(PlanningRunResource, "planning-run.apply", {
+      path: "/planning-runs/:id/apply",
+      payload: JsonApi.actionPayload({}),
+      success: PlanningRunDocument,
+      error: ruleErrors,
+    }),
     Endpoint.get(PlanningRunResource, { identifier: "planning-run.get", error: JsonApi.NotFound }),
     Endpoint.list(PlanningRunResource, {
       identifier: "planning-run.list",
@@ -853,6 +866,8 @@ export const planningHandlers: JsonApi.HandlersOf<
     Internal.withPlanning((planning) => planning.run(payload.data.attributes)).pipe(
       planningRunDocument,
     ),
+  "planning-run.apply": ({ params }) =>
+    Internal.withPlanning((planning) => planning.apply(params.id)).pipe(planningRunDocument),
   "planning-run.get": ({ params }) =>
     Internal.withPlanning((planning) => planning.get(params.id)).pipe(planningRunDocument),
   "planning-run.list": ({ query }) =>

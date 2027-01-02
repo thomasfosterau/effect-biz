@@ -126,7 +126,8 @@ Imports core's foundation, `./ProviderInternal` included, the module a directory
 - **A bill's uses are written with its row** (`manufacturing_bom_uses`), and a routing's work centres with its own (`manufacturing_routing_centres`), in one transaction. The uses are every variant of its components and their alternates, and where-used and the check for cycles go by them.
 - **A revision's number is the highest there is and one more**, archived bills included; the unique index refuses one that was taken meanwhile, and the unit of work tries again.
 - **A work order is written in one unit of work with its reservations and what is expected of it**, and one is numbered in each. `WorkOrders` loads the inventory module, so it is a subpath of its own.
-- **`Planning` is a migrations module and a layer of its own**, and loads the inventory module. It keeps forecasts and lot sizes too. It reads the snapshot (`internal/snapshot.ts`), core plans it, and a run is written once with its lines.
+- **`Planning` is a migrations module and a layer of its own**, and loads the inventory module. It keeps forecasts and lot sizes too. It reads the snapshot (`internal/snapshot.ts`), core plans it, and a run is written once with its lines. It applies one through the `WorkOrders` service, each order in a unit of work of its own.
+- **`PurchasingLink` loads the purchasing module**, so it is a subpath of its own.
 - **`internal/stores.ts` is not provided to the host**.
 
 ### HR (`src/hr/`)

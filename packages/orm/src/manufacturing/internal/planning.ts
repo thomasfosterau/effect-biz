@@ -19,6 +19,7 @@ import {
 import * as Tenancy from "@thomasfosterau/effect-biz/Tenancy";
 import * as UnitOfWork from "@thomasfosterau/effect-biz/UnitOfWork";
 import * as Effect from "effect/Effect";
+import { applying } from "./applying.js";
 import { workedIn } from "./calendar.js";
 import { planStores } from "./planStores.js";
 import { snapshots } from "./snapshot.js";
@@ -28,6 +29,7 @@ const dependencies = Effect.all(
   {
     stores: planStores,
     snapshotOf: snapshots,
+    applied: applying,
     companies: Company.CompanyRepository,
     recorder: EventRecorder.EventRecorder,
     unitOfWork: UnitOfWork.UnitOfWork,
@@ -41,6 +43,7 @@ const dependencies = Effect.all(
 const serviceOf = ({
   stores: { runs, lines },
   snapshotOf,
+  applied,
   companies,
   recorder,
   unitOfWork,
@@ -98,6 +101,21 @@ const serviceOf = ({
       },
       Effect.provideService(Id.IdGenerator, ids),
     ),
+    apply: Effect.fnUntraced(function* (id) {
+      const run = yield* runs.get(id);
+      yield* applied(run).pipe(Tenancy.withCompany(run.companyId));
+      yield* UnitOfWork.within(
+        unitOfWork,
+        recorder.record(
+          PlanningRunEvent.Applied.of({
+            aggregate: { kind: PlanningRun.ENTITY, id, version: run.audit.version },
+            payload: PlanningRunEvent.payloadOf(run),
+          }),
+        ),
+      );
+
+      return run;
+    }),
     get: (id) => runs.get(id),
     find: (query, request) => runs.find(query, request),
     lines: Effect.fnUntraced(function* (id, query = {}, request) {
